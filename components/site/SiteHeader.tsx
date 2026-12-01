@@ -16,6 +16,7 @@ const MENU = [
   ['/instructors', 'Instructors and 1-to-1s'],
   ['/reformer', 'Reformer at home'],
   ['/benefits', 'Benefits'],
+  ['/blog', 'Blog'],
   ['/faq', 'Questions'],
   ['/#studios', 'Find your local studio'],
 ] as const;
