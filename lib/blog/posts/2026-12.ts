@@ -491,4 +491,218 @@ You will. Everyone does. Missing a week does not undo your progress, and it does
       { q: 'Should I exercise when my muscles are still sore?', a: 'Mild soreness is fine to move through with a walk or a gentle session. If you are very sore, take another rest day. Sharp pain, swelling or pain that lasts more than a few days should be checked by a GP or physiotherapist.' },
     ],
   },
+  {
+    slug: 'wall-pilates-for-beginners', kind: 'post', category: 'Pilates at home',
+    title: 'Wall Pilates for beginners: 8 exercises to try at home',
+    description: 'What wall Pilates is, what it can and cannot do, and eight beginner exercises with a ten-minute routine you can do at home with no equipment.',
+    keyword: 'wall pilates for beginners', publishAt: '2026-12-21T07:00:00Z', minutes: 4,
+    image: '/images/studio-mat-core.webp', imageAlt: 'Lying on a mat for Pilates core work',
+    healthNote: GENERAL_NOTE, cta: { label: 'Build your own workout', href: '/try' },
+    body: `Wall Pilates is mat Pilates with a wall added. You press your feet, hands or back against it for support or for resistance. That is all it is. There is no equipment to buy, and you need about as much floor as a mat takes up.
+
+It has been all over social media, often with big promises attached. The honest version is that it is a good, low-impact way to build strength and control, and the wall makes several classic exercises easier to learn. It is not a shortcut.
+
+## Why a wall helps
+
+- **Feedback.** The wall tells you where your back, hips and shoulders are, so you can feel when you have lost your position.
+- **Support.** A hand or your back on the wall takes the wobble out of standing work.
+- **Resistance.** Pressing your feet into something solid makes your glutes and the backs of your thighs work harder in a bridge. It is a little like the footbar on a [reformer](/reformer), without the machine.
+
+## Before you start
+
+Choose a clear stretch of wall away from pictures, shelves and sockets. Do not use a door. Go barefoot or wear grippy socks, and use a mat that does not slide on your floor.
+
+## 8 wall Pilates exercises
+
+**1. Wall roll down.** Stand with your back on the wall and your feet a step away, knees soft. Nod your chin and peel your spine off the wall one bone at a time, as far as is comfortable. Roll back up slowly.
+
+**2. Wall sit.** Slide down the wall until your knees are bent, with your knees above your ankles. A shallow bend is fine. Hold for 20 to 30 seconds and keep breathing.
+
+**3. Wall press-up.** Place your hands on the wall at shoulder height and walk your feet back until your body is in one long line. Bend your elbows, then press away. Step further back to make it harder.
+
+**4. Wall angels.** Stand with your back and head on the wall and your arms in a goalpost shape. Slide your arms up and down. Only go as high as you can without your ribs flaring or your lower back arching.
+
+**5. Wall bridge.** Lie on your back with your feet flat on the wall and your hips and knees at about a right angle. Press into the wall, peel your hips up, then lower one bone at a time.
+
+**6. Marching bridge.** Hold the top of your wall bridge. Lift one foot a few centimetres off the wall, put it back and swap. Keep your hips level.
+
+**7. Wall dead bug.** Stay on your back with your feet on the wall and your knees bent. Reach one arm overhead as you lift the opposite foot off the wall, then change sides. Keep your lower back heavy on the mat.
+
+**8. Side-lying leg lift.** Lie on your side with your back and heels against the wall. Slide your top heel up the wall to hip height and lower with control. The wall stops you rolling back, so the side of your hip does the work.
+
+## A ten-minute routine
+
+Do each exercise for 45 seconds, with 15 seconds to change over. That takes eight minutes. Finish with a second round of the two you found hardest.
+
+Two or three times a week is a good start, with a day between sessions.
+
+## What wall Pilates can and cannot do
+
+Done regularly, it will build strength in your core, hips and shoulders, and help your posture and balance. It suits beginners well because the wall keeps you honest.
+
+It will not change your body in a set number of days, whatever a challenge promises. Results come from weeks of regular sessions, and from making the work harder over time with slower lowering, a resistance band or light weights. If weight is your main question, read our honest answer on [Pilates and weight loss](/blog/does-pilates-help-you-lose-weight).
+
+## When to stop
+
+Stop if you feel sharp pain, pins and needles, or you become dizzy or faint. Make the movement smaller or choose a different exercise, and speak to your GP or a physiotherapist if it keeps happening.
+
+If you are pregnant, NHS advice is to avoid lying flat on your back for long periods after 16 weeks, so leave out exercises 5 to 7 and read our guide to [Pilates during pregnancy](/blog/pilates-during-pregnancy) first.
+
+When the wall routine starts to feel easy, a full class is the next step. The BAYSE [workout builder](/try) makes a session for the time and focus you choose.`,
+    faq: [
+      { q: 'Does wall Pilates really work?', a: 'It works in the same way as any Pilates: regular sessions build core, hip and shoulder strength and improve posture and balance. It is not faster or more effective than mat Pilates, and it cannot target fat in one area.' },
+      { q: 'Is wall Pilates good for beginners?', a: 'Yes. The wall gives you support and tells you where your body is, which makes exercises such as roll downs and bridges easier to learn. Start with ten minutes two or three times a week.' },
+      { q: 'What do I need for wall Pilates?', a: 'A clear stretch of wall, a mat that does not slide and bare feet or grippy socks. You do not need any equipment. A resistance band or light weights can be added later.' },
+    ],
+  },
+  {
+    slug: 'pelvic-floor-exercises-for-women', kind: 'post', category: 'Life stages',
+    title: 'Pelvic floor exercises for women: how to do them properly',
+    description: 'How to find your pelvic floor muscles, do slow and fast squeezes correctly, avoid common mistakes, and know when to ask your GP for help.',
+    keyword: 'pelvic floor exercises for women', publishAt: '2026-12-23T07:00:00Z', minutes: 4,
+    image: '/images/studio-movement.webp', imageAlt: 'Women in a BAYSE studio class',
+    healthNote: 'This article is general information, not medical advice. If you leak urine, feel heaviness or a bulge, have pelvic pain, are pregnant or have recently had a baby, check with your GP, midwife or a pelvic health physiotherapist before you start.',
+    cta: { label: 'See the BAYSE programmes', href: '/programmes' },
+    body: `Your pelvic floor is a sling of muscles that runs from your pubic bone at the front to your tailbone at the back. It supports your bladder, womb and bowel, and helps you control when you wee, pass wind and open your bowels.
+
+Pregnancy, birth, the menopause, constipation, a long-term cough, heavy lifting and simply getting older can all weaken it. Leaking when you cough, laugh, sneeze or run is common, but it is not something you have to put up with. For many women, regular pelvic floor exercises help.
+
+## Find the right muscles
+
+Sit comfortably. Imagine you are trying to stop yourself passing wind and, at the same time, trying to stop a wee mid-flow. You should feel a squeeze and a lift inside.
+
+Only imagine it. Do not practise by regularly stopping your wee for real. The NHS advises against this because it can be harmful to your bladder.
+
+Three checks while you squeeze:
+
+- You are breathing normally, not holding your breath.
+- Your tummy, bottom and thighs stay relaxed.
+- The feeling is a lift up and in, not a push down.
+
+## How to do the exercises
+
+**Slow squeezes.** Squeeze and lift, hold for a few seconds while you breathe, then let go completely and rest for the same length of time. Over the weeks, build up gradually towards holding for 10 seconds, up to 10 times.
+
+**Fast squeezes.** Squeeze and let go straight away, up to 10 times.
+
+Many NHS pelvic health services suggest doing a set of each three times a day. Start with what you can manage, even if that is five squeezes held for three seconds. A few good ones are worth more than a lot of poor ones. Add a little each week, do not overdo it, and rest between sets.
+
+## Make it a habit
+
+The exercises only work if you keep doing them, so tie them to things you already do:
+
+- when you brush your teeth
+- while the kettle boils
+- after you have been to the toilet
+- during a feed, if you have a baby
+
+Lying down is the easiest position to start in. Move on to sitting, then standing. It also helps to squeeze just before you cough, sneeze or lift something heavy.
+
+## Common mistakes
+
+- **Holding your breath.** Breathe out as you squeeze if that helps.
+- **Clenching your bottom or thighs** in place of the pelvic floor.
+- **Bearing down** when you should be lifting.
+- **Not letting go.** The muscle needs to relax fully between squeezes.
+- **Stopping too soon.** The NHS says it can take a few months to notice results, and you should carry on once you do.
+
+## Where Pilates fits in
+
+Pilates works the pelvic floor together with your deep tummy muscles and your breathing, which is how these muscles are used in daily life. It is also low impact, so it is a sensible choice if running and jumping cause leaks.
+
+Think of it as an addition to your daily squeezes, not a replacement. The BAYSE Postnatal and Midlife [programmes](/programmes) include this kind of work, and you can read more in our guides to [postnatal Pilates](/blog/postnatal-pilates) and [Pilates for menopause](/blog/pilates-for-menopause). If you like company, try a [live class](/live-classes).
+
+## When to see your GP
+
+Speak to your GP if:
+
+- you leak urine, wind or poo, and it affects your daily life or has not improved after a few months of regular exercises
+- you feel heaviness or dragging, or can feel or see a bulge in your vagina
+- you have pain in your pelvis, during sex or when you do the exercises
+- you cannot feel the muscles working at all
+- you find it hard to empty your bladder or bowel
+
+Your GP can refer you to a pelvic health physiotherapist, who can check you are doing the exercises correctly and whether they are right for you. In some areas you can refer yourself.
+
+If you are pregnant or have recently had a baby, your midwife can tell you when and how to start.`,
+    faq: [
+      { q: 'How long do pelvic floor exercises take to work?', a: 'The NHS says you should start to notice results after a few months of doing them regularly. Keep going once you notice a difference. If nothing has changed after a few months, ask your GP about seeing a pelvic health physiotherapist.' },
+      { q: 'How many pelvic floor exercises should I do a day?', a: 'Many NHS pelvic health services suggest up to 10 slow squeezes and up to 10 fast squeezes, three times a day. Build up to this gradually and rest between sets.' },
+      { q: 'Does Pilates strengthen the pelvic floor?', a: 'Pilates trains the pelvic floor together with the deep tummy muscles and breathing, so it supports pelvic floor strength. It works best alongside daily pelvic floor squeezes, not in place of them.' },
+    ],
+  },
+  {
+    slug: 'pilates-for-neck-and-shoulders', kind: 'post', category: 'Strength and posture',
+    title: 'Pilates for neck and shoulders: 7 moves to ease tension',
+    description: 'Seven gentle Pilates moves for a tight neck and shoulders, an eight-minute routine to do at home, and the signs that mean you should see your GP.',
+    keyword: 'pilates for neck and shoulders', publishAt: '2026-12-25T07:00:00Z', minutes: 4,
+    image: '/images/studio-bird-dog.webp', imageAlt: 'A bird dog on the mat with a long neck and level shoulders',
+    healthNote: GENERAL_NOTE, cta: TRIAL,
+    body: `A tight neck and shoulders is one of the most common complaints we hear. Hours at a desk, looking down at a phone, driving, carrying children or bags, and plain stress all end up in the same place.
+
+Stretching feels good for ten minutes. For a longer-lasting change, you also need to get your upper back moving and strengthen the muscles between your shoulder blades, so your neck is not doing all the work. Pilates does both.
+
+## Why your neck and shoulders get tight
+
+When you sit for a long time, your head drifts forward, your upper back rounds and your shoulders creep up towards your ears. The muscles along the top of your shoulders and the back of your neck then work all day to hold your head up.
+
+Stress adds to it. Your breathing gets shallow and your shoulders lift with every breath.
+
+## 7 Pilates moves for neck and shoulders
+
+Move slowly and stay in a range that feels comfortable. None of these should hurt.
+
+**1. Rib breathing.** Sit tall with your hands on the sides of your ribs. Breathe in through your nose and feel your ribs widen into your hands. Breathe out and let your shoulders drop. Five breaths.
+
+**2. Chin nod.** Lie on your back with your knees bent. Make a small nod, as if saying yes, so the back of your neck lengthens. Hold for three seconds and release. Do not press your head into the floor.
+
+**3. Shoulder drops.** Sitting or standing, lift your shoulders towards your ears as you breathe in. Breathe out and let them drop. Follow with slow circles backwards.
+
+**4. Cat and cow.** On hands and knees, round your spine towards the ceiling, then lengthen it and lift your chest. Let your head follow the curve of your spine.
+
+**5. Thread the needle.** From hands and knees, slide one arm along the floor under the other and let your shoulder and the side of your head rest down. Breathe, then come back and reach that arm to the ceiling. Change sides.
+
+**6. Arm openings.** Lie on your side with your knees bent and your arms straight out in front, palms together. Lift your top arm up and over to open your chest, following your hand with your eyes. Return slowly.
+
+**7. Dart.** Lie on your front with your forehead on a folded towel and your arms by your sides. Draw your shoulder blades gently down your back and lift your chest and hands a few centimetres. Keep your eyes on the mat. Hold for three breaths and lower.
+
+## An eight-minute routine
+
+Do the moves in order, about a minute each, with five slow repetitions of the dart at the end. It is gentle enough to do every day, and it works well as a break from your desk or before bed.
+
+## Look after your neck in class
+
+If your neck aches in abdominal exercises, your head is probably too heavy for your tummy muscles at the moment. That is common and it improves.
+
+- Rest your head down whenever you need to.
+- Support your head with one hand.
+- Look towards your knees, not the ceiling, when you curl up.
+
+Our article on [Pilates exercises for core strength](/blog/best-pilates-exercises-for-core-strength) has options that keep your head on the mat.
+
+## Habits that help
+
+- Get up and move every 30 minutes if you can.
+- Raise your screen so the top is around eye level.
+- Bring your phone up to your eyes, not your head down to your phone.
+
+For more on sitting and standing well, read [Pilates for posture](/blog/pilates-for-posture). If you want a session made for you, the BAYSE [workout builder](/try) lets you choose your time and focus, and upper back work is part of our [live classes](/live-classes).
+
+## When to stop and get advice
+
+Stop any move that causes sharp pain, dizziness, or pins and needles or numbness in your arm or hand.
+
+See your GP or a physiotherapist if:
+
+- the pain or stiffness has not improved after a few weeks
+- you have pins and needles, numbness or weakness in your arms or hands
+- the pain is getting worse or is stopping you sleeping
+
+Get urgent medical help if neck pain follows a fall or an accident, or comes with a sudden severe headache, a high temperature or feeling very unwell.`,
+    faq: [
+      { q: 'Is Pilates good for neck and shoulder tension?', a: 'Yes, for everyday tension. Pilates gets the upper back moving and strengthens the muscles between the shoulder blades, which takes work away from the neck. Pain that lasts more than a few weeks should be checked by a GP or physiotherapist.' },
+      { q: 'Why does my neck hurt when I do Pilates?', a: 'In abdominal exercises the neck often tires before the tummy muscles do. Rest your head down, support it with one hand or choose a version with your head on the mat. It usually eases as your core gets stronger.' },
+      { q: 'How often should I do neck and shoulder exercises?', a: 'Gentle mobility moves like these can be done every day. A few minutes most days tends to help more than one long session a week.' },
+    ],
+  },
 ];
