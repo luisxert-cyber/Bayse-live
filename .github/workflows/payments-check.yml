@@ -17,4 +17,4 @@ jobs:
       - name: Check payments on the live site
         env:
           E2E_BASE_URL: https://www.thebayseclub.com
-        run: npx playwright test tests/checks/payments-check.spec.ts --config=tests/checks/playwright.config.ts --reporter=list
+        run: npx playwright test tests/checks/referral-check.spec.ts --config=tests/checks/playwright.config.ts --reporter=list
