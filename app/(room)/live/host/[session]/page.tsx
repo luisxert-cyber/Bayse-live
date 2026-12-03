@@ -32,7 +32,7 @@ export default async function InstructorRoom({ params, searchParams }: { params:
   const supabase = await createClient();
   const [{ data: role, error }, { data: cls }, { data: info }] = await Promise.all([
     supabase.rpc('live_chat_role', { p_class: session.classId, p_date: session.date }),
-    supabase.from('live_classes').select('name, starts_at').eq('id', session.classId).maybeSingle(),
+    supabase.from('live_classes').select('name, starts_at, record_for_replay').eq('id', session.classId).maybeSingle(),
     // Comes back empty for anyone who may not start this class (and until the database has the function).
     supabase.rpc('live_class_host_info', { p_class: session.classId, p_date: session.date }),
   ]);
@@ -47,6 +47,7 @@ export default async function InstructorRoom({ params, searchParams }: { params:
       return (
         <LiveRoom
           host={{ backHref: '/teach/classes', zoomUrl: host.join_url, chatOnlyHref: `${hostPath(session.classId, session.date)}?chat=1` }}
+          recordForReplay={cls.record_for_replay === true}
           instructor={null}
           session={id}
           classId={session.classId}
