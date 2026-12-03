@@ -3,12 +3,12 @@
 // The payment record is public.live_class_purchases; see supabase/migrations/20261204000200_single_live_class.sql.
 
 /** What one class costs, in pence, and the currency. The server sets this; nothing from the browser is trusted. */
-export const DROP_IN_PENCE = 1499;
+export const DROP_IN_PENCE = 999;
 export const DROP_IN_CURRENCY = 'gbp';
 /** How long an unpaid checkout stays open. Stripe's minimum is 30 minutes. */
 export const DROP_IN_CHECKOUT_MINUTES = 30;
 
-export const DROP_IN_LABEL = 'Book this live class · £14.99';
+export const DROP_IN_LABEL = 'Book this live class · £9.99';
 
 export const bookPath = (session: string) => `/live/book/${session}`;
 export const bookDonePath = (session: string) => `/live/book/${session}/done`;
