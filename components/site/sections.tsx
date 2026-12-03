@@ -13,6 +13,7 @@ import { sessionId } from '@/lib/live/session';
 import { Icon } from '@/components/site/Graphics';
 import { PlanCard } from '@/components/site/PricingChooser';
 import { recordCompletion } from '@/app/(member)/train/actions';
+import { getI18n } from '@/lib/i18n/server';
 
 // Website sections, shared by the home page and the dedicated pages (Live, Classes, Programmes, Community, Membership, Questions).
 export const PHOTO = {
@@ -94,19 +95,20 @@ export async function LiveSection() {
   );
 }
 
-export function ClassesSection({ member }: { member: boolean }) {
+export async function ClassesSection({ member }: { member: boolean }) {
+  const { t } = await getI18n();
   return (
     <>
         {/* On demand: the real, playable library */}
         <section id="classes" className={`${wrap} scroll-mt-28 py-14`}>
           <div className="grid items-center gap-8 md:grid-cols-[1fr_0.9fr]">
             <div>
-              <Eyebrow>On demand</Eyebrow>
-              <h2 className="mt-3 text-[32px] sm:text-[40px]">Train whenever suits you</h2>
-              <p className="mt-4 max-w-[52ch] text-muted">Follow-along classes with a timer and voice cues, whenever suits you. Today&rsquo;s class is free.</p>
+              <Eyebrow>{t('On demand')}</Eyebrow>
+              <h2 className="mt-3 text-[32px] sm:text-[40px]">{t('Train whenever suits you')}</h2>
+              <p className="mt-4 max-w-[52ch] text-muted">{t('Follow-along classes with a timer and voice cues, whenever suits you. Today’s class is free.')}</p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <FreeClassButton className={buttonClass('primary')}>Play today&rsquo;s class</FreeClassButton>
-                <Link href={member ? '/train/build' : '/try'} className={buttonClass('secondary')}>{member ? 'Build your own workout' : 'See how the workout builder works'}</Link>
+                <FreeClassButton className={buttonClass('primary')}>{t('Play today’s class')}</FreeClassButton>
+                <Link href={member ? '/train/build' : '/try'} className={buttonClass('secondary')}>{member ? t('Build your own workout') : t('See how the workout builder works')}</Link>
               </div>
             </div>
             <HeroInstructor />
@@ -157,19 +159,20 @@ export function PlansSection() {
   );
 }
 
-export function FeaturesSection() {
+export async function FeaturesSection() {
+  const { t } = await getI18n();
   return (
     <>
         {/* What makes BAYSE different: the six BAYSE experiences */}
         <Rule />
         <section id="different" className={`${wrap} scroll-mt-28 py-14`}>
-          <Eyebrow>More than a Pilates subscription</Eyebrow>
-          <h2 className="mt-3 max-w-[20ch] text-[32px] sm:text-[40px]">Everything you need, in one app</h2>
-          <p className="mt-2 text-sm text-muted sm:hidden">Swipe to see all six →</p>
+          <Eyebrow>{t('More than a Pilates subscription')}</Eyebrow>
+          <h2 className="mt-3 max-w-[20ch] text-[32px] sm:text-[40px]">{t('Everything you need, in one app')}</h2>
+          <p className="mt-2 text-sm text-muted sm:hidden">{t('Swipe to see all six')} →</p>
           <SixFeatures />
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-            <p className="text-sm text-muted">All six come with Inner Circle, free for your first 7 days.</p>
-            <Link href="/start/welcome" className={buttonClass('solid')}>Start my 7-day free trial</Link>
+            <p className="text-sm text-muted">{t('All six come with Inner Circle, free for your first 7 days.')}</p>
+            <Link href="/start/welcome" className={buttonClass('solid')}>{t('Start my 7-day free trial')}</Link>
           </div>
         </section>
         <Rule />
@@ -243,19 +246,20 @@ export function MembershipSection() {
   );
 }
 
-export function FaqSection({ limit }: { limit?: number }) {
+export async function FaqSection({ limit }: { limit?: number }) {
+  const { t } = await getI18n();
   return (
     <>
         {/* Questions */}
         <section id="faq" className="mx-auto max-w-3xl scroll-mt-28 px-4 py-14 sm:px-6">
-          <h2 className="text-[32px] sm:text-[40px]">Questions</h2>
+          <h2 className="text-[32px] sm:text-[40px]">{t('Questions')}</h2>
           <div className="mt-6 divide-y divide-stone border-y border-stone">
             {(limit ? FAQS.slice(0, limit) : FAQS).map((f) => (
               <details key={f.q} className="group py-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
-                  {f.q}<span aria-hidden className="text-muted transition-transform group-open:rotate-45">+</span>
+                  {t(f.q)}<span aria-hidden className="text-muted transition-transform group-open:rotate-45">+</span>
                 </summary>
-                <p className="mt-2 text-sm text-muted">{f.a}</p>
+                <p className="mt-2 text-sm text-muted">{t(f.a)}</p>
               </details>
             ))}
           </div>
@@ -264,12 +268,13 @@ export function FaqSection({ limit }: { limit?: number }) {
   );
 }
 
-export function TrialCta() {
+export async function TrialCta() {
+  const { t } = await getI18n();
   return (
     <>
         <section className="px-4 pb-16 pt-6 text-center">
-          <h2 className="text-[30px] sm:text-[40px]">Your first class is a few minutes away</h2>
-          <Link href="/start/welcome" className={`${buttonClass('primary')} mt-6`}>Start your 7-day free trial</Link>
+          <h2 className="text-[30px] sm:text-[40px]">{t('Your first class is a few minutes away')}</h2>
+          <Link href="/start/welcome" className={`${buttonClass('primary')} mt-6`}>{t('Start your 7-day free trial')}</Link>
         </section>
     </>
   );

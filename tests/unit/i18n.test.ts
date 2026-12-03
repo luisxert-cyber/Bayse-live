@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { LOCALES, TRANSLATED, LOCALE_NAMES, HTML_LANG, OG_LOCALE, isLocale, isPublicPage, localePath, splitLocale } from '../../lib/i18n/config';
 import { makeT } from '../../lib/i18n/translate';
 import { DICTIONARIES } from '../../lib/i18n/dictionaries';
+import { FAQS } from '../../lib/site/offer';
 
 const sourceFiles = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
   const path = join(dir, name);
@@ -15,12 +16,13 @@ const sourceFiles = (dir: string): string[] => readdirSync(dir).flatMap((name) =
   return /\.tsx?$/.test(name) ? [path] : [];
 });
 
-/** Every English phrase passed to t('…') anywhere in the app. */
+/** Every English phrase passed to t('…') anywhere in the app, plus wording kept in lists (the questions and answers). */
 function phrasesInUse(): Map<string, string> {
   const found = new Map<string, string>();
   for (const file of ['app', 'components', 'lib'].flatMap(sourceFiles)) {
     for (const m of readFileSync(file, 'utf8').matchAll(/(?<![\w.])t\('((?:[^'\\]|\\.)*)'/g)) if (!found.has(m[1])) found.set(m[1], file);
   }
+  for (const f of FAQS) for (const text of [f.q, f.a]) if (!found.has(text)) found.set(text, 'lib/site/offer.ts (FAQS)');
   return found;
 }
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');

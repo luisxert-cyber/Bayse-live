@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { STUDIOS, MAP_WIDTH, MAP_HEIGHT, UK_PATH, mapPoint, nearestStudios, milesLabel, directionsUrl, type NearStudio } from '@/lib/site/studios';
+import { STUDIOS, MAP_WIDTH, MAP_HEIGHT, UK_PATH, mapPoint, nearestStudios, directionsUrl, type NearStudio } from '@/lib/site/studios';
+import { useI18n } from '@/lib/i18n/client';
 
 // Find my closest studio: type a postcode or town, or use the phone's location, and see the nearest
 // BAYSE studio on a black and white map of the UK. Postcodes are looked up with postcodes.io
@@ -44,6 +45,8 @@ async function findPlace(typed: string): Promise<Place | null> {
 const button = 'inline-flex min-h-[52px] items-center justify-center px-5 text-sm font-bold uppercase disabled:opacity-60';
 
 export function StudioLocator() {
+  const { t } = useI18n();
+  const dist = (miles: number) => t('{n} miles', { n: miles < 10 ? miles.toFixed(1) : Math.round(miles) });
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -62,20 +65,20 @@ export function StudioLocator() {
     try {
       const place = await findPlace(typed);
       if (place) setFrom(place);
-      else setError('We couldn’t find that. Try a full postcode, like WA4 2UE.');
+      else setError(t('We couldn’t find that. Try a full postcode, like WA4 2UE.'));
     } catch {
-      setError('We couldn’t look that up just now. Please try again.');
+      setError(t('We couldn’t look that up just now. Please try again.'));
     } finally {
       setBusy(false);
     }
   }
 
   function locateMe() {
-    if (!('geolocation' in navigator)) { setError('Your browser can’t share a location. Type a postcode instead.'); return; }
+    if (!('geolocation' in navigator)) { setError(t('Your browser can’t share a location. Type a postcode instead.')); return; }
     setBusy(true); setError('');
     navigator.geolocation.getCurrentPosition(
-      (pos) => { setFrom({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'you' }); setBusy(false); },
-      () => { setError('We couldn’t get your location. Type a postcode instead.'); setBusy(false); },
+      (pos) => { setFrom({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: t('you') }); setBusy(false); },
+      () => { setError(t('We couldn’t get your location. Type a postcode instead.')); setBusy(false); },
       { timeout: 10000, maximumAge: 600000 },
     );
   }
@@ -88,7 +91,7 @@ export function StudioLocator() {
   return (
     <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] md:items-start" data-studio-finder>
       <div className="border border-stone p-3 md:order-2">
-        <svg viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} role="img" aria-label={`Map of the UK showing ${STUDIOS.length} BAYSE studios`} className="mx-auto block h-auto w-full max-w-[380px]">
+        <svg viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} role="img" aria-label={t('Map of the UK showing {n} BAYSE studios', { n: STUDIOS.length })} className="mx-auto block h-auto w-full max-w-[380px]">
           <path d={UK_PATH} fill="#161616" stroke="#8a8a8a" strokeWidth={1} strokeLinejoin="round" />
           {dots.map((s) => {
             const { x, y } = mapPoint(s.lat, s.lng);
@@ -99,21 +102,21 @@ export function StudioLocator() {
           {you && youOnMap ? <path d={`M${you.x - 5} ${you.y}H${you.x + 5}M${you.x} ${you.y - 5}V${you.y + 5}`} stroke="#fff" strokeWidth={1.5} /> : null}
         </svg>
         <p className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-muted">
-          <span className="inline-flex items-center gap-2"><span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full bg-white" />Open</span>
-          <span className="inline-flex items-center gap-2"><span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full border border-white" />Opening soon</span>
-          {from ? <span className="inline-flex items-center gap-2"><span aria-hidden className="font-bold text-white">+</span>You</span> : null}
+          <span className="inline-flex items-center gap-2"><span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full bg-white" />{t('Open')}</span>
+          <span className="inline-flex items-center gap-2"><span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full border border-white" />{t('Opening soon')}</span>
+          {from ? <span className="inline-flex items-center gap-2"><span aria-hidden className="font-bold text-white">+</span>{t('You')}</span> : null}
         </p>
       </div>
 
       <div className="md:order-1">
         <form onSubmit={search} className="grid gap-3">
-          <label htmlFor="studio-search" className="text-sm font-bold uppercase">Find your closest studio</label>
+          <label htmlFor="studio-search" className="text-sm font-bold uppercase">{t('Find your closest studio')}</label>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-            <input id="studio-search" name="postcode" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Postcode or town" autoComplete="postal-code" enterKeyHint="search"
+            <input id="studio-search" name="postcode" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t('Postcode or town')} autoComplete="postal-code" enterKeyHint="search"
               className="min-h-[52px] min-w-0 border border-white bg-black px-4 text-base text-white placeholder:text-muted" />
-            <button type="submit" disabled={busy} className={`${button} bg-white text-black`}>{busy ? 'Finding…' : 'Find'}</button>
+            <button type="submit" disabled={busy} className={`${button} bg-white text-black`}>{busy ? t('Finding…') : t('Find')}</button>
           </div>
-          <button type="button" onClick={locateMe} disabled={busy} className={`${button} border border-white hover:bg-white hover:text-black`}>Use my location</button>
+          <button type="button" onClick={locateMe} disabled={busy} className={`${button} border border-white hover:bg-white hover:text-black`}>{t('Use my location')}</button>
         </form>
 
         <div aria-live="polite" className="mt-4">
@@ -121,42 +124,42 @@ export function StudioLocator() {
           {closest ? (
             <div data-closest-studio>
               <div className="border-2 border-white p-5">
-                <p className="eyebrow">Closest to {from?.label}</p>
+                <p className="eyebrow">{t('Closest to {place}', { place: from?.label ?? '' })}</p>
                 <p className="mt-2 text-2xl font-bold uppercase leading-tight">{closest.name}</p>
-                <p className="mt-1 text-muted">{milesLabel(closest.miles)} away</p>
-                <a href={directionsUrl(closest)} target="_blank" rel="noopener noreferrer" className={`${button} mt-4 w-full bg-white text-black`}>Directions</a>
+                <p className="mt-1 text-muted">{t('{distance} away', { distance: dist(closest.miles) })}</p>
+                <a href={directionsUrl(closest)} target="_blank" rel="noopener noreferrer" className={`${button} mt-4 w-full bg-white text-black`}>{t('Directions')}</a>
               </div>
               {others.length ? (
                 <ul className="divide-y divide-stone border-b border-stone">
                   {others.map((s) => (
                     <li key={s.slug}>
                       <a href={directionsUrl(s)} target="_blank" rel="noopener noreferrer" className="group flex min-h-[52px] items-center justify-between gap-4 py-2">
-                        <span><span className="font-bold uppercase">{s.name}</span><span className="ml-2 text-sm text-muted">{milesLabel(s.miles)}</span></span>
-                        <span className="shrink-0 text-xs font-bold uppercase tracking-[0.1em] group-hover:underline">Directions ›</span>
+                        <span><span className="font-bold uppercase">{s.name}</span><span className="ml-2 text-sm text-muted">{dist(s.miles)}</span></span>
+                        <span className="shrink-0 text-xs font-bold uppercase tracking-[0.1em] group-hover:underline">{t('Directions')} ›</span>
                       </a>
                     </li>
                   ))}
                 </ul>
               ) : null}
-              {soonNearer ? <p className="mt-3 text-sm text-muted">Opening soon, even closer: <span className="font-bold text-white">{soonNearer.name}</span>, {milesLabel(soonNearer.miles)} away.</p> : null}
+              {soonNearer ? <p className="mt-3 text-sm text-muted">{t('Opening soon, even closer:')} <span className="font-bold text-white">{soonNearer.name}</span>, {t('{distance} away', { distance: dist(soonNearer.miles) })}.</p> : null}
             </div>
           ) : null}
         </div>
 
         <details className="group mt-5 border-y border-stone">
-          <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold uppercase">All {STUDIOS.length} locations<span aria-hidden className="text-muted transition-transform group-open:rotate-45">+</span></summary>
+          <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold uppercase">{t('All {n} locations', { n: STUDIOS.length })}<span aria-hidden className="text-muted transition-transform group-open:rotate-45">+</span></summary>
           <ul className="divide-y divide-stone border-t border-stone" data-studio-list>
             {STUDIOS.map((s) => (
               <li key={s.slug} className="flex min-h-[48px] items-center justify-between gap-4 py-2 text-sm">
                 <span className="font-bold uppercase">{s.name}</span>
                 {s.status === 'open'
-                  ? <a href={directionsUrl(s)} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs font-bold uppercase tracking-[0.1em] hover:underline">Directions ›</a>
-                  : <span className="shrink-0 text-xs uppercase text-muted">Opening soon</span>}
+                  ? <a href={directionsUrl(s)} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs font-bold uppercase tracking-[0.1em] hover:underline">{t('Directions')} ›</a>
+                  : <span className="shrink-0 text-xs uppercase text-muted">{t('Opening soon')}</span>}
               </li>
             ))}
           </ul>
         </details>
-        <p className="mt-3 text-xs text-muted">Distances are in a straight line. We don’t save your postcode or location.</p>
+        <p className="mt-3 text-xs text-muted">{t('Distances are in a straight line. We don’t save your postcode or location.')}</p>
       </div>
     </div>
   );
