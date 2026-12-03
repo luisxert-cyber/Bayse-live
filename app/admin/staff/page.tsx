@@ -3,7 +3,7 @@ import { requireStaff } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { Notice } from '@/components/ui';
 import { ROLE_LABEL, ukDate, input, btn, btnSolid } from '@/lib/teach/format';
-import { inviteStaff, resendLink, removeRole, cancelInvite, setInstructorStatus, setStaffPassword, sendStaffReset } from './actions';
+import { inviteStaff, resendLink, removeRole, cancelInvite, setInstructorStatus, setStaffPassword, sendStaffReset, changeRole } from './actions';
 
 export const metadata = { title: 'Staff and instructors' };
 export const dynamic = 'force-dynamic';
@@ -16,6 +16,10 @@ const ERR: Record<string, string> = {
   short_pw: 'Passwords need at least 10 characters.',
   weak_pw: 'That password was not accepted. Try a longer or less common one.',
   admin_pw: 'Only the owner account can set an admin’s password.',
+  own_role: 'You cannot change your own role.',
+  owner_role: 'The owner’s role cannot be changed.',
+  admin_role: 'Only the owner account can change an admin, or make someone an admin.',
+  role_partial: 'The new role was added, but an old role could not be removed. Check the list below.',
   owner_pw: 'The owner changes their own password with “Change my password”.',
 };
 
@@ -26,6 +30,7 @@ const OK: Record<string, string> = {
   rate: 'Could not send right now. Emails are limited to a few per hour; try again shortly.',
   password: 'Password saved. They can sign in with it now.',
   reset_sent: 'Password email sent.',
+  role: 'Role changed.',
   removed: 'Role removed.',
   cancelled: 'Invite cancelled.',
   published: 'Profile is live on the website.',
@@ -43,7 +48,7 @@ export default async function Staff({ searchParams }: { searchParams: Promise<Re
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold">Staff and instructors</h1>
-        <p className="mt-1 max-w-[70ch] text-sm text-muted">Add staff by email. They get a sign-in link straight away. You can set a password for them below, or email them a link to choose their own. Admins can use everything. Virtual assistants can help with members, live classes, on-demand classes and community reports, but cannot see health information, pay or staff. Instructors get their own portal to manage classes, 1-to-1s, their profile and pay. Profiles only appear on the website after you approve them.</p>
+        <p className="mt-1 max-w-[70ch] text-sm text-muted">Add staff by email. They get a sign-in link straight away. You can set a password for them below, or email them a link to choose their own. Admins can use everything. Virtual assistants can help with members, live classes, on-demand classes and community reports, but cannot see health information, pay or staff. Instructors get their own portal to manage classes, 1-to-1s, their profile and pay. Changing someone’s role replaces their other staff roles. Profiles only appear on the website after you approve them.</p>
       </div>
       {sp.ok && <Notice tone="success">{OK[sp.ok] ?? 'Saved.'}{sp.email ? ` (${sp.email})` : ''}</Notice>}
       {sp.error && <Notice tone="error">{ERR[sp.error] ?? 'That was not allowed.'}</Notice>}
@@ -102,6 +107,20 @@ export default async function Staff({ searchParams }: { searchParams: Promise<Re
                 <form key={role} action={removeRole}><input type="hidden" name="user_id" value={r.user_id!} /><input type="hidden" name="role" value={role} /><button className={btn}>Remove {ROLE_LABEL[role]?.toLowerCase()}</button></form>
               ))}
             </div>
+            {!r.invited && r.user_id && r.user_id !== user.id && !r.roles.includes('super_admin') && (isSuper || !r.roles.includes('admin')) && (
+              <form action={changeRole} className="flex w-full flex-wrap items-end gap-2">
+                <input type="hidden" name="user_id" value={r.user_id} />
+                <label className="grid gap-1 text-sm">Change role to
+                  <select name="role" className={input} defaultValue={r.roles.includes('admin') ? 'admin' : r.roles.find((x) => ['instructor', 'virtual_assistant', 'moderator'].includes(x)) ?? 'instructor'}>
+                    {isSuper && <option value="admin">Admin</option>}
+                    <option value="virtual_assistant">Virtual assistant</option>
+                    <option value="instructor">Instructor</option>
+                    <option value="moderator">Community moderator</option>
+                  </select>
+                </label>
+                <button className={btn}>Change role</button>
+              </form>
+            )}
             {!r.invited && r.user_id && r.user_id !== user.id && !r.roles.includes('super_admin') && (isSuper || !r.roles.includes('admin')) && (
               <details className="w-full">
                 <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.04em] text-muted hover:text-ink">Password</summary>

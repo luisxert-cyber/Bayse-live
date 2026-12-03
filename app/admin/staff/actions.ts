@@ -83,6 +83,37 @@ export async function sendStaffReset(f: FormData) {
   redirect(`/admin/staff?ok=${error ? 'rate' : 'reset_sent'}&email=${encodeURIComponent(target.email)}`);
 }
 
+// Change what a member of staff is: gives them the new role and takes away their other staff roles.
+// Only the owner can change an admin, or make someone an admin. The owner's own role never changes here.
+export async function changeRole(f: FormData) {
+  const { user, isSuper } = await requireStaff('staff');
+  const userId = z.string().uuid().safeParse(f.get('user_id'));
+  const role = z.enum(['instructor', 'moderator', 'virtual_assistant', 'admin']).safeParse(f.get('role'));
+  if (!userId.success || !role.success) redirect('/admin/staff?error=invalid');
+  if (userId.data === user.id) redirect('/admin/staff?error=own_role');
+  const supabase = await createClient();
+  const { data } = await supabase.rpc('staff_list');
+  const target = ((data ?? []) as StaffRow[]).find((r) => r.user_id === userId.data);
+  if (!target) redirect('/admin/staff?error=denied');
+  if (target.roles.includes('super_admin')) redirect('/admin/staff?error=owner_role');
+  if ((target.roles.includes('admin') || role.data === 'admin') && !isSuper) redirect('/admin/staff?error=admin_role');
+  // Give the new role first, so nobody is ever left with no access half way through.
+  if (!target.roles.includes(role.data)) {
+    const { error } = await supabase.rpc('invite_staff', { p_email: target.email, p_role: role.data });
+    if (error) redirect('/admin/staff?error=denied');
+  }
+  const old = target.roles.filter((r) => r !== role.data);
+  if (old.length) {
+    const { error, count } = await supabase.from('user_roles').delete({ count: 'exact' }).eq('user_id', userId.data).in('role', old);
+    if (error || count !== old.length) redirect('/admin/staff?error=role_partial');
+    if (old.includes('instructor')) await supabase.from('instructors').update({ active: false, status: 'hidden' }).eq('user_id', userId.data);
+  }
+  if (role.data === 'instructor') await supabase.from('instructors').update({ active: true }).eq('user_id', userId.data);
+  revalidatePath('/admin/staff');
+  revalidatePath('/instructors');
+  redirect(`/admin/staff?ok=role&email=${encodeURIComponent(target.email)}`);
+}
+
 export async function removeRole(f: FormData) {
   await requireStaff('staff');
   const userId = z.string().uuid().safeParse(f.get('user_id'));
