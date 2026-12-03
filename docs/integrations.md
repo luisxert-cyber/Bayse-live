@@ -63,3 +63,10 @@ Resend or Postmark. Off until the `member_emails` flag is switched on.
 ## Studio booking system (Phase 6, not started)
 
 The provider's API has not been checked yet. Until it is, studio managers verify links by hand in `/studio`.
+
+## Zoom replays
+
+1. In **Admin → Classes**, select **Plan to record in Zoom** for a class or weekly series. Members see a notice before booking and entering. Leave Zoom's account-wide automatic recording off so hosts can give the notice before capture.
+2. The instructor tells members that the class will be recorded for the Club, asks them to keep their cameras off and microphones muted, then chooses **Record to the cloud** in Zoom. Keep the instructor on screen and stop recording before taking questions.
+3. Keep the source recording private in the BAYSE LIVE account. Open **Recordings & Transcripts**, download the MP4, and trim any member video, voices or personal details. Use **Admin → On-demand classes → Add Zoom replay** to match the MP4 to the class and UK date. Long files use resumable upload straight to private storage.
+4. Open **Review replay** to watch the draft. Confirm the full video is clear to share and choose **Publish to on demand**. It appears under **Train → Live class replays** for members with on-demand access. Use **Hide** to withdraw it and stop issuing new playback links. Replacing a video sends it back to draft.
