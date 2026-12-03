@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { requireStaff } from '@/lib/auth/session';
+import { requireStaff, canUse } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { Notice } from '@/components/ui';
 import { money } from '@/lib/teach/format';
 import { saveMaxDevices, markCancellationDone } from './settings-actions';
+import { setInstructorStatus } from './staff/actions';
 
 export const metadata = { title: 'Dashboard' };
 export const dynamic = 'force-dynamic';
@@ -29,16 +30,19 @@ const Grid = ({ children, cols = 4 }: { children: React.ReactNode; cols?: number
 );
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  await requireStaff('overview');
+  const { roles } = await requireStaff('overview');
+  const canApprove = canUse(roles, 'staff');
   const sp = await searchParams;
   const supabase = await createClient();
-  const [{ data }, { data: period }, { data: sharing }, { data: site }, { data: cancels }] = await Promise.all([
+  const [{ data }, { data: period }, { data: sharing }, { data: site }, { data: cancels }, { data: waiting }] = await Promise.all([
     supabase.rpc('admin_metrics'),
     supabase.rpc('pay_period', { p_offset: 0 }).single(),
     supabase.rpc('device_sharing_signals'),
     supabase.from('site_settings').select('max_devices').single(),
     supabase.from('cancellation_requests').select('id, user_id, stripe_subscription_id, requested_at, ends_at, final_payment, profiles!cancellation_requests_user_id_fkey(email, first_name)').eq('status', 'pending').order('requested_at'),
+    supabase.from('instructors').select('id, display_name, headline, updated_at, profiles(email)').eq('status', 'pending').order('updated_at'),
   ]);
+  const pendingInstructors = (canApprove ? waiting ?? [] : []) as unknown as { id: string; display_name: string; headline: string | null; updated_at: string; profiles: { email: string | null } | null }[];
   const pendingCancels = (cancels ?? []) as unknown as { id: string; user_id: string; stripe_subscription_id: string; requested_at: string; ends_at: string | null; final_payment: boolean; profiles: { email: string | null; first_name: string | null } | null }[];
   const shared = (sharing ?? []) as { user_id: string; email: string | null; name: string | null; devices: number; blocked_30d: number; last_blocked: string }[];
   const m = (data ?? {}) as M;
@@ -52,7 +56,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     pendingCancels.length ? [`${pendingCancels.length} cancellation${pendingCancels.length > 1 ? 's' : ''} to finish in Stripe`, '/admin#cancellations'] : null,
     m.sessions_requests ? [`${m.sessions_requests} 1-to-1 request${m.sessions_requests > 1 ? 's' : ''} waiting`, '/admin/sessions'] : null,
     m.refunds_due ? [`${m.refunds_due} refund${m.refunds_due > 1 ? 's' : ''} to make in Stripe`, '/admin/sessions'] : null,
-    m.instructors_pending ? [`${m.instructors_pending} instructor profile${m.instructors_pending > 1 ? 's' : ''} to approve`, '/admin/staff'] : null,
+    m.instructors_pending ? [`${m.instructors_pending} instructor${m.instructors_pending > 1 ? 's' : ''} waiting for approval`, pendingInstructors.length ? '/admin#approvals' : '/admin/staff'] : null,
     m.open_reports ? [`${m.open_reports} community report${m.open_reports > 1 ? 's' : ''} to review`, '/admin/reports'] : null,
     shared.length ? [`${shared.length} member${shared.length > 1 ? 's' : ''} may be sharing a login`, '/admin#sharing'] : null,
     m.past_due ? [`${m.past_due} member${m.past_due > 1 ? 's' : ''} with a failed payment`, '/admin/members'] : null,
@@ -70,6 +74,26 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <section className="border border-white p-4">
           <p className="font-bold">Needs you</p>
           <ul className="mt-2 space-y-1 text-sm">{todo.map(([t, href]) => <li key={t}><Link href={href} className="underline">{t}</Link></li>)}</ul>
+        </section>
+      )}
+
+      {sp.ok === 'published' && <Notice tone="success">Approved. Their profile is live on the website.</Notice>}
+
+      {pendingInstructors.length > 0 && (
+        <section id="approvals" className="border border-white p-4">
+          <p className="font-bold">Instructors waiting for approval</p>
+          <p className="mt-1 text-sm text-muted">They have filled in their profile and sent it to you. Approving puts it on the website and clears the “waiting for approval” message on their side.</p>
+          <ul className="mt-3 divide-y divide-stone text-sm">
+            {pendingInstructors.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="min-w-0"><b>{i.display_name}</b> <span className="text-muted">{i.profiles?.email ? `· ${i.profiles.email} ` : ''}· sent {new Date(i.updated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>{i.headline && <><br /><span className="text-muted">{i.headline}</span></>}</span>
+                <span className="flex flex-wrap gap-2">
+                  <Link href={`/admin/staff/${i.id}`} className="inline-flex min-h-[36px] items-center border border-stone px-3 text-xs font-bold uppercase">Review</Link>
+                  <form action={setInstructorStatus}><input type="hidden" name="id" value={i.id} /><input type="hidden" name="status" value="published" /><input type="hidden" name="back" value="dashboard" /><button className="inline-flex min-h-[36px] items-center border border-white bg-white px-3 text-xs font-bold uppercase text-black">Approve</button></form>
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

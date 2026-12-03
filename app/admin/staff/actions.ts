@@ -164,6 +164,7 @@ export async function setInstructorStatus(f: FormData) {
   const supabase = await createClient();
   await supabase.from('instructors').update({ status }).eq('id', id);
   revalidatePath('/admin/staff');
+  revalidatePath('/admin');
   revalidatePath('/instructors');
-  redirect(`/admin/staff?ok=${status}`);
+  redirect(f.get('back') === 'dashboard' ? `/admin?ok=${status}#approvals` : `/admin/staff?ok=${status}`);
 }

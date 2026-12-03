@@ -23,6 +23,8 @@ const ERR: Record<string, string> = {
   owner_pw: 'The owner changes their own password with “Change my password”.',
 };
 
+const PROFILE_LABEL: Record<string, string> = { draft: 'not sent for approval yet', pending: 'waiting for your approval', published: 'live on the website', hidden: 'hidden' };
+
 const OK: Record<string, string> = {
   invited: 'Added. They have been emailed a sign-in link.',
   added_no_email: 'Added, but the email could not be sent just now (email limit). Use “Send link” in a minute.',
@@ -53,6 +55,23 @@ export default async function Staff({ searchParams }: { searchParams: Promise<Re
       {sp.ok && <Notice tone="success">{OK[sp.ok] ?? 'Saved.'}{sp.email ? ` (${sp.email})` : ''}</Notice>}
       {sp.error && <Notice tone="error">{ERR[sp.error] ?? 'That was not allowed.'}</Notice>}
 
+      {pending.length > 0 && (
+        <section className="border border-white p-4">
+          <p className="font-bold">Instructors waiting for approval</p>
+          <ul className="mt-2 space-y-2 text-sm">
+            {pending.map((r) => (
+              <li key={r.instructor_id} className="flex flex-wrap items-center justify-between gap-2">
+                <span>{r.name ?? r.email}</span>
+                <span className="flex gap-2">
+                  <Link href={`/admin/staff/${r.instructor_id}`} className={btn}>Review</Link>
+                  <form action={setInstructorStatus}><input type="hidden" name="id" value={r.instructor_id!} /><input type="hidden" name="status" value="published" /><button className={btnSolid}>Approve and publish</button></form>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <p className="text-sm"><Link href="/auth/reset" className={btn}>Change my password</Link></p>
 
       <form action={inviteStaff} className="grid gap-3 border border-stone p-4 sm:grid-cols-[1fr_200px_auto] sm:items-end">
@@ -68,23 +87,6 @@ export default async function Staff({ searchParams }: { searchParams: Promise<Re
         <button className={btnSolid}>Add and send link</button>
       </form>
 
-      {pending.length > 0 && (
-        <section className="border border-white p-4">
-          <p className="font-bold">Waiting for approval</p>
-          <ul className="mt-2 space-y-2 text-sm">
-            {pending.map((r) => (
-              <li key={r.instructor_id} className="flex flex-wrap items-center justify-between gap-2">
-                <span>{r.name ?? r.email}</span>
-                <span className="flex gap-2">
-                  <Link href={`/admin/staff/${r.instructor_id}`} className={btn}>Review</Link>
-                  <form action={setInstructorStatus}><input type="hidden" name="id" value={r.instructor_id!} /><input type="hidden" name="status" value="published" /><button className={btnSolid}>Approve and publish</button></form>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       <ul className="divide-y divide-stone border border-stone">
         {rows.map((r) => (
           <li key={`${r.email}-${r.invited}`} className="flex flex-wrap items-start justify-between gap-3 p-4 text-sm">
@@ -94,7 +96,7 @@ export default async function Staff({ searchParams }: { searchParams: Promise<Re
               <p className="mt-1 flex flex-wrap gap-1.5">
                 {r.roles.map((role) => <span key={role} className="border border-stone px-2 py-0.5 text-xs">{ROLE_LABEL[role] ?? role}</span>)}
                 {r.invited && <span className="border border-white px-2 py-0.5 text-xs">Invited · not signed in yet</span>}
-                {r.instructor_status && <span className="px-2 py-0.5 text-xs text-muted">Profile: {r.instructor_status}</span>}
+                {r.instructor_status && <span className="px-2 py-0.5 text-xs text-muted">Profile: {PROFILE_LABEL[r.instructor_status] ?? r.instructor_status}</span>}
               </p>
               {!r.invited && <p className="mt-1 text-xs text-muted">{r.last_sign_in ? `Last signed in ${ukDate(r.last_sign_in)}` : 'Has not signed in yet'}</p>}
             </div>
