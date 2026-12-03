@@ -399,7 +399,8 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   // The three things that happen after tapping Enter class, shown as steps so the wait has a visible end.
   const steps = host
     ? ['Checking your class', 'Setting up the room', 'Opening the room']
-    : ['Checking your booking', 'Setting up your class', first ? `Taking you in to ${first}` : 'Taking you into class'];
+    // Members get a lighter touch: the same three stages, said the way a studio would say them.
+    : ['Finding your name on the list', 'Rolling out your mat', first ? `Saving you a spot near ${first}` : 'Saving you the best spot'];
   const stepAt = inClass ? 3 : phase === 'checking' ? 0 : phase === 'loading' ? 1 : 2;
   // Colours here are set on the elements themselves: once the video has loaded, its own stylesheet is on the
   // page too and was turning our grey text almost black.
@@ -418,7 +419,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
         </>
       ) : (
         <>
-          <h1 className="mt-8 text-2xl leading-tight" style={ink}>{host ? 'Opening your class' : 'Getting you in'}</h1>
+          <h1 className="mt-8 text-2xl leading-tight" style={ink}>{host ? 'Opening your class' : 'Nearly mat time'}</h1>
           <ol className="mt-6 w-full max-w-[260px] space-y-3 text-left">
             {steps.map((label, i) => (
               <li key={label} className="flex items-center gap-3 text-base" style={i <= stepAt ? ink : muted} data-live-step={i < stepAt ? 'done' : i === stepAt ? 'now' : 'next'}>
@@ -429,7 +430,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
               </li>
             ))}
           </ol>
-          <p className="mt-8 text-sm" style={muted}>This only takes a few seconds.</p>
+          <p className="mt-8 text-sm" style={muted}>{host ? 'This only takes a few seconds.' : 'Shoulders down, deep breath. Quicker than finding your grip socks.'}</p>
         </>
       )}
     </div>
