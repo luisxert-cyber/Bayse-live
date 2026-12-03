@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export default async function MemberReformer() {
   await requireUser('/train/reformer');
   const supabase = await createClient();
-  const { data: classes } = await supabase.from('video_classes').select('slug, title, minutes, level, cover_path, free, instructors(display_name)').eq('status', 'published').eq('style', 'reformer').order('sort').order('published_at', { ascending: false });
+  const { data: classes } = await supabase.from('video_classes').select('slug, title, minutes, level, cover_path, free, instructors(display_name)').eq('status', 'published').is('replay_class_id', null).eq('style', 'reformer').order('sort').order('published_at', { ascending: false });
   return (
     <main className="page space-y-6">
       <Link href="/train" className="text-sm text-muted hover:text-ink">← Train</Link>
