@@ -179,7 +179,7 @@ function Nourish() {
 function LiveCoach() {
   return (
     <div className={SHOT}>
-      <img src="/images/studio-mat-core.webp" alt="A BAYSE instructor teaching core work" className="absolute inset-0 h-full w-full object-cover" />
+      <img src="/images/studio-core.webp" alt="A BAYSE instructor teaching core work" className="absolute inset-0 h-full w-full object-cover" />
       <span className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.9)_0%,rgba(0,0,0,0.1)_50%,rgba(0,0,0,0.35)_100%)]" />
       <div className="absolute inset-x-4 top-4 flex items-center justify-between">
         <span className="flex items-center gap-1.5 bg-red-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />Live</span>

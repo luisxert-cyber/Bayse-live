@@ -74,7 +74,7 @@ Once you know the basic moves, a live class is the quickest way to improve, beca
     title: 'Pilates for menopause and perimenopause: what helps and why',
     description: 'How Pilates supports strength, bones, sleep and mood through perimenopause and menopause, with a weekly plan that fits low-energy days.',
     keyword: 'pilates for menopause', publishAt: '2026-11-20T07:00:00Z', minutes: 6,
-    image: '/images/studio-side-plank.webp', imageAlt: 'A woman holding a side plank in a BAYSE studio',
+    image: '/images/studio-plank.webp', imageAlt: 'A woman holding a plank in a BAYSE studio',
     healthNote: 'This article is general information, not medical advice. Speak to your GP about menopause symptoms, bone health and treatment options such as HRT.',
     cta: { label: 'Try BAYSE Midlife free for 7 days', href: '/start/welcome' },
     body: `Perimenopause and menopause change how your body responds to exercise. Muscle is harder to keep, bones need more looking after, and sleep and energy can be unpredictable. Pilates fits this stage of life well, because it builds strength without high impact and you can adjust it to how you feel on the day.
@@ -136,7 +136,7 @@ Speak to your GP or a physiotherapist before starting if you have been diagnosed
     title: 'Postnatal Pilates: when to start and what to do first',
     description: 'When it is safe to start Pilates after having a baby, the first gentle moves, what to avoid and the signs that mean stop and get advice.',
     keyword: 'postnatal pilates', publishAt: '2026-11-20T07:00:00Z', minutes: 6,
-    image: '/images/studio-mat-core.webp', imageAlt: 'Gentle core work on a mat',
+    image: '/images/studio-core.webp', imageAlt: 'Gentle core work on a mat',
     healthNote: 'This article is general information, not medical advice. Start only after your postnatal check and once your GP, midwife or pelvic health physiotherapist has cleared you to exercise.',
     cta: { label: 'See BAYSE Postnatal', href: '/programmes' },
     body: `After having a baby, most women want to feel strong again but are not sure where to begin. Postnatal Pilates is a good first step, because it starts with breathing and the gentlest core work and builds from there. This guide explains when to start, what to do first and what to leave until later.
