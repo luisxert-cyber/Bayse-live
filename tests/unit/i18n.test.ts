@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { LOCALES, TRANSLATED, LOCALE_NAMES, HTML_LANG, OG_LOCALE, isLocale, isPublicPage, localePath, preferredLocale, splitLocale } from '../../lib/i18n/config';
+import { LOCALES, TRANSLATED, LOCALE_NAMES, HTML_LANG, OG_LOCALE, isLocale, asksForLanguage, isPublicPage, localePath, preferredLocale, splitLocale, CHOOSE_LANGUAGE } from '../../lib/i18n/config';
 import { makeT } from '../../lib/i18n/translate';
 import { DICTIONARIES } from '../../lib/i18n/dictionaries';
 import { FAQS } from '../../lib/site/offer';
@@ -82,7 +82,7 @@ test('six languages, each with a name and the codes search engines read', () => 
   assert.ok(isLocale('nl') && !isLocale('pt') && !isLocale(undefined));
 });
 
-test('a new visitor gets the language their browser asks for', () => {
+test('the language offered first to a new visitor is the one their phone or computer is set to', () => {
   assert.equal(preferredLocale('es-ES,es;q=0.9,en;q=0.8'), 'es');
   assert.equal(preferredLocale('de-AT'), 'de');
   assert.equal(preferredLocale('fr-CA, fr;q=0.9'), 'fr');
@@ -98,4 +98,10 @@ test('a new visitor gets the language their browser asks for', () => {
   // Refused languages (q=0) and missing or empty headers.
   assert.equal(preferredLocale('es;q=0,en'), 'en');
   for (const none of [null, undefined, '', '*']) assert.equal(preferredLocale(none), null);
+});
+
+test('a new visitor is asked to choose a language on the website and at sign-up, nowhere else', () => {
+  for (const path of ['/', '/pricing', '/blog/a-post', '/start/welcome', '/join', '/sign-in']) assert.equal(asksForLanguage(path), true, path);
+  for (const path of ['/today', '/live/room/abc', '/admin', '/staff', '/teach', '/api/me', '/auth/link', '/book/abc', '/r/abc']) assert.equal(asksForLanguage(path), false, path);
+  for (const code of LOCALES) assert.ok(CHOOSE_LANGUAGE[code]);
 });

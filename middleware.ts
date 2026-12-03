@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
-import { DEFAULT_LOCALE, LANGUAGES_LIVE, LOCALE_COOKIE, LOCALE_HEADER, PATH_HEADER, isLocale, isPublicPage, localePath, preferredLocale, splitLocale, type Locale } from '@/lib/i18n/config';
+import { CHOSEN_HEADER, DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_HEADER, PATH_HEADER, isLocale, isPublicPage, localePath, splitLocale, type Locale } from '@/lib/i18n/config';
 
 // Refreshes the Supabase session cookie on every request and sends signed-out
 // visitors away from member-only areas. Real permission checks happen in the
@@ -41,10 +41,7 @@ export async function middleware(request: NextRequest) {
   // Any other address follows the language the visitor last chose, and is English if they never chose one.
   const asked = splitLocale(request.nextUrl.pathname);
   const remembered = request.cookies.get(LOCALE_COOKIE)?.value;
-  // A first-time visitor (no language chosen yet) gets the language their phone or computer is set to, once
-  // the languages are launched. Search engines send no language preference, so they always read the address they asked for.
-  const detected = LANGUAGES_LIVE && !asked.locale && !isLocale(remembered) ? preferredLocale(request.headers.get('accept-language')) : null;
-  const locale: Locale = asked.locale ?? (isLocale(remembered) ? remembered : detected ?? DEFAULT_LOCALE);
+  const locale: Locale = asked.locale ?? (isLocale(remembered) ? remembered : DEFAULT_LOCALE);
   const path = asked.path;
   const reading = request.method === 'GET' || request.method === 'HEAD';
   // Someone reading the site in another language who follows a plain link (/pricing) is sent to that page's
@@ -63,6 +60,9 @@ export async function middleware(request: NextRequest) {
     const headers = new Headers(request.headers);
     headers.set(LOCALE_HEADER, locale);
     headers.set(PATH_HEADER, path);
+    // Whether this visitor has picked a language yet (by choosing one, or by opening a language's own address).
+    // A browser cannot set this itself: it is always overwritten here.
+    headers.set(CHOSEN_HEADER, asked.locale || isLocale(remembered) ? '1' : '0');
     if (!asked.locale) return NextResponse.next({ request: { headers } });
     const to = request.nextUrl.clone();
     to.pathname = path;

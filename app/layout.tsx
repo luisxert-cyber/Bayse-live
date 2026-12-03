@@ -4,7 +4,8 @@ import './globals.css';
 import { TrialWindow, FrameBridge } from '@/components/site/TrialWindow';
 import { SITE, GOOGLE_SITE_VERIFICATION } from '@/lib/site/seo';
 import { DEFAULT_LOCALE, HTML_LANG, LANGUAGES_LIVE, OG_LOCALE, TRANSLATED, isPublicPage, localePath } from '@/lib/i18n/config';
-import { getI18n, getPath } from '@/lib/i18n/server';
+import { getI18n, getPath, languageQuestion } from '@/lib/i18n/server';
+import { LanguageChooser } from '@/components/site/LanguageChooser';
 import { dictionaryFor } from '@/lib/i18n/dictionaries';
 import { I18nProvider } from '@/lib/i18n/client';
 
@@ -74,11 +75,12 @@ const AUTH_LANDING = `(function(){try{var h=location.hash;if(!h||location.pathna
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { locale } = await getI18n();
+  const { ask, suggested } = await languageQuestion();
   return (
     <html lang={HTML_LANG[locale]} className={inter.variable}>
       <head><script dangerouslySetInnerHTML={{ __html: AUTH_LANDING }} /></head>
       <body>
-        <I18nProvider locale={locale} dictionary={dictionaryFor(locale)}>{children}<TrialWindow /><FrameBridge /></I18nProvider>
+        <I18nProvider locale={locale} dictionary={dictionaryFor(locale)}>{children}<TrialWindow /><FrameBridge />{ask ? <LanguageChooser suggested={suggested} /> : null}</I18nProvider>
       </body>
     </html>
   );
