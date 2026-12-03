@@ -361,12 +361,12 @@ grant execute on function public._t_rate(uuid, date, int) to anon, authenticated
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', false);
 set role authenticated;
 select public._t_ok('class rating: a booked member can rate a class that has started', public._t_rate('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 5) = 'ok');
-select public._t_ok('class rating: rating again replaces the first', public._t_rate('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 4) = 'ok'
-  and (select count(*) = 1 and max(stars) = 4 from public.live_class_ratings));
+select public._t_rate('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 4);
+select public._t_ok('class rating: rating again replaces the first', (select count(*) = 1 and max(stars) = 4 from public.live_class_ratings));
 select public._t_ok('class rating: stars outside 1 to 5 are refused', public._t_rate('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 6) = 'BC005');
 select public._t_ok('class rating: a class that has not started cannot be rated', public._t_rate('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', (now() at time zone 'Europe/London')::date + 1, 5) = 'BC003');
 reset role;
-select set_config('request.jwt.claims', '{"sub":"33333333-3333-4333-8333-333333333333","role":"authenticated"}', false);
+select set_config('request.jwt.claims', '{"sub":"44444444-4444-4444-8444-444444444444","role":"authenticated"}', false);
 set role authenticated;
 select public._t_ok('class rating: no booking, no rating, and other people''s ratings are not readable', public._t_rate('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 5) = 'BC001'
   and (select count(*) = 0 from public.live_class_ratings));
@@ -378,8 +378,9 @@ set role authenticated;
 select public._t_ok('class chat: staff are BAYSE in any class', public.live_chat_role('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) = 'bayse');
 select public._t_ok('class chat: staff can post', public._t_chat_post('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 'Keep going') = 'ok');
 select public._t_ok('class chat: a staff message shows as BAYSE', (select count(*) = 1 from public.live_chat_list('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) where from_bayse and author = 'BAYSE' and body = 'Keep going'));
-select public._t_ok('class chat: staff can remove a member''s message', public.live_chat_delete((select id from public.live_chat_list('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) where body = 'Hello class'))
-  and (select count(*) = 0 from public.live_chat_list('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) where body = 'Hello class'));
+select public.live_chat_delete((select id from public.live_chat_list('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) where body = 'Hello class'));
+select public._t_ok('class chat: staff can remove a member''s message', (select count(*) = 0 from public.live_chat_list('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) where body = 'Hello class')
+  and (select count(*) = 4 from public.live_chat_list('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) where not from_bayse));
 reset role;
 
 delete from public.entitlements where user_id = '22222222-2222-4222-8222-222222222222' and entitlement_key = 'live_classes' and source = 'manual';
