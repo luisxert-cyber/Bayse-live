@@ -25,6 +25,8 @@ export const LANGUAGES_LIVE = false;
 export const LOCALE_HEADER = 'x-bayse-locale';
 /** The address the visitor asked for, without the language at the front (for canonical and hreflang links). */
 export const PATH_HEADER = 'x-bayse-path';
+/** '1' once the visitor has picked a language, '0' while they still need to be asked. */
+export const CHOSEN_HEADER = 'x-bayse-language-chosen';
 /** Remembers the language someone chose, so the member area (which has no language in its address) uses it too. */
 export const LOCALE_COOKIE = 'bayse_lang';
 
@@ -48,3 +50,30 @@ export function localePath(locale: Locale, href: string): string {
   if (locale === DEFAULT_LOCALE || !isPublicPage(href)) return href;
   return href === '/' ? `/${locale}` : `/${locale}${href}`;
 }
+
+/**
+ * The language a new visitor's phone or computer is set to, offered first when they are asked to choose.
+ * Read from the browser's Accept-Language header ("de-AT,de;q=0.9,en;q=0.8").
+ * Works down the browser's list in order of preference and stops at the first language the Club has, English
+ * included, so it is only a suggestion: the visitor still makes the choice. Returns null when nothing matches.
+ */
+export function preferredLocale(acceptLanguage: string | null | undefined): Locale | null {
+  if (!acceptLanguage) return null;
+  const wanted = acceptLanguage.split(',').map((part, order) => {
+    const [tag, ...params] = part.trim().split(';');
+    const q = params.map((p) => /^\s*q=([0-9.]+)\s*$/.exec(p)?.[1]).find(Boolean);
+    return { code: tag.trim().toLowerCase().split('-')[0], weight: q === undefined ? 1 : Number(q), order };
+  }).filter((w) => w.code && w.weight > 0).sort((a, b) => b.weight - a.weight || a.order - b.order);
+  for (const w of wanted) if (isLocale(w.code)) return w.code;
+  return null;
+}
+
+// Where a new visitor is asked to choose a language: the public website and the first steps of signing up.
+// Never the member area, the live class room or the staff back office.
+const ASK_SECTIONS = new Set(['start', 'join', 'sign-in']);
+export const asksForLanguage = (path: string) => isPublicPage(path) || ASK_SECTIONS.has(path.split(/[/?#]/)[1] ?? '');
+
+/** "Choose your language", written in each language, for the first screen a new visitor sees. */
+export const CHOOSE_LANGUAGE: Record<Locale, string> = {
+  en: 'Choose your language', es: 'Elige tu idioma', de: 'Wähle deine Sprache', fr: 'Choisis ta langue', it: 'Scegli la tua lingua', nl: 'Kies je taal',
+};

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
-import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_HEADER, PATH_HEADER, isLocale, isPublicPage, localePath, splitLocale, type Locale } from '@/lib/i18n/config';
+import { CHOSEN_HEADER, DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_HEADER, PATH_HEADER, isLocale, isPublicPage, localePath, splitLocale, type Locale } from '@/lib/i18n/config';
 
 // Refreshes the Supabase session cookie on every request and sends signed-out
 // visitors away from member-only areas. Real permission checks happen in the
@@ -49,13 +49,20 @@ export async function middleware(request: NextRequest) {
   if (reading && !asked.locale && locale !== DEFAULT_LOCALE && isPublicPage(path)) {
     const to = request.nextUrl.clone();
     to.pathname = localePath(locale, path);
-    return NextResponse.redirect(to, 307);
+    const moved = NextResponse.redirect(to, 307);
+    // The answer depends on the visitor's language, so it must never be stored and replayed to someone else.
+    moved.headers.set('Cache-Control', 'private, no-store');
+    moved.headers.set('Vary', 'Accept-Language, Cookie');
+    return moved;
   }
   // The page is told the language and its own address. Whatever a browser sent under these names is overwritten.
   const pass = () => {
     const headers = new Headers(request.headers);
     headers.set(LOCALE_HEADER, locale);
     headers.set(PATH_HEADER, path);
+    // Whether this visitor has picked a language yet (by choosing one, or by opening a language's own address).
+    // A browser cannot set this itself: it is always overwritten here.
+    headers.set(CHOSEN_HEADER, asked.locale || isLocale(remembered) ? '1' : '0');
     if (!asked.locale) return NextResponse.next({ request: { headers } });
     const to = request.nextUrl.clone();
     to.pathname = path;

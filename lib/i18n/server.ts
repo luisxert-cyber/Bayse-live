@@ -1,6 +1,6 @@
 import 'server-only';
 import { headers } from 'next/headers';
-import { DEFAULT_LOCALE, LOCALE_HEADER, PATH_HEADER, isLocale, localePath, type Locale } from './config';
+import { CHOSEN_HEADER, DEFAULT_LOCALE, LANGUAGES_LIVE, LOCALE_HEADER, PATH_HEADER, asksForLanguage, isLocale, localePath, preferredLocale, type Locale } from './config';
 import { dictionaryFor } from './dictionaries';
 import { makeT } from './translate';
 
@@ -21,4 +21,15 @@ export async function getI18n() {
   const t = makeT(dictionaryFor(locale));
   const l = (href: string) => localePath(locale, href);
   return { locale, t, l };
+}
+
+/**
+ * Whether to ask this visitor to choose a language, and which one to offer first (the one their phone or
+ * computer is set to). Only once the languages are launched, only for someone who has not chosen yet, and
+ * only on the website and the first steps of sign-up.
+ */
+export async function languageQuestion(): Promise<{ ask: boolean; suggested: Locale }> {
+  const h = await headers();
+  const ask = LANGUAGES_LIVE && h.get(CHOSEN_HEADER) === '0' && asksForLanguage(h.get(PATH_HEADER) || '/');
+  return { ask, suggested: preferredLocale(h.get('accept-language')) ?? DEFAULT_LOCALE };
 }

@@ -16,6 +16,10 @@ Live classes stay in English.
 - **Wording kept in lists** (the questions and answers in `lib/site/offer.ts`) is translated where it is shown, with `t(f.q)`.
   The test checks those too, so changing a price in an answer means updating its five translations.
 - **Safety net.** `tests/unit/i18n.test.ts` fails the build if any `t('…')` phrase is missing in any language.
+- **Choosing a language.** A new visitor's first screen asks them to choose a language (`LanguageChooser`). The
+  language their phone or computer is set to is offered first, but they make the choice; nobody is moved
+  automatically. It is asked once, on the website and the first steps of sign-up, and only once `LANGUAGES_LIVE`
+  is on. The choice is remembered and can be changed from the menu or the footer.
 - **Switch.** `LANGUAGES_LIVE` in `lib/i18n/config.ts` is **off**. While off, the language picker is hidden and the
   translated pages are kept out of search results. They can still be opened by typing the address, to check the work.
 
@@ -24,8 +28,9 @@ Live classes stay in English.
 | Stage | What | Status |
 | --- | --- | --- |
 | 1 | Foundation, header, menu, footer, home page wording | Live (hidden) |
-| 2a | Home page: on demand intro, features heading, questions, reviews, "anywhere", studio finder, free class window | Built, in review |
-| 2b | Home page: pricing chooser, the six features, class library, phone tour, trial window | Not started |
+| 2a | Home page: on demand intro, features heading, questions, reviews, "anywhere", studio finder, free class window | Live (hidden) |
+| 2b | Home page: pricing chooser, the six features, trial window; "choose your language" first screen | Built, in review |
+| 2b-2 | Home page: class library and phone tour | Not started |
 | 2c | The other public pages | Not started |
 | 3 | Sign-up, plan questionnaire, payment and sign-in screens | Not started |
 | 4 | Member area (Today, Train, Live, Community, Nourish, You) and the live class room | Not started |
