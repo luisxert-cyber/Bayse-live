@@ -127,6 +127,15 @@ const REFUSAL_LINK: Partial<Record<JoinRefusal, { href: string; label: string }>
 const clock = (ms: number) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ms)).replace(':00', '').replace(' ', '');
 
 const GET_READY = ['Mat', 'Water', 'Grip socks'];
+/** Light-hearted lines under the joining steps. They take turns, a few seconds each. */
+const JOINING_LINES = [
+  'Shoulders down, deep breath.',
+  'Quicker than finding your grip socks.',
+  'Core, consider this your warning.',
+  'No traffic, no parking, no excuses.',
+];
+/** How long a joining step shows before the next one in the same stage ticks. */
+const STEP_NUDGE_MS = 1400;
 const HOST_READY = ['Camera on', 'Microphone on', 'Space clear'];
 
 /** A small line drawing for each "Get ready" item, so the row reads as a checklist and not as buttons. */
@@ -193,6 +202,15 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
     const id = setInterval(check, HOLDING_CHECK_MS);
     return () => clearInterval(id);
   }, [watching, embedded]);
+
+  // Members see five joining steps over three real stages, so two of the stages tick a second step after a moment.
+  const [nudge, setNudge] = useState(0);
+  useEffect(() => {
+    setNudge(0);
+    if (phase !== 'loading' && phase !== 'connecting') return;
+    const id = setTimeout(() => setNudge(1), STEP_NUDGE_MS);
+    return () => clearTimeout(id);
+  }, [phase]);
 
   // Once in, the connecting screen fades away.
   useEffect(() => {
@@ -400,8 +418,10 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   const steps = host
     ? ['Checking your class', 'Setting up the room', 'Opening the room']
     // Members get a lighter touch: the same three stages, said the way a studio would say them.
-    : ['Finding your name on the list', 'Rolling out your mat', first ? `Saving you a spot near ${first}` : 'Saving you the best spot'];
-  const stepAt = inClass ? 3 : phase === 'checking' ? 0 : phase === 'loading' ? 1 : 2;
+    : ['Finding your name on the list', 'Rolling out your mat', 'Filling your water bottle', 'Dimming the lights', first ? `Saving you a spot near ${first}` : 'Saving you the best spot'];
+  const stepAt = inClass ? steps.length : host
+    ? (phase === 'checking' ? 0 : phase === 'loading' ? 1 : 2)
+    : phase === 'checking' ? 0 : phase === 'loading' ? 1 + nudge : 3 + nudge;
   // Colours here are set on the elements themselves: once the video has loaded, its own stylesheet is on the
   // page too and was turning our grey text almost black.
   const ink = { color: 'rgb(var(--ink))' };
@@ -430,7 +450,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
               </li>
             ))}
           </ol>
-          <p className="mx-auto mt-8 max-w-[260px] text-sm" style={muted}>{host ? 'This only takes a few seconds.' : 'Shoulders down, deep breath. Quicker than finding your grip socks.'}</p>
+          <p className="mx-auto mt-8 max-w-[260px] text-sm" style={muted} suppressHydrationWarning>{host ? 'This only takes a few seconds.' : JOINING_LINES[Math.floor(now / 3000) % JOINING_LINES.length]}</p>
         </>
       )}
     </div>
