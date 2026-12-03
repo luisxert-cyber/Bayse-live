@@ -21,7 +21,7 @@ const GROUPS: { id: string; title: string; plan: string; items: [string, string]
     ['Programmes for your stage of life', 'BAYSE Begin, Stronger Years, Midlife, At Home, Postnatal and Prenatal: short guided classes, week by week.'],
   ] },
   { id: 'live', title: 'Live and 1-to-1', plan: 'Inner Circle', items: [
-    ['Live classes', `Up to ${LIVE_CLASSES_PLANNED} classes a week (see the timetable for what’s running now), 40 minutes each, with an instructor who can watch your form.`],
+    ['Live classes', `Unlimited with Inner Circle: up to ${LIVE_CLASSES_PLANNED} classes a week (see the timetable for what’s running now), 40 minutes each, with an instructor who can watch your form.`],
     ['Private 1-to-1s', `40 minutes by live video with the instructor you choose. ${PRIVATE_SESSION_PRICE} each, booked on their own.`],
     ['Meet the instructors', 'Every instructor has a page with photos, what they specialise in and the times you can book them.'],
   ] },

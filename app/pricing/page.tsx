@@ -21,7 +21,7 @@ const ROWS: [string, boolean, boolean][] = [
   ['Member-led walking, padel and social groups, and members near you', true, true],
   ['On-demand Pilates classes', false, true],
   ['Reformer at home classes', false, true],
-  [`Up to ${LIVE_CLASSES_PLANNED} live classes a week`, false, true],
+  [`Unlimited live classes (up to ${LIVE_CLASSES_PLANNED} a week)`, false, true],
   ['Your personal plan, 4 to 12 weeks', false, true],
   ['Six programmes for your stage of life', false, true],
   ['Nutrition: recipes with videos, a weekly food plan, food diary and shopping lists', false, true],
