@@ -2,7 +2,7 @@
 // Run: npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { roomClock, stageSize, wantsEmbeddedView, EMBEDDED_MIN_WIDTH, isHoldingScreen, holdingText } from '../../lib/live/room';
+import { roomClock, stageSize, wantsEmbeddedView, EMBEDDED_MIN_WIDTH, isHoldingScreen, holdingText, zoomFailure } from '../../lib/live/room';
 
 const START = Date.UTC(2026, 11, 3, 14, 30);
 const END = START + 45 * 60_000;
@@ -53,4 +53,14 @@ test('waiting screen wording: a countdown before the start, a calm line after it
   assert.equal(holdingText(roomClock(START + 60_000, START, END), 'Emma').title, 'Your instructor Emma is setting up the room');
   assert.equal(holdingText(roomClock(START + 60_000, START, END), null).title, 'Your instructor is setting up the room');
   assert.equal(holdingText(roomClock(END, START, END), 'Emma').title, 'This class has finished');
+});
+
+test('zoom failure: code and message made safe, and a refused sign-in is recognised', () => {
+  assert.deepEqual(zoomFailure({ errorCode: 3706, errorMessage: 'Token error', method: 'join' }), { code: '3706', method: 'join', message: 'Token error', token: true });
+  assert.equal(zoomFailure({ errorCode: 3712, errorMessage: 'Signature is invalid.' }).token, true);
+  assert.equal(zoomFailure({ errorCode: 3008, errorMessage: 'The meeting has not started' }).token, false);
+  assert.deepEqual(zoomFailure(undefined), { code: 'unknown', method: '', message: '', token: false });
+  const messy = zoomFailure({ errorCode: '<1>', errorMessage: 'a\n<b>"x"</b>' + 'y'.repeat(300) });
+  assert.equal(messy.code, '1');
+  assert.ok(messy.message.length <= 120 && !/[<>"\n]/.test(messy.message));
 });

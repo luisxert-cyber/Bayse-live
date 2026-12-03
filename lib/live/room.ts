@@ -72,3 +72,17 @@ export function holdingText(clock: RoomClock, instructorFirstName: string | null
   if (clock.phase === 'before') return { title: `Class starts in ${clock.value}`, body: `${who} will open the room shortly. Stay here and you will go straight in.` };
   return { title: instructorFirstName ? `Your instructor ${instructorFirstName} is setting up the room` : 'Your instructor is setting up the room', body: 'Stay here and you will go straight in. There is nothing you need to do.' };
 }
+
+/**
+ * What Zoom said when a join or start failed, made safe to show and to log: short, plain characters only.
+ * `token` is true when Zoom refused the sign-in itself (the signature or the host's access key), which is a
+ * set-up problem on our side and not the person's browser or connection.
+ */
+export type ZoomFailure = { code: string; method: string; message: string; token: boolean };
+const plain = (v: unknown, max: number) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '').replace(/[^\w .,:'()-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+export function zoomFailure(e: unknown): ZoomFailure {
+  const o = (typeof e === 'object' && e !== null ? e : {}) as Record<string, unknown>;
+  const message = plain(o.errorMessage ?? o.reason, 120);
+  const code = plain(o.errorCode, 12) || 'unknown';
+  return { code, method: plain(o.method ?? o.type, 40), message, token: /token|signature|zak/i.test(message) };
+}
