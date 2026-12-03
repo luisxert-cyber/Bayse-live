@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireStaff } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
+import { meetingFromLink } from '@/lib/live/zoom';
 
 const opt = z.string().uuid().or(z.literal(''));
 
@@ -56,20 +57,24 @@ export async function addClass(f: FormData) {
   const once = f.get('repeat') === 'once';
   const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).safeParse(f.get('date'));
   const weekday = Math.round(Number(f.get('weekday')));
+  const zoomUrl = text(f, 'join_url', 500);
+  const recordForReplay = f.get('record_for_replay') === 'on';
   if (v.name.length < 2 || !v.starts_at.success) back(`error=${encodeURIComponent('Add a class name and a start time.')}`);
   if (once && !date.success) back(`error=${encodeURIComponent('Choose the date for a one-off class.')}`);
   if (!once && !(weekday >= 1 && weekday <= 7)) back(`error=${encodeURIComponent('Choose the day of the week.')}`);
+  if (recordForReplay && !meetingFromLink({ join_url: zoomUrl })) back(`error=${encodeURIComponent('Add a Zoom meeting link before planning a recording.')}`);
   const supabase = await createClient();
   const { data, error } = await supabase.from('live_classes').insert({
     name: v.name, starts_at: v.starts_at.data, minutes: v.minutes, ...details(f),
     status: f.get('status') === 'coming_soon' && !once ? 'coming_soon' : 'live',
+    record_for_replay: recordForReplay,
     weekday: once ? isoDow(date.data as string) : weekday, one_off_date: once ? date.data : null,
   }).select('id').single();
   if (error || !data) back(`error=${encodeURIComponent(error?.code === '23505' ? 'There is already a class at that day and time.' : 'That class could not be added.')}`);
   const id = (data as { id: string }).id;
   const lead = opt.parse(String(f.get('lead') ?? ''));
   if (lead) await supabase.from('live_class_instructors').insert({ class_id: id, instructor_id: lead, lead: true });
-  const linkErr = await setLink(supabase, id, text(f, 'join_url', 500));
+  const linkErr = await setLink(supabase, id, zoomUrl);
   revalidatePath('/admin/classes');
   back(linkErr ? `error=${encodeURIComponent(`Class added. ${linkErr}`)}` : 'ok=added', id);
 }
@@ -79,11 +84,14 @@ export async function updateClass(f: FormData) {
   await requireStaff('classes');
   const id = z.string().uuid().parse(f.get('class_id'));
   const v = fields(f);
+  const zoomUrl = text(f, 'join_url', 500);
+  const recordForReplay = f.get('record_for_replay') === 'on';
   if (v.name.length < 2 || !v.starts_at.success) back(`error=${encodeURIComponent('Add a class name and a start time.')}`, id);
+  if (recordForReplay && !meetingFromLink({ join_url: zoomUrl })) back(`error=${encodeURIComponent('Add a Zoom meeting link before planning a recording.')}`, id);
   const supabase = await createClient();
-  const { error } = await supabase.from('live_classes').update({ name: v.name, starts_at: v.starts_at.data, minutes: v.minutes, ...details(f) }).eq('id', id);
+  const { error } = await supabase.from('live_classes').update({ name: v.name, starts_at: v.starts_at.data, minutes: v.minutes, ...details(f), record_for_replay: recordForReplay }).eq('id', id);
   if (error) back(`error=${encodeURIComponent(error.code === '23505' ? 'There is already a class at that day and time.' : 'Those changes could not be saved.')}`, id);
-  const linkErr = await setLink(supabase, id, text(f, 'join_url', 500));
+  const linkErr = await setLink(supabase, id, zoomUrl);
   revalidatePath('/admin/classes');
   back(linkErr ? `error=${encodeURIComponent(linkErr)}` : 'ok=1', id);
 }

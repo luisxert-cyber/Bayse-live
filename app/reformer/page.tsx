@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function ReformerAtHome() {
   const supabase = await createClient();
-  const { data: classes } = await supabase.from('video_classes').select('slug, title, minutes, level, cover_path, instructors(display_name)').eq('status', 'published').eq('style', 'reformer').order('sort').limit(9);
+  const { data: classes } = await supabase.from('video_classes').select('slug, title, minutes, level, cover_path, instructors(display_name)').eq('status', 'published').is('replay_class_id', null).eq('style', 'reformer').order('sort').limit(9);
   return (
     <SitePage>
       <PageHero eyebrow="Reformer at home" title="Have a bed at home?" intro="Bring the BAYSE studio into your living room. On-demand reformer classes from our studio instructors, with spring settings for every section." image={PHOTO.hero} />

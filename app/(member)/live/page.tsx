@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { RecordingNotice } from '@/components/live/RecordingNotice';
 import { requireUser } from '@/lib/auth/session';
 import { requireHealthCheck } from '@/lib/health/gate';
 import { createClient } from '@/lib/supabase/server';
@@ -60,7 +61,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
   await requireHealthCheck('/live');
   const sp = await searchParams;
   const supabase = await createClient();
-  const [{ data }, { data: entitled }, { data: roles }, { data: timetable }, { data: interest }, { data: bought }, billing, { data: single }] = await Promise.all([
+  const [{ data }, { data: entitled }, { data: roles }, { data: timetable }, { data: interest }, { data: bought }, billing, { data: single }, { data: recordingClasses }] = await Promise.all([
     supabase.rpc('live_schedule', { p_days: 7 }),
     supabase.rpc('has_entitlement', { k: 'live_classes' }),
     supabase.from('user_roles').select('role'),
@@ -69,7 +70,9 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
     supabase.rpc('my_live_class_purchases'),
     loadBilling(supabase, user.id),
     supabase.rpc('single_class_on_sale'),
+    supabase.from('live_classes').select('id').eq('record_for_replay', true),
   ]);
+  const planned = new Set((recordingClasses ?? []).map((c) => c.id));
   const onSale = single === true;
   const all = (timetable ?? []) as TimetableClass[];
   const info = new Map(all.map((c) => [c.id, c]));
@@ -113,6 +116,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
           <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">{next.state === 'open' ? (new Date(next.starts_ts) <= new Date() ? 'On now' : 'Room open · starts soon') : 'Next today'}</p>
           <p className="mt-1 font-display text-2xl font-extrabold uppercase">{pretty(next.starts_at)} · {next.name}</p>
           <p className="text-sm text-muted">{next.minutes} min · {going(next.booked, next.mine)} · camera on for pointers, or off</p>
+          {planned.has(next.class_id) && <RecordingNotice className="mt-2 text-sm" />}
           <div className="mt-4"><Action s={next} canJoin={canJoin} paid={isPaid(next)} onSale={onSale} big /></div>
         </div>
       )}
@@ -123,7 +127,11 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
           <ul className="divide-y divide-stone border border-stone">
             {mine.map((s) => (
               <li key={`${s.class_id}-${s.class_date}`} className="flex items-center gap-3 p-4">
-                <span className="min-w-0 flex-1"><span className="block font-semibold">{shortDay(s.class_date)} · {pretty(s.starts_at)}</span><span className="text-sm text-muted">{s.name} · {going(s.booked, true)}</span></span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{shortDay(s.class_date)} · {pretty(s.starts_at)}</p>
+                  <p className="text-sm text-muted">{s.name} · {going(s.booked, true)}</p>
+                  {s.state !== 'cancelled' && planned.has(s.class_id) && <RecordingNotice className="mt-1 text-xs text-muted" />}
+                </div>
                 {s.state === 'open'
                   ? <JoinLink s={s} />
                   : s.state === 'cancelled' ? <span className="text-xs font-bold uppercase text-clay">Class cancelled</span>
@@ -170,6 +178,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
                   {s.state !== 'finished' && s.state !== 'cancelled' && <span className="mt-0.5 block text-xs text-muted">{going(s.booked, s.mine)}</span>}
                 </span>
                 <Action s={s} canJoin={canJoin} paid={isPaid(s)} onSale={onSale} />
+                {s.state !== 'finished' && s.state !== 'cancelled' && planned.has(s.class_id) && <RecordingNotice className="basis-full text-xs text-muted" />}
               </Card>
             ))}
           </div>

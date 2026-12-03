@@ -2,6 +2,9 @@
 import { publicEnv } from '@/lib/env';
 
 export const VIDEO_STYLES: Record<string, string> = { mat: 'Mat Pilates', sculpt: 'Sculpt', stretch: 'Stretch and mobility', prenatal: 'Pre and postnatal', beginner: 'Beginners', reformer: 'Reformer' };
+export const REPLAY_BUCKET = 'class-replays';
+export const REPLAY_LINK_SECONDS = 60 * 60;
+export const REPLAY_CARD_FIELDS = 'slug, title, minutes, level, style, cover_path, replay_date, instructors(display_name)';
 export const coverUrl = (p: string | null) => (p ? `${publicEnv.supabaseUrl}/storage/v1/object/public/class-covers/${p}` : null);
 
 /** YouTube / Vimeo links become embed URLs; anything else plays in a normal video player. */

@@ -3,8 +3,9 @@ import { requireUser } from '@/lib/auth/session';
 import { WORKOUTS, EXERCISES, AVAILABLE, workoutMinutes, type Style, type Workout } from '@/lib/workouts/catalog';
 import { READY, READY_STYLE, STYLES } from '@/lib/workouts/builder';
 import { MoveThumb } from '@/components/workout/MoveThumb';
+import { ReplayCards, type ReplayCard } from '@/components/member/ReplayCards';
 import { createClient } from '@/lib/supabase/server';
-import { VIDEO_STYLES, coverUrl } from '@/lib/video';
+import { REPLAY_CARD_FIELDS, VIDEO_STYLES, coverUrl } from '@/lib/video';
 import { OPEN_STAGE_PROGRAMMES } from '@/lib/workouts/stages';
 import { LIBRARY, ON_DEMAND_CLASSES } from '@/lib/site/offer';
 
@@ -27,7 +28,10 @@ function Row({ w }: { w: Workout }) {
 export default async function Train() {
   await requireUser('/train');
   const supabase = await createClient();
-  const { data: videos } = await supabase.from('video_classes').select('slug, title, minutes, level, style, cover_path, free, instructors(display_name)').eq('status', 'published').neq('style', 'reformer').order('sort').order('published_at', { ascending: false });
+  const [{ data: videos }, { data: replays }] = await Promise.all([
+    supabase.from('video_classes').select('slug, title, minutes, level, style, cover_path, free, instructors(display_name)').eq('status', 'published').is('replay_class_id', null).neq('style', 'reformer').order('sort').order('published_at', { ascending: false }),
+    supabase.from('video_classes').select(REPLAY_CARD_FIELDS).eq('status', 'published').not('replay_class_id', 'is', null).order('replay_date', { ascending: false }).order('published_at', { ascending: false }).limit(4).overrideTypes<ReplayCard[], { merge: false }>(),
+  ]);
   const count = Object.keys(AVAILABLE).length;
   const total = Object.keys(EXERCISES).length;
   // Filmed classes that are planned but not ready yet: shown as "Available soon" until a class with the same name is published.
@@ -53,6 +57,15 @@ export default async function Train() {
           <span aria-hidden className="text-2xl">›</span>
         </Link>
       </div>
+      {!!replays?.length && (
+        <section id="replays" className="scroll-mt-20 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-bold uppercase tracking-[0.1em]">Live class replays</h2>
+            <Link href="/train/replays" className="text-sm underline">View all replays</Link>
+          </div>
+          <ReplayCards replays={replays} />
+        </section>
+      )}
       <section>
         <h2 className="text-sm font-bold uppercase tracking-[0.1em]">Programmes for your stage of life</h2>
         <p className="mb-2 text-sm text-muted">Short classes put together for where you are, week by week.</p>
