@@ -42,3 +42,33 @@ export function roomClock(nowMs: number, startsMs: number, endsMs: number): Room
   const length = Math.max(1, endsMs - startsMs);
   return { phase: 'on', label: 'Time left', value: countdownText(endsMs - nowMs), progress: Math.min(1, Math.max(0, (nowMs - startsMs) / length)) };
 }
+
+/**
+ * The sentences Zoom shows on its own holding screens: the instructor has not started the meeting yet, or
+ * members are being let in from a waiting room. Those screens carry Zoom's branding, so while one is showing
+ * the room keeps the BAYSE waiting screen on top (the meeting carries on connecting underneath and goes in by
+ * itself once the instructor starts). Whole sentences only, so an ordinary chat message cannot trigger it.
+ * Zoom can reword these in a new SDK version: check this still works whenever SDK_VERSION changes.
+ */
+const HOLDING_SENTENCES = [
+  /waiting for (the )?host to start (the|this) (meeting|webinar)/i,
+  /(the )?meeting has not started/i,
+  /please wait,? (the )?(meeting )?host will let you in soon/i,
+  /the host will let you in soon/i,
+  /host has joined\. we(\u2019|')ve let them know you(\u2019|')re here/i,
+];
+
+/** True while the text on Zoom's screen says the member is being held outside the class. */
+export function isHoldingScreen(text: string | null | undefined): boolean {
+  if (!text) return false;
+  const tidy = text.replace(/\s+/g, ' ');
+  return HOLDING_SENTENCES.some((re) => re.test(tidy));
+}
+
+/** What the BAYSE waiting screen says while the instructor has not opened the room. */
+export function holdingText(clock: RoomClock, instructorFirstName: string | null): { title: string; body: string } {
+  if (clock.phase === 'finished') return { title: 'This class has finished', body: 'The room did not open for this class. Head back to Live for your next one.' };
+  const who = instructorFirstName || 'Your instructor';
+  if (clock.phase === 'before') return { title: `Class starts in ${clock.value}`, body: `${who} will open the room shortly. Stay here and you will go straight in.` };
+  return { title: `${who} is opening the room`, body: 'Stay here and you will go straight in. There is nothing you need to do.' };
+}

@@ -4,7 +4,7 @@ import { joinClass } from '@/app/(member)/live/actions';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { ClassChat } from '@/components/live/ClassChat';
 import { REFUSAL_TEXT, donePath, type JoinRefusal } from '@/lib/live/session';
-import { roomClock, stageSize, wantsEmbeddedView } from '@/lib/live/room';
+import { holdingText, isHoldingScreen, roomClock, stageSize, wantsEmbeddedView } from '@/lib/live/room';
 
 /**
  * The live class room, in three parts:
@@ -66,6 +66,8 @@ type Phase = 'ready' | 'checking' | 'loading' | 'connecting' | 'in' | 'problem';
 const CHAT_WIDTH = 320;
 /** If the video has not said it is ready by now, show it anyway: it may be waiting on the member. */
 const REVEAL_AFTER_MS = 8000;
+/** How often we look at what the video's own screen says (see isHoldingScreen). */
+const HOLDING_CHECK_MS = 500;
 
 // Members do not need the list of who else is in the class. Zoom has no setting to remove its People button
 // (its own advice is to hide it with CSS), so these rules hide it in both views. Zoom can rename its buttons
@@ -133,6 +135,9 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   const [chatOpen, setChatOpen] = useState(false);
   // The BAYSE screen shown while the video connects. It stays a moment after, then fades.
   const [veil, setVeil] = useState(false);
+  // True while the video's own screen says "waiting for the host" or similar. The BAYSE waiting screen covers it.
+  const [holding, setHolding] = useState(false);
+  const [watching, setWatching] = useState(false);
   const busy = useRef(false);
   const stage = useRef<HTMLDivElement>(null);
   const client = useRef<ZoomEmbeddedClient | null>(null);
@@ -152,6 +157,20 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
     return () => { try { void held.current?.leaveMeeting(); } catch { /* already out */ } };
   }, []);
 
+  // From the moment the member taps Enter class, keep an eye on what the video's own screen says. If the
+  // instructor has not started yet (or members are being let in), that screen is the video provider's, with
+  // its branding, so ours stays on top until the class is really showing.
+  useEffect(() => {
+    if (!watching) return;
+    const check = () => {
+      const el = embedded ? stage.current : zoomRoot();
+      setHolding(isHoldingScreen(el?.textContent));
+    };
+    check();
+    const id = setInterval(check, HOLDING_CHECK_MS);
+    return () => clearInterval(id);
+  }, [watching, embedded]);
+
   // Once in, the connecting screen fades away.
   useEffect(() => {
     if (phase !== 'in' || !veil) return;
@@ -163,6 +182,8 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
     showZoom(false);
     busy.current = false;
     setVeil(false);
+    setWatching(false);
+    setHolding(false);
     setProblem(p);
     setPhase('problem');
   }, []);
@@ -172,6 +193,13 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
     // A full page load on purpose: it clears anything Zoom added to this window.
     window.location.assign(leftUrl);
   }, [leftUrl]);
+
+  // Leaving before the class has opened: back to the Live tab, not the finish screen.
+  const leaveWaiting = useCallback(async () => {
+    try { await client.current?.leaveMeeting(); } catch { /* never got in */ }
+    // A full page load on purpose: it also drops the connection that was waiting for the class to open.
+    window.location.assign('/live');
+  }, []);
 
   const join = useCallback(async () => {
     if (busy.current) return;
@@ -218,6 +246,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
 
     // 3a. Laptop or desktop: open the meeting inside this page, as a participant.
     setPhase('connecting');
+    setWatching(true);
     if (inPage && root && window.ZoomMtgEmbedded) {
       try {
         const zoom = client.current ?? window.ZoomMtgEmbedded.createClient();
@@ -251,7 +280,8 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
     if (!ZoomMtg) return fail({ title: 'The class did not load', body: 'Tap Try again, or open the class another way.', retry: true, app: true, reason: 'sdk-missing' });
     try {
       let shown = false;
-      const reveal = () => { if (shown) return; shown = true; busy.current = false; showZoom(true); setPhase('in'); };
+      // Check the holding screen right now too, so the provider's own waiting screen never flashes up first.
+      const reveal = () => { if (shown) return; shown = true; busy.current = false; setHolding(isHoldingScreen(zoomRoot()?.textContent)); showZoom(true); setPhase('in'); };
       // Zoom may be waiting on the member (a permission prompt, or the instructor letting people in): do not hide that for long.
       const fallback = setTimeout(reveal, REVEAL_AFTER_MS);
       const stop = (e: ZoomError) => { clearTimeout(fallback); if (!shown) fail(zoomProblem(e)); };
@@ -314,14 +344,28 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   // How far through the class we are.
   const progress = <div className="h-0.5 shrink-0 bg-stone" aria-hidden><div className="h-full transition-[width] duration-1000 ease-linear" style={{ width: `${Math.round(time.progress * 1000) / 10}%`, background: blush }} /></div>;
 
-  // The brief BAYSE screen while the video connects.
-  const connecting = veil && (
-    <div className={`live-room fixed inset-0 flex flex-col items-center justify-center gap-6 px-6 text-center transition-opacity duration-700 ${inClass ? 'pointer-events-none opacity-0' : 'opacity-100'}`} style={{ zIndex: 2147483600 }} role="status" data-live-veil>
+  // The BAYSE screen over the video: brief while it connects, and for as long as the instructor has not opened
+  // the room. Members wait here, on our screen, and go straight in when the class starts.
+  const wait = holding ? holdingText(time, instructor ? instructor.name.split(' ')[0] : null) : null;
+  const covered = veil || !!wait;
+  const connecting = covered && (
+    <div className={`live-room fixed inset-0 flex flex-col items-center justify-center gap-6 px-6 text-center transition-opacity duration-700 ${inClass && !wait ? 'pointer-events-none opacity-0' : 'opacity-100'}`} style={{ zIndex: 2147483600, paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }} role="status" data-live-veil={wait ? 'waiting' : 'connecting'}>
       <Wordmark className="h-7" />
       <div className="h-px w-40 overflow-hidden"><div className="live-room-pulse h-full w-full" style={{ background: blush }} /></div>
-      <p className="text-sm text-muted">
-        {phase === 'checking' ? 'Checking your booking' : phase === 'loading' ? 'Setting up your class' : instructor ? `Taking you in to ${instructor.name.split(' ')[0]}` : 'Taking you into class'}
-      </p>
+      {wait ? (
+        <>
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: blush }}>{name}</p>
+            <h1 className="mt-3 text-3xl leading-tight tabular-nums" suppressHydrationWarning>{wait.title}</h1>
+            <p className="mx-auto mt-3 max-w-xs text-sm text-muted">{wait.body}</p>
+          </div>
+          <button type="button" onClick={leaveWaiting} className="inline-flex min-h-[44px] items-center border border-stone px-6 text-xs font-bold uppercase tracking-[0.04em]" data-leave-waiting>Back to Live</button>
+        </>
+      ) : (
+        <p className="text-sm text-muted">
+          {phase === 'checking' ? 'Checking your booking' : phase === 'loading' ? 'Setting up your class' : instructor ? `Taking you in to ${instructor.name.split(' ')[0]}` : 'Taking you into class'}
+        </p>
+      )}
     </div>
   );
 
