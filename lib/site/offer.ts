@@ -11,6 +11,8 @@ const saving = (k: 'essential' | 'club') => gbp(annualSaving(P[k]['28_days'], P[
 // Review attendance after 4 to 6 weeks before adding more slots.
 export const LIVE_CLASS_MINUTES = 40;
 export const LIVE_CLASSES_PLANNED = 27;
+// Inner Circle members can book every live class on the timetable: there is no cap on how many (owner brief, 3 Dec 2026).
+export const LIVE_CLASSES_UNLIMITED = `Unlimited live classes: up to ${LIVE_CLASSES_PLANNED} a week with BAYSE instructors`;
 export const LIVE_CLASS_STRUCTURE = '5-minute warm-up, 30-minute main class, 5-minute cool-down';
 
 // Fallback only: the live count shown to visitors comes from the database timetable, so launching a class updates it.
@@ -115,8 +117,8 @@ export const TIERS = [
     key: 'club', name: 'BAYSE Inner Circle', price: gbp(P.club['28_days']), annual: gbp(P.club.year), annualSaving: saving('club'),
     annualMonthly: gbp(monthlyEquivalent(P.club.year)), yearAt28: gbp(yearAt28DayRate(P.club['28_days'])),
     studioPrice: '£19.99', tagline: 'Most popular', featured: true,
-    bestFor: 'Live classes, on-demand Pilates and a personal plan that fits your week.',
-    items: ['Everything in Foundation', `${ON_DEMAND_CLASSES} on-demand Pilates classes for beginner, intermediate and advanced`, 'Reformer at home classes, if you have a bed', `Up to ${LIVE_CLASSES_PLANNED} live classes a week with BAYSE instructors`, 'Your personal plan, built from your answers', 'Six programmes for your stage of life, from Begin to Midlife', 'Nutrition: recipes with videos, a weekly food plan and a food diary', 'Daily recovery, sleep and effort scores, no watch needed', 'Levels, the weekly league, challenges and member rewards'],
+    bestFor: 'Unlimited live classes, on-demand Pilates and a personal plan that fits your week.',
+    items: ['Everything in Foundation', `${ON_DEMAND_CLASSES} on-demand Pilates classes for beginner, intermediate and advanced`, 'Reformer at home classes, if you have a bed', LIVE_CLASSES_UNLIMITED, 'Your personal plan, built from your answers', 'Six programmes for your stage of life, from Begin to Midlife', 'Nutrition: recipes with videos, a weekly food plan and a food diary', 'Daily recovery, sleep and effort scores, no watch needed', 'Levels, the weekly league, challenges and member rewards'],
     not: [],
     highlight: 'The full BAYSE Club for £1.43 a day', studioHighlight: 'The full BAYSE Club for 71p a day',
   },

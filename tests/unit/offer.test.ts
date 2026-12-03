@@ -8,13 +8,14 @@ import {
   annualSaving, billedText, gbp, intervalsOffered, isSellablePlan, monthlyEquivalent, parseInterval, parsePlanChoice,
   pickPrice, planCta, planChoiceValue, savingInMonths, stripePriceMismatch, yearAt28DayRate,
 } from '../../lib/billing/offer-math';
-import { TIERS, FAQS, SINGLE_CLASS_LINK, SINGLE_CLASS_PRICE } from '../../lib/site/offer';
+import { TIERS, FAQS, SINGLE_CLASS_LINK, SINGLE_CLASS_PRICE, LIVE_CLASSES_UNLIMITED } from '../../lib/site/offer';
 import { cancelPlan } from '../../lib/billing/cancel';
 import { nextPaymentFromPreview, nextPaymentFromRecord } from '../../lib/billing/next-payment';
 import { mapSubscription, HANDLED_EVENTS } from '../../lib/billing/stripe-map';
 import { trialDaysFor } from '../../lib/billing/trial-math';
 import { checkoutRule, pricesFor } from '../../lib/billing/studio-pricing';
 import { freeWeekTarget } from '../../lib/billing/referral-math';
+import { PITCH, SINGLES_FOR_ONE_MEMBERSHIP, pitchTitle } from '../../lib/live/membership-pitch';
 import { DROP_IN_LABEL, DROP_IN_PENCE, DROP_IN_CURRENCY, checkoutOutcome, innerCircleUpsell, paymentIntentId, bookPath, publicBookPath } from '../../lib/live/drop-in';
 import { parseSessionId, sessionId } from '../../lib/live/session';
 
@@ -221,4 +222,17 @@ test('after a single class: the right Inner Circle offer for the buyer', () => {
   assert.equal(innerCircleUpsell({ subscribed: false, hadMembership: false, hasLiveAccess: true }), null);
   // The link names a plan that is on sale.
   assert.deepEqual(parsePlanChoice('club', 'year'), { plan: 'club', interval: 'year' });
+});
+
+test('single class buyers: the Inner Circle comparison follows the prices', () => {
+  // 4 x £9.99 = £39.96, a penny under 28 days of Inner Circle (£39.99); a fifth class costs more than the membership.
+  assert.equal(SINGLES_FOR_ONE_MEMBERSHIP, 4);
+  assert.ok(SINGLES_FOR_ONE_MEMBERSHIP * DROP_IN_PENCE <= STANDARD_PENCE.club['28_days']);
+  assert.ok((SINGLES_FOR_ONE_MEMBERSHIP + 1) * DROP_IN_PENCE > STANDARD_PENCE.club['28_days']);
+  assert.equal(PITCH.maths, '4 single classes come to £39.96. Inner Circle is £39.99 every 28 days, with unlimited live classes.');
+  assert.equal(PITCH.perClass, 'Take three live classes a week and each one works out at £3.33.');
+  assert.ok(PITCH.benefits[0].startsWith('Unlimited live classes'));
+  assert.equal(pitchTitle('after'), 'Enjoyed your class? Make it unlimited');
+  // The website says the same thing about live classes on Inner Circle.
+  assert.ok(TIERS[1].items.some((i) => i === LIVE_CLASSES_UNLIMITED && i.startsWith('Unlimited live classes')));
 });

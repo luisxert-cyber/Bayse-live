@@ -11,6 +11,8 @@ import { loadBilling } from '@/lib/billing/trial';
 import { Card, Notice, buttonClass } from '@/components/ui';
 import { EmbeddedCheckout } from '@/components/billing/EmbeddedCheckout';
 import { AutoRefresh } from '@/components/live/AutoRefresh';
+import { InnerCirclePitch } from '@/components/live/InnerCirclePitch';
+import { PITCH } from '@/lib/live/membership-pitch';
 import { parseSessionId, roomPath } from '@/lib/live/session';
 import { settleClassCheckout } from '@/lib/live/drop-in-server';
 import { BLOCK_TEXT, DROP_IN_LABEL, DROP_IN_PENCE, bookPath, innerCircleUpsell, type Block, type CheckoutLike } from '@/lib/live/drop-in';
@@ -108,14 +110,9 @@ export default async function BookClass({ params, searchParams }: { params: Prom
           {/* A plain link, so the room always starts from a full page load. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           {slot?.state === 'open' && <a href={roomPath(session.classId, session.date)} data-join-live className={buttonClass('solid', true)}>Join live class</a>}
-          {slot?.state === 'finished' && upsell && (
-            <Card data-upsell>
-              <p className="font-medium">{upsell.text}</p>
-              <p className="mt-1 text-sm text-muted">Inner Circle includes every live class, on-demand Pilates and a personal plan.</p>
-              <Link href={upsell.href} className={`${buttonClass('solid', true)} mt-3`}>{upsell.cta}</Link>
-            </Card>
-          )}
           <Link href="/live#bookings" className={buttonClass('secondary', true)}>My bookings</Link>
+          {/* Booked on its own: what Inner Circle adds, before the class and again once it has finished. */}
+          {slot?.state !== 'cancelled' && <InnerCirclePitch upsell={upsell} when={slot?.state === 'finished' ? 'after' : 'before'} />}
           <p className="text-xs text-muted">This booking is one place in this class. It does not include other classes or the rest of The BAYSE Club. Need to change it? Contact us before the class starts.</p>
         </>
       ) : purchase?.status === 'refund_due' || purchase?.status === 'refunded' ? (
@@ -147,6 +144,7 @@ export default async function BookClass({ params, searchParams }: { params: Prom
               <p className="text-sm"><span className="font-serif text-xl">{gbp(DROP_IN_PENCE)}</span> <span className="text-muted">once</span></p>
             </div>
             <p className="mt-2 text-sm text-muted"><strong className="text-ink">{gbp(DROP_IN_PENCE)} is taken today</strong>, once. It is not a membership and nothing renews. It buys your place in this class only.</p>
+            {upsell && <p className="mt-2 border-t border-stone pt-2 text-sm" data-pitch-maths>{PITCH.maths} <Link href={upsell.href} className="font-bold underline">{upsell.cta}</Link></p>}
           </Card>
           {sp.checkout === 'open' && <Notice title="Payment not finished">Nothing was charged. You can carry on below.</Notice>}
           {publishableKey ? (
@@ -158,7 +156,8 @@ export default async function BookClass({ params, searchParams }: { params: Prom
           ) : (
             <Notice tone="warning" title="Payments are being switched on">This class cannot be bought just yet. Please check back shortly.</Notice>
           )}
-          {!billing.subscribed && <p className="text-sm text-muted">Want every live class? <Link href="/join?plan=club&billing=year" className="underline">{billing.hadMembership ? 'See Inner Circle' : 'Try Inner Circle free for 7 days'}</Link>. Booking a single class does not use your free trial.</p>}
+          <InnerCirclePitch upsell={upsell} />
+          {upsell && !billing.hadMembership && <p className="text-xs text-muted">Booking a single class does not use your free trial.</p>}
         </>
       )}
     </main>
