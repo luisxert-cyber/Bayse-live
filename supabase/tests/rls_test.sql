@@ -383,6 +383,45 @@ select public._t_ok('class chat: staff can remove a member''s message', (select 
   and (select count(*) = 4 from public.live_chat_list('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) where not from_bayse));
 reset role;
 
+-- Live room extras: reactions, shout-outs, the pinned line and the "in class" count ---------------------
+create or replace function public._t_try(p_sql text) returns text language plpgsql as $$
+begin
+  execute p_sql;
+  return 'ok';
+exception when others then return sqlstate;
+end $$;
+grant execute on function public._t_try(text) to anon, authenticated;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('room extras: a booked member can react', public._t_try($q$select public.live_react('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 'heart')$q$) = 'ok');
+select public._t_ok('room extras: unknown reactions are refused', public._t_try($q$select public.live_react('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 'thumbs')$q$) = 'BC005');
+select public._t_ok('room extras: members cannot shout or pin', public._t_try($q$select public.live_shout('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 'Go me')$q$) = 'BC001'
+  and public._t_try($q$select public.live_pin_set('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 'Mine')$q$) = 'BC001');
+select public._t_ok('room extras: a member is counted as in the class and gets no suggestions',
+  (select (s->>'here')::int = 1 and s->>'role' = 'member' and jsonb_typeof(s->'suggestions') = 'null' from public.live_room_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) s));
+select public._t_ok('room extras: your own reactions are not sent back to you',
+  (select s->'reactions' = '{}'::jsonb from public.live_room_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, now() - interval '10 seconds') s));
+select public._t_ok('room extras: members cannot read the tables directly', public._t_try('select count(*) from public.live_class_reactions') = '42501'
+  and public._t_try('select count(*) from public.live_class_presence') = '42501' and public._t_try('select count(*) from public.live_class_shoutouts') = '42501');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('room extras: a booking without live classes gets no room', public._t_try($q$select public.live_room_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date)$q$) = 'BC001'
+  and public._t_try($q$select public.live_react('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 'clap')$q$) = 'BC001');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-4666-8666-666666666666","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('room extras: BAYSE can pin and shout', public._t_try($q$select public.live_pin_set('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, '  Grab a cushion  ')$q$) = 'ok'
+  and public._t_try($q$select public.live_shout('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 'Well done, Bea')$q$) = 'ok');
+select public._t_ok('room extras: BAYSE sees the pin, the shout-out, the member''s reaction and a list of suggestions',
+  (select s->>'pin' = 'Grab a cushion' and s->'shout'->>'body' = 'Well done, Bea' and (s->'reactions'->>'heart')::int = 1
+     and jsonb_typeof(s->'suggestions') = 'array' and (s->>'here')::int = 1
+   from public.live_room_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, now() - interval '10 seconds') s));
+select public._t_ok('room extras: an empty pin takes it down', public._t_try($q$select public.live_pin_set('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, '')$q$) = 'ok'
+  and (select s->>'pin' is null from public.live_room_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) s));
+select public._t_ok('room extras: over-long shout-outs are refused', public._t_try($q$select public.live_shout('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, repeat('x', 81))$q$) = 'BC005');
+reset role;
+
 delete from public.entitlements where user_id = '22222222-2222-4222-8222-222222222222' and entitlement_key = 'live_classes' and source = 'manual';
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', false);
 set role authenticated;

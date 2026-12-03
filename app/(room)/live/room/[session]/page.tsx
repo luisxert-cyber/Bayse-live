@@ -8,6 +8,10 @@ import { parseSessionId, roomPath, REFUSAL_TEXT, type JoinRefusal } from '@/lib/
 import { LiveRoom } from '@/components/live/LiveRoom';
 import { ClassComplete } from '@/components/live/ClassComplete';
 import { photoUrl } from '@/lib/teach/format';
+import { classSummary, type LiveAttendance } from '@/lib/live/extras';
+import { POINTS, levelFor } from '@/lib/daily/game';
+import { referralLink } from '@/lib/billing/referral-math';
+import { siteOrigin } from '@/lib/supabase/link';
 
 export const metadata = { title: 'Live class', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -47,6 +51,18 @@ export default async function Room({ params, searchParams }: { params: Promise<{
       const upcoming = ((schedule ?? []) as Slot[])
         .filter((s) => (s.state === 'upcoming' || s.state === 'open') && Date.parse(s.starts_ts) > Date.parse(slot.starts_ts))
         .sort((a, b) => Date.parse(a.starts_ts) - Date.parse(b.starts_ts))[0];
+      // What coming to this class earned, and the link a share goes out with. Each part is optional: the finish
+      // screen still works if any of these cannot be read.
+      const [{ data: attended }, { data: levels }, { data: code }, origin] = await Promise.all([
+        supabase.rpc('my_live_attendance'),
+        supabase.rpc('member_levels', { p_ids: [user.id] }),
+        supabase.rpc('my_referral_code'),
+        siteOrigin(),
+      ]);
+      const summary = classSummary((attended ?? []) as LiveAttendance[], session.date);
+      const points = ((levels ?? []) as { user_id: string; points: number }[]).find((l) => l.user_id === user.id)?.points;
+      const stats = { points: summary.joined ? POINTS.live : null, weekCount: summary.weekCount, total: summary.total, level: typeof points === 'number' ? levelFor(points) : null };
+      const share = typeof code === 'string' && code ? { url: referralLink(origin, code), referral: true } : { url: origin, referral: false };
       const when = upcoming ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(upcoming.starts_ts)) : '';
       return (
         <ClassComplete
@@ -54,6 +70,8 @@ export default async function Room({ params, searchParams }: { params: Promise<{
           name={slot.name}
           next={upcoming ? { name: upcoming.name, when } : null}
           rejoinHref={slot.state === 'open' ? roomPath(session.classId, session.date) : null}
+          stats={stats}
+          share={share}
         />
       );
     }
