@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { requireStaff } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { linkClient, siteOrigin } from '@/lib/supabase/link';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 const ROLE = z.enum(['instructor', 'moderator', 'studio_manager', 'virtual_assistant', 'admin']);
 const s = (f: FormData, k: string, max: number) => String(f.get(k) ?? '').trim().slice(0, max);
@@ -37,6 +38,49 @@ export async function resendLink(f: FormData) {
     options: { shouldCreateUser: true, emailRedirectTo: `${await siteOrigin()}/auth/callback?next=/teach` },
   });
   redirect(`/admin/staff?ok=${error ? 'rate' : 'resent'}&email=${encodeURIComponent(email.data)}`);
+}
+
+type StaffRow = { user_id: string | null; email: string; roles: string[] };
+
+// The person must be on the staff list (so this can never be used on a member's account).
+// Admins can set passwords for instructors, virtual assistants and moderators. Only the owner can set
+// another admin's password, and nobody can set the owner's: the owner changes their own.
+async function staffTarget(userId: string, me: string, isSuper: boolean) {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc('staff_list');
+  const target = ((data ?? []) as StaffRow[]).find((r) => r.user_id === userId);
+  if (!target) redirect('/admin/staff?error=denied');
+  if (target.user_id !== me) {
+    if (target.roles.includes('super_admin')) redirect('/admin/staff?error=owner_pw');
+    if (target.roles.includes('admin') && !isSuper) redirect('/admin/staff?error=admin_pw');
+  }
+  return target;
+}
+
+// Set (or replace) a staff member's password, so they can sign in with email and password straight away.
+export async function setStaffPassword(f: FormData) {
+  const { user, isSuper } = await requireStaff('staff');
+  const userId = z.string().uuid().safeParse(f.get('user_id'));
+  if (!userId.success) redirect('/admin/staff?error=invalid');
+  const pw = z.string().min(10).max(128).safeParse(f.get('password'));
+  if (!pw.success) redirect('/admin/staff?error=short_pw');
+  const target = await staffTarget(userId.data, user.id, isSuper);
+  const admin = createAdminClient();
+  const { error } = await admin.auth.admin.updateUserById(userId.data, { password: pw.data });
+  if (error) redirect('/admin/staff?error=weak_pw');
+  // The password itself is never logged.
+  await admin.from('audit_log').insert({ actor_id: user.id, action: 'staff.password_set', entity: 'profile', entity_id: userId.data, detail: { email: target.email } });
+  redirect(`/admin/staff?ok=password&email=${encodeURIComponent(target.email)}`);
+}
+
+// Email a staff member a link to choose their own password.
+export async function sendStaffReset(f: FormData) {
+  const { user, isSuper } = await requireStaff('staff');
+  const userId = z.string().uuid().safeParse(f.get('user_id'));
+  if (!userId.success) redirect('/admin/staff?error=invalid');
+  const target = await staffTarget(userId.data, user.id, isSuper);
+  const { error } = await linkClient().auth.resetPasswordForEmail(target.email, { redirectTo: `${await siteOrigin()}/auth/callback?next=/auth/reset` });
+  redirect(`/admin/staff?ok=${error ? 'rate' : 'reset_sent'}&email=${encodeURIComponent(target.email)}`);
 }
 
 export async function removeRole(f: FormData) {
