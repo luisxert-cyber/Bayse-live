@@ -306,3 +306,23 @@ test('live classes: the room and the Zoom join token are members only', async ({
   expect(again.headers()['cache-status'] ?? '').not.toMatch(/hit/i);
   expect((await request.get('/api/live/join')).status()).toBe(405);
 });
+
+test('refer a friend: a member link is remembered and lands on the free trial', async ({ page, request, context }) => {
+  // The link itself: a redirect to the free trial page that remembers the code for 30 days.
+  const res = await request.get('/r/testcode1', { maxRedirects: 0 });
+  expect(res.status()).toBe(302);
+  expect(res.headers()['location']).toContain('/free-trial?invited=1');
+  expect(res.headers()['set-cookie']).toContain('bayse_ref=TESTCODE1');
+  expect(res.headers()['x-robots-tag']).toContain('noindex');
+  // Something that cannot be a code is not remembered.
+  const bad = await request.get('/r/no', { maxRedirects: 0 });
+  expect(bad.status()).toBe(302);
+  expect(bad.headers()['set-cookie'] ?? '').not.toContain('bayse_ref=');
+  // In a browser: the friend sees they were invited, and the code is kept out of reach of page scripts.
+  await page.goto('/r/TESTCODE1');
+  await expect(page).toHaveURL(/\/free-trial\?invited=1$/);
+  await expect(page.locator('[data-invited]')).toBeVisible();
+  const cookie = (await context.cookies()).find((c) => c.name === 'bayse_ref');
+  expect(cookie?.value).toBe('TESTCODE1');
+  expect(cookie?.httpOnly).toBe(true);
+});
