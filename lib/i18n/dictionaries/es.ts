@@ -3,6 +3,10 @@
 import type { Dictionary } from '../translate';
 
 export const es: Dictionary = {
+  "Unlimited with Inner Circle: up to {n} a week, live with the BAYSE team": "Ilimitadas con Inner Circle: hasta {n} a la semana, en directo con el equipo BAYSE",
+  "Unlimited live classes: up to {n} a week": "Clases en directo ilimitadas: hasta {n} a la semana",
+  "Every live class is included with BAYSE Inner Circle, as many as you like.": "Todas las clases en directo están incluidas en BAYSE Inner Circle, tantas como quieras.",
+  "Or book a single class for {price}, no membership needed.": "O reserva una sola clase por {price}, sin necesidad de membresía.",
   "Language": "Idioma",
   "Start my 7-day free trial": "Empezar mi prueba gratis de 7 días",
   "Up to {n} live classes per week": "Hasta {n} clases en directo a la semana",
