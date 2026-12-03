@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
+import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_HEADER, PATH_HEADER, isLocale, isPublicPage, localePath, splitLocale, type Locale } from '@/lib/i18n/config';
 
 // Refreshes the Supabase session cookie on every request and sends signed-out
 // visitors away from member-only areas. Real permission checks happen in the
@@ -35,35 +36,65 @@ export async function middleware(request: NextRequest) {
     const to = new URL(request.nextUrl.pathname + request.nextUrl.search, `https://${CANONICAL_HOST}`);
     return NextResponse.redirect(to, request.method === 'GET' || request.method === 'HEAD' ? 308 : 307);
   }
+  // Language. An address that starts with a language (/es/pricing) shows that page in that language: the
+  // language is taken off the front and the normal page is served, told which language to write in.
+  // Any other address follows the language the visitor last chose, and is English if they never chose one.
+  const asked = splitLocale(request.nextUrl.pathname);
+  const remembered = request.cookies.get(LOCALE_COOKIE)?.value;
+  const locale: Locale = asked.locale ?? (isLocale(remembered) ? remembered : DEFAULT_LOCALE);
+  const path = asked.path;
+  const reading = request.method === 'GET' || request.method === 'HEAD';
+  // Someone reading the site in another language who follows a plain link (/pricing) is sent to that page's
+  // own address in their language (/es/pricing), so the address always matches what is on the screen.
+  if (reading && !asked.locale && locale !== DEFAULT_LOCALE && isPublicPage(path)) {
+    const to = request.nextUrl.clone();
+    to.pathname = localePath(locale, path);
+    return NextResponse.redirect(to, 307);
+  }
+  // The page is told the language and its own address. Whatever a browser sent under these names is overwritten.
+  const pass = () => {
+    const headers = new Headers(request.headers);
+    headers.set(LOCALE_HEADER, locale);
+    headers.set(PATH_HEADER, path);
+    if (!asked.locale) return NextResponse.next({ request: { headers } });
+    const to = request.nextUrl.clone();
+    to.pathname = path;
+    return NextResponse.rewrite(to, { request: { headers } });
+  };
+
   const newDevice = request.cookies.get(DEVICE_COOKIE)?.value ? null : crypto.randomUUID();
   // A "secure" cookie is thrown away by the browser on a plain http address, so only mark it secure on https.
   const secure = (request.headers.get('x-forwarded-proto') ?? request.nextUrl.protocol).startsWith('https');
   const domain = sharedDomain(request.headers.get('host'));
-  let response = NextResponse.next({ request });
+  // Opening a page by its language address remembers that language for the sign-up and member areas.
+  const done = (res: NextResponse) => {
+    if (asked.locale && asked.locale !== remembered) res.cookies.set(LOCALE_COOKIE, asked.locale, { secure, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 365, ...(domain ? { domain } : {}) });
+    return withDevice(res, newDevice, secure, domain);
+  };
+  let response = pass();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return withDevice(response, newDevice, secure, domain);
+  if (!url || !key) return done(response);
 
   const supabase = createServerClient(url, key, {
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (toSet) => {
         toSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
+        response = pass();
         toSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
       },
     },
   });
 
   const { data: { user } } = await supabase.auth.getUser();
-  const path = request.nextUrl.pathname;
   if (!user && MEMBER_PATHS.some((p) => path === p || path.startsWith(p + '/'))) {
     const to = request.nextUrl.clone();
     to.pathname = '/sign-in';
     to.searchParams.set('next', path);
-    return withDevice(NextResponse.redirect(to), newDevice, secure, domain);
+    return done(NextResponse.redirect(to));
   }
-  return withDevice(response, newDevice, secure, domain);
+  return done(response);
 }
 
 export const config = {

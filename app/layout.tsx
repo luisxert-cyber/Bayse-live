@@ -3,12 +3,16 @@ import { Inter } from 'next/font/google';
 import './globals.css';
 import { TrialWindow, FrameBridge } from '@/components/site/TrialWindow';
 import { SITE, GOOGLE_SITE_VERIFICATION } from '@/lib/site/seo';
+import { DEFAULT_LOCALE, HTML_LANG, LANGUAGES_LIVE, OG_LOCALE, TRANSLATED, isPublicPage, localePath } from '@/lib/i18n/config';
+import { getI18n, getPath } from '@/lib/i18n/server';
+import { dictionaryFor } from '@/lib/i18n/dictionaries';
+import { I18nProvider } from '@/lib/i18n/client';
 
 // One family, like the studio brand: Inter for headings (bold, uppercase) and text.
 const inter = Inter({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
 
 
-export const metadata: Metadata = {
+const englishMetadata: Metadata = {
   title: { default: 'The BAYSE Club · Pilates, nutrition & personal coaching for women', template: '%s · The BAYSE Club' },
   description: 'Online Pilates for women from the BAYSE studio team: live and on-demand classes, a workout builder, your personal plan, nutrition, 1-to-1 coaching and a community. Try it free for 7 days.',
   applicationName: 'The BAYSE Club',
@@ -31,6 +35,30 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image', title: 'The BAYSE Club · Pilates, nutrition & personal coaching for women', description: 'Live and on-demand Pilates classes for women, from the BAYSE studio team. 7 days free.', images: ['/og.jpg'] },
 };
 
+// English pages keep exactly the details above. A page in another language gets its title and description
+// in that language, its own address as the canonical one, and (once the languages are launched) links
+// telling search engines where the same page lives in each language.
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale, t } = await getI18n();
+  const path = await getPath();
+  const languages = LANGUAGES_LIVE && isPublicPage(path)
+    ? { [HTML_LANG.en]: path, 'x-default': path, ...Object.fromEntries(TRANSLATED.map((code) => [HTML_LANG[code], localePath(code, path)])) }
+    : undefined;
+  if (locale === DEFAULT_LOCALE) return languages ? { ...englishMetadata, alternates: { canonical: './', languages } } : englishMetadata;
+  const title = t('The BAYSE Club · Pilates, nutrition & personal coaching for women');
+  const description = t('Online Pilates for women from the BAYSE studio team: live and on-demand classes, a workout builder, your personal plan, nutrition, 1-to-1 coaching and a community. Try it free for 7 days.');
+  return {
+    ...englishMetadata,
+    title: { default: title, template: '%s · The BAYSE Club' },
+    description,
+    alternates: { canonical: localePath(locale, path), ...(languages ? { languages } : {}) },
+    // Not listed in search results until the languages are launched.
+    robots: LANGUAGES_LIVE ? englishMetadata.robots : { index: false, follow: false },
+    openGraph: { ...englishMetadata.openGraph, locale: OG_LOCALE[locale], url: `${SITE}${localePath(locale, '/')}`, title, description },
+    twitter: { ...englishMetadata.twitter, title, description },
+  };
+}
+
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
@@ -44,11 +72,14 @@ export const viewport: Viewport = {
 // sign-in tokens, hand them to /auth/link before anything else runs, so a password reset reaches the reset page.
 const AUTH_LANDING = `(function(){try{var h=location.hash;if(!h||location.pathname==='/auth/link'||!/access_token=|error_code=/.test(h))return;var n=/type=recovery/.test(h)?'/auth/reset':'/auth/home';location.replace('/auth/link?next='+encodeURIComponent(n)+h);}catch(e){}})();`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const { locale } = await getI18n();
   return (
-    <html lang="en-GB" className={inter.variable}>
+    <html lang={HTML_LANG[locale]} className={inter.variable}>
       <head><script dangerouslySetInnerHTML={{ __html: AUTH_LANDING }} /></head>
-      <body>{children}<TrialWindow /><FrameBridge /></body>
+      <body>
+        <I18nProvider locale={locale} dictionary={dictionaryFor(locale)}>{children}<TrialWindow /><FrameBridge /></I18nProvider>
+      </body>
     </html>
   );
 }
