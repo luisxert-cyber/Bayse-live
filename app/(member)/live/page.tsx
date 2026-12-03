@@ -33,7 +33,7 @@ function JoinLink({ s, size = '!min-h-[38px] !px-4 text-sm' }: { s: Slot; size?:
   return <a href={roomPath(s.class_id, s.class_date)} data-join-live className={`${buttonClass('solid')} ${size} whitespace-nowrap`}>Join live class</a>;
 }
 
-/** "Book this live class · £14.99": the payment step for one place in this class. */
+/** "Book this live class · £9.99": the payment step for one place in this class. */
 function BuyLink({ s, size = '!min-h-[38px] !px-4 text-sm' }: { s: Slot; size?: string }) {
   return <Link href={bookPath(sessionId(s.class_id, s.class_date))} data-book-single className={`${buttonClass('secondary')} ${size} w-full text-center sm:w-auto`}>{DROP_IN_LABEL}</Link>;
 }
