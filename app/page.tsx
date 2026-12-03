@@ -112,7 +112,7 @@ export default async function Home() {
         </section>
         <ClassesSection member={member} />
         <FeaturesSection />
-        <div id="membership" className="scroll-mt-28"><PricingChooser studio="summary" /></div>
+        <div id="membership" className="scroll-mt-28"><PricingChooser studio="summary" singleClass={singleClass} /></div>
         <FaqSection limit={4} />
         <p className="-mt-8 pb-6 text-center"><Link href={l('/faq')} className="text-sm underline">{t('All questions')}</Link></p>
         {/* Who it's for */}

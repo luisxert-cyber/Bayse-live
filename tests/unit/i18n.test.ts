@@ -47,10 +47,10 @@ test('translations keep the fill-in words, and no dictionary holds a phrase the 
 test('t() translates, fills in the numbers and falls back to English', () => {
   const es = makeT(DICTIONARIES.es);
   assert.equal(es('Pricing'), 'Precios');
-  assert.equal(es('Up to {n} live classes per week', { n: 27 }), 'Hasta 27 clases en directo a la semana');
+  assert.equal(es('Unlimited live classes: up to {n} a week', { n: 27 }), 'Clases en directo ilimitadas: hasta 27 a la semana');
   assert.equal(es('A sentence nobody has translated yet'), 'A sentence nobody has translated yet');
   const en = makeT(null);
-  assert.equal(en('Up to {n} live classes per week', { n: 27 }), 'Up to 27 live classes per week');
+  assert.equal(en('Unlimited live classes: up to {n} a week', { n: 27 }), 'Unlimited live classes: up to 27 a week');
   assert.equal(en('Keeps {unknown} as written', { n: 1 }), 'Keeps {unknown} as written');
 });
 

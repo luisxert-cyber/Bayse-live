@@ -104,7 +104,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
 
       {!canJoin && (
         <Notice title="Unlimited live classes come with BAYSE Inner Circle">
-          Every live class is included with Inner Circle, as many as you like. <Link href="/join?plan=club&billing=year" className="underline">{billing.hadMembership ? 'See Inner Circle' : 'Try it free for 7 days'}</Link>{onSale ? <>. Or book one class on its own for {gbp(DROP_IN_PENCE)}: tap the button on any class below and pay when you book.</> : '.'}
+          Every live class is included with Inner Circle, as many as you like. <Link href="/join?plan=club&billing=28_days" className="underline">{billing.hadMembership ? 'See Inner Circle' : 'Try it free for 7 days'}</Link>{onSale ? <>. Or book one class on its own for {gbp(DROP_IN_PENCE)}: tap the button on any class below and pay when you book.</> : '.'}
         </Notice>
       )}
 
