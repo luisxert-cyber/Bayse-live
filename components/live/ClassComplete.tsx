@@ -1,11 +1,43 @@
 'use client';
 import { useState } from 'react';
 import { Wordmark } from '@/components/ui/Wordmark';
+import { shareText } from '@/lib/live/extras';
+
+/** What the member earned by coming, for the finish screen. Any part can be missing. */
+export type ClassStats = { points: number | null; weekCount: number; total: number; level: { number: number; name: string } | null };
 
 /** The screen after a class: "Class complete", a star rating, and the next live class. */
-export function ClassComplete({ session, name, next, rejoinHref, upsell = null }: { session: string; name: string; next: { name: string; when: string } | null; rejoinHref: string | null; upsell?: { text: string; cta: string; href: string } | null }) {
+export function ClassComplete({ session, name, next, rejoinHref, stats = null, share = null, upsell = null }: {
+  session: string; name: string; next: { name: string; when: string } | null; rejoinHref: string | null;
+  stats?: ClassStats | null;
+  /** The link that goes out with a share: the member's own refer-a-friend link when they have one. */
+  share?: { url: string; referral: boolean } | null;
+  /** After a single class bought on its own: the way into Inner Circle. */
+  upsell?: { text: string; cta: string; href: string } | null;
+}) {
   const [stars, setStars] = useState(0);
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
+  const [shared, setShared] = useState<'idle' | 'copied' | 'failed'>('idle');
+
+  // The phone's own share sheet where there is one; otherwise the words and link are copied.
+  async function shareClass() {
+    if (!share) return;
+    const text = shareText(name);
+    try {
+      if (typeof navigator.share === 'function') { await navigator.share({ title: 'The BAYSE Club', text, url: share.url }); return; }
+      await navigator.clipboard.writeText(`${text} ${share.url}`);
+      setShared('copied');
+    } catch (e) {
+      // Closing the share sheet without sharing is not a failure.
+      if (!(e instanceof DOMException && e.name === 'AbortError')) setShared('failed');
+    }
+  }
+
+  const tiles = stats ? [
+    stats.points ? { big: `+${stats.points}`, small: 'points' } : null,
+    stats.weekCount > 0 ? { big: String(stats.weekCount), small: stats.weekCount === 1 ? 'live class this week' : 'live classes this week' } : null,
+    stats.level ? { big: `Level ${stats.level.number}`, small: stats.level.name } : stats.total > 0 ? { big: String(stats.total), small: stats.total === 1 ? 'live class so far' : 'live classes so far' } : null,
+  ].filter((t): t is { big: string; small: string } => !!t) : [];
 
   async function rate(n: number) {
     if (state === 'saving') return;
@@ -24,7 +56,18 @@ export function ClassComplete({ session, name, next, rejoinHref, upsell = null }
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-10 text-center">
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[rgb(var(--blush))]">{name}</p>
         <h1 className="mt-3 text-4xl leading-tight">Class complete</h1>
-        <p className="mt-3 text-muted">Well done for showing up today.</p>
+        <p className="mt-3 text-muted">{stats && stats.total === 1 ? 'Your first live class, done. Well done for showing up.' : 'Well done for showing up today.'}</p>
+
+        {tiles.length > 0 && (
+          <ul className="mt-8 flex justify-center gap-3" data-class-stats>
+            {tiles.map((t) => (
+              <li key={t.small} className="min-w-0 flex-1 border border-stone px-2 py-4">
+                <p className="text-2xl font-semibold leading-none text-[rgb(var(--blush))]">{t.big}</p>
+                <p className="mt-2 text-xs leading-snug text-muted">{t.small}</p>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <div className="mt-10">
           <p className="text-sm font-semibold">How was your class?</p>
@@ -46,6 +89,22 @@ export function ClassComplete({ session, name, next, rejoinHref, upsell = null }
             <p className="mt-1 text-sm text-muted">Inner Circle includes every live class, on-demand Pilates and a personal plan.</p>
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a href={upsell.href} className="mt-4 inline-flex min-h-[52px] w-full items-center justify-center bg-[rgb(var(--blush))] px-6 text-sm font-bold uppercase tracking-[0.04em] text-[rgb(var(--bg))]">{upsell.cta}</a>
+          </div>
+        )}
+
+        {share && (
+          <div className="mt-8" data-class-share>
+            {/* The card is made to be screenshotted too. */}
+            <div className="border border-[rgb(var(--blush))] px-5 py-6" style={{ backgroundImage: 'radial-gradient(120% 90% at 50% 0%, rgb(var(--blush) / 0.16), transparent 70%)' }}>
+              <Wordmark className="mx-auto h-4" />
+              <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-[rgb(var(--blush))]">I just finished</p>
+              <p className="mt-1 text-2xl font-semibold leading-tight">{name}</p>
+              <p className="mt-2 text-xs text-muted">Live with The BAYSE Club</p>
+            </div>
+            <button type="button" onClick={() => void shareClass()} className="mt-3 inline-flex min-h-[48px] w-full items-center justify-center border border-stone px-6 text-sm font-bold uppercase tracking-[0.04em]" data-share-class>Share your class</button>
+            <p className="mt-2 min-h-[1.25rem] text-xs text-muted" role="status">
+              {shared === 'copied' ? 'Copied. Paste it anywhere.' : shared === 'failed' ? 'That did not share. Try again in a moment.' : share.referral ? 'Your link gives a friend 7 days free. When they join, you get a free week.' : ''}
+            </p>
           </div>
         )}
 

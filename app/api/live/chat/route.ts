@@ -2,6 +2,7 @@ import { type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { parseSessionId, type ChatMessage } from '@/lib/live/session';
 import { answer, sameOrigin, CHAT_REFUSALS } from '@/lib/live/api';
+import { parseRoomState } from '@/lib/live/extras';
 
 // The BAYSE class chat. Who may read, post and remove is decided in the database (live_chat_list, live_chat_post,
 // live_chat_delete): members booked on the class while the room is open, the class's instructor, and staff.
@@ -22,11 +23,18 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return answer(401, { ok: false, reason: 'signed_out' });
-  const { data, error } = await supabase.rpc('live_chat_list', { p_class: session.classId, p_date: session.date });
+  // "since" is the time the room was last told about reactions, so each check only brings the new ones.
+  const asked = Date.parse(request.nextUrl.searchParams.get('since') ?? '');
+  const since = Number.isNaN(asked) ? null : new Date(asked).toISOString();
+  const [{ data, error }, extras] = await Promise.all([
+    supabase.rpc('live_chat_list', { p_class: session.classId, p_date: session.date }),
+    // The room's extras (pinned line, reactions, shout-outs, how many are in). The chat works without them.
+    supabase.rpc('live_room_state', { p_class: session.classId, p_date: session.date, p_since: since }),
+  ]);
   if (error) return refusal(error.code);
   // The database hands back the newest 200, newest first; the app shows oldest first.
   const messages = ((data ?? []) as ChatMessage[]).slice().reverse();
-  return answer(200, { ok: true, messages });
+  return answer(200, { ok: true, messages, room: extras.error ? null : parseRoomState(extras.data) });
 }
 
 export async function POST(request: NextRequest) {

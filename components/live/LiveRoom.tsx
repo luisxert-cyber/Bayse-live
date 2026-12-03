@@ -1,11 +1,12 @@
 'use client';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { joinClass } from '@/app/(member)/live/actions';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { ClassChat } from '@/components/live/ClassChat';
-import { REFUSAL_TEXT, HOST_REFUSAL_TEXT, donePath, type JoinRefusal, type HostRefusal } from '@/lib/live/session';
+import { REFUSAL_TEXT, HOST_REFUSAL_TEXT, donePath, type ChatMessage, type JoinRefusal, type HostRefusal } from '@/lib/live/session';
 import { joiningLines, lineAt } from '@/lib/live/joining-lines';
 import { holdingText, isHoldingScreen, roomClock, stageSize, wantsEmbeddedView } from '@/lib/live/room';
+import { BURST_MAX, QUIET_KEY, REACTIONS, burst, hereLabel, reactionEmoji, type ReactionKind, type RoomState } from '@/lib/live/extras';
 
 /**
  * The live class room, in three parts:
@@ -71,6 +72,16 @@ type Phase = 'ready' | 'checking' | 'loading' | 'connecting' | 'in' | 'problem';
 
 /** Space the class chat takes beside the video on a laptop. */
 const CHAT_WIDTH = 320;
+/** How long a new message shows over the video on a phone while the chat is shut. */
+const CHAT_PEEK_MS = 7000;
+/** How far the phone chat sheet has to be pulled down before letting go shuts it. */
+const CHAT_PULL_TO_CLOSE = 60;
+/** How long a shout-out from BAYSE stays over the video. */
+const SHOUT_MS = 6000;
+/** How long a reaction takes to float up and fade (matches live-room-float in globals.css). */
+const FLOAT_MS = 2300;
+
+type Floater = { id: number; kind: ReactionKind; drift: number; delay: number };
 /** If the video has not said it is ready by now, show it anyway: it may be waiting on the member. */
 const REVEAL_AFTER_MS = 8000;
 /** How often we look at what the video's own screen says (see isHoldingScreen). */
@@ -156,6 +167,23 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   // The BAYSE class chat is used when the server has it; otherwise the video's own chat stays on.
   const [chatOn, setChatOn] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  // Phones, chat shut: how many messages have come in since, and the newest one to show over the video.
+  const [unread, setUnread] = useState(0);
+  const [peek, setPeek] = useState<ChatMessage | null>(null);
+  // Phones: how far the chat sheet is being pulled down by its handle (null when it is not being pulled).
+  const [pull, setPull] = useState<number | null>(null);
+  const pullFrom = useRef<number | null>(null);
+  const chatIsOpen = useRef(false);
+  // The room's extras, from the same check as the chat: how many are in, the pinned line, reactions, shout-outs.
+  const [room, setRoom] = useState<RoomState | null>(null);
+  const [floaters, setFloaters] = useState<Floater[]>([]);
+  const floaterId = useRef(0);
+  const [shout, setShout] = useState<{ id: string; body: string } | null>(null);
+  const shoutSeen = useRef<string | null>(null);
+  const pinSeen = useRef<string | null>(null);
+  // A member's own choice, kept on their device: nothing pops up over the video.
+  const [quiet, setQuiet] = useState(false);
+  const isQuiet = useRef(false);
   // The BAYSE screen shown while the video connects. It stays a moment after, then fades.
   const [veil, setVeil] = useState(false);
   // True while the video's own screen says "waiting for the host" or similar. The BAYSE waiting screen covers it.
@@ -169,6 +197,65 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   const leftUrl = host ? host.backHref : donePath(session);
   const homeUrl = host ? host.backHref : '/today';
   const [ending, setEnding] = useState(false);
+
+  const openChat = useCallback(() => { chatIsOpen.current = true; setChatOpen(true); setUnread(0); setPeek(null); }, []);
+  const closeChat = useCallback(() => { chatIsOpen.current = false; setChatOpen(false); setPull(null); pullFrom.current = null; }, []);
+  // A message arrived. With the chat shut on a phone, count it on the Chat button; members also see what BAYSE
+  // says over the video for a few seconds (the instructor sees what anyone says).
+  const isHost = !!host;
+  const onChatNew = useCallback((latest: ChatMessage, count: number) => {
+    if (chatIsOpen.current) return;
+    setUnread((n) => n + count);
+    if ((isHost || latest.from_bayse) && !isQuiet.current) setPeek(latest);
+  }, [isHost]);
+  useEffect(() => {
+    if (!peek) return;
+    const id = setTimeout(() => setPeek(null), CHAT_PEEK_MS);
+    return () => clearTimeout(id);
+  }, [peek]);
+
+  useEffect(() => {
+    try { const off = window.localStorage.getItem(QUIET_KEY) === '1'; isQuiet.current = off; setQuiet(off); } catch { /* private browsing: pop-ups stay on */ }
+  }, []);
+  const toggleQuiet = useCallback(() => {
+    const off = !isQuiet.current;
+    isQuiet.current = off;
+    setQuiet(off);
+    if (off) { setPeek(null); setShout(null); setFloaters([]); }
+    try { window.localStorage.setItem(QUIET_KEY, off ? '1' : '0'); } catch { /* not remembered, still applies now */ }
+  }, []);
+
+  // Reactions float up the side of the video and remove themselves.
+  const float = useCallback((kinds: ReactionKind[]) => {
+    if (!kinds.length) return;
+    const added = kinds.map((kind, i) => ({ id: ++floaterId.current, kind, drift: Math.round(Math.random() * 44 - 22), delay: i * 110 }));
+    setFloaters((f) => [...f, ...added].slice(-BURST_MAX * 3));
+    const ids = new Set(added.map((a) => a.id));
+    setTimeout(() => setFloaters((f) => f.filter((x) => !ids.has(x.id))), FLOAT_MS + kinds.length * 110);
+  }, []);
+  const react = useCallback((kind: ReactionKind) => {
+    float([kind]); // straight away, so the tap feels instant; everyone else sees it on their next check
+    void fetch('/api/live/room', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session, action: 'react', kind }), credentials: 'same-origin' }).catch(() => undefined);
+  }, [float, session]);
+
+  const onRoom = useCallback((next: RoomState) => {
+    setRoom(next);
+    const pin = next.pin;
+    const newPin = pin !== pinSeen.current;
+    pinSeen.current = pin;
+    const newShout = next.shout && next.shout.id !== shoutSeen.current ? next.shout : null;
+    if (next.shout) shoutSeen.current = next.shout.id;
+    if (isQuiet.current) return;
+    float(burst(next.reactions));
+    if (newShout) setShout(newShout);
+    // A freshly pinned line is shown over the video too, for members who have the chat shut.
+    if (newPin && pin && !chatIsOpen.current) setPeek({ id: `pin-${next.now}`, body: pin, from_bayse: true, author: 'BAYSE · pinned', mine: false, created_at: next.now });
+  }, [float]);
+  useEffect(() => {
+    if (!shout) return;
+    const id = setTimeout(() => setShout(null), SHOUT_MS);
+    return () => clearTimeout(id);
+  }, [shout]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -375,6 +462,10 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   const ended = time.phase === 'finished';
   const inClass = phase === 'in';
   const blush = 'rgb(var(--blush))';
+  // Colours here are set on the elements themselves: once the video has loaded, its own stylesheet is on the
+  // page too and was turning our grey text almost black.
+  const ink = { color: 'rgb(var(--ink))' };
+  const muted = { color: 'rgb(var(--muted))' };
 
   // One clean header. Before class: logo, class name, countdown. In class: logo, live, time left, Chat (phones), Leave.
   // A div, not a header element: framed previews hide page headers.
@@ -382,23 +473,27 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
     <div className="flex h-[56px] shrink-0 items-center gap-3 border-b border-stone px-4 sm:gap-4 sm:px-6" data-live-bar>
       <Wordmark className="h-4 sm:h-5" />
       {inClass ? (
-        <p className="min-w-0 flex-1 truncate text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
+        <p className="min-w-0 flex-1 truncate text-[11px] font-bold uppercase tracking-[0.12em]" style={muted}>
           {time.phase === 'on' && <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: blush }} aria-hidden />}
-          {ended ? 'Finished' : time.phase === 'on' ? 'Live now' : 'Live class'}
+          {/* Short on purpose: on a phone the bar also holds the clock, Chat and Leave. */}
+          {ended ? 'Finished' : 'Live'}
         </p>
       ) : (
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</p>
       )}
       {!ended && (
         <div className="shrink-0 text-right" role="timer" aria-label={`${time.label} ${time.value}`} data-live-clock={time.phase}>
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">{time.label}</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em]" style={muted}>{time.label}</p>
           <p className="text-lg font-semibold leading-none tabular-nums" suppressHydrationWarning>{time.value}</p>
         </div>
       )}
       {inClass && chatOn && !embedded && (
-        <button type="button" onClick={() => setChatOpen((o) => !o)} aria-expanded={chatOpen} className="inline-flex min-h-[36px] shrink-0 items-center px-3 text-xs font-bold uppercase tracking-[0.04em]" style={chatOpen ? { background: blush, color: 'rgb(var(--bg))' } : { border: '1px solid rgb(var(--stone))' }} data-chat-toggle>Chat</button>
+        <button type="button" onClick={chatOpen ? closeChat : openChat} aria-expanded={chatOpen} aria-label={unread && !chatOpen ? `Chat, ${unread} new` : 'Chat'} className="relative inline-flex min-h-[36px] shrink-0 items-center px-3 text-xs font-bold uppercase tracking-[0.04em]" style={chatOpen ? { background: blush, color: 'rgb(var(--bg))' } : { border: '1px solid rgb(var(--stone))', color: 'rgb(var(--ink))' }} data-chat-toggle>
+          Chat
+          {unread > 0 && !chatOpen && <span className="live-room-dot absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full" style={{ background: blush }} aria-hidden data-chat-unread />}
+        </button>
       )}
-      {inClass && !host && <button type="button" onClick={leave} className="inline-flex min-h-[36px] shrink-0 items-center border border-stone px-3 text-xs font-bold uppercase tracking-[0.04em]" data-leave-live>Leave</button>}
+      {inClass && !host && <button type="button" onClick={leave} className="inline-flex min-h-[36px] shrink-0 items-center border border-stone px-3 text-xs font-bold uppercase tracking-[0.04em]" style={ink} data-leave-live>Leave</button>}
       {inClass && host && !ending && <button type="button" onClick={() => setEnding(true)} className="inline-flex min-h-[36px] shrink-0 items-center border border-stone px-3 text-xs font-bold uppercase tracking-[0.04em]" data-end-live>End class</button>}
       {inClass && host && ending && (
         <>
@@ -424,10 +519,6 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   const stepAt = inClass ? steps.length : host
     ? (phase === 'checking' ? 0 : phase === 'loading' ? 1 : 2)
     : phase === 'checking' ? 0 : phase === 'loading' ? 1 + nudge : 3 + nudge;
-  // Colours here are set on the elements themselves: once the video has loaded, its own stylesheet is on the
-  // page too and was turning our grey text almost black.
-  const ink = { color: 'rgb(var(--ink))' };
-  const muted = { color: 'rgb(var(--muted))' };
   const connecting = covered && (
     <div className={`live-room fixed inset-0 flex flex-col items-center justify-center px-6 text-center transition-opacity duration-700 ${inClass && !wait ? 'pointer-events-none opacity-0' : 'opacity-100'}`} style={{ zIndex: 2147483600, paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)', backgroundImage: 'radial-gradient(90% 55% at 50% 0%, rgb(var(--blush) / 0.12), transparent 70%)' }} role="status" data-live-veil={wait ? 'waiting' : 'connecting'}>
       <Wordmark className="h-9" />
@@ -457,6 +548,48 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
       )}
     </div>
   );
+
+  // Over the video in class: how many are in, a shout-out from BAYSE, and the reactions. On a phone these are
+  // pinned to the window (Zoom fills it); on a laptop they sit over the stage. Switched off by "Pop-ups off",
+  // apart from the count, which stays put and is small.
+  const here = room ? hereLabel(room.here, !!host) : null;
+  const extras = (pin: 'window' | 'stage') => {
+    const at = pin === 'window' ? 'fixed' : 'absolute';
+    const z = pin === 'window' ? 2147483040 : 1000;
+    const top = pin === 'window' ? 'calc(var(--live-bar) + 10px)' : '10px';
+    const bottom = pin === 'window' ? 'calc(env(safe-area-inset-bottom) + 104px)' : '20px';
+    return (
+      <>
+        {here && (
+          <p className={`live-room ${at} left-3 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em]`} style={{ zIndex: z, top, background: 'rgb(var(--bg) / 0.82)', color: 'rgb(var(--ink))', pointerEvents: 'none' }} data-live-here>
+            <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: blush }} aria-hidden />{here}
+          </p>
+        )}
+        {shout && !quiet && (
+          <div className={`live-room ${at} inset-x-0 flex justify-center px-4`} style={{ background: 'transparent', zIndex: z + 1, top: pin === 'window' ? 'calc(var(--live-bar) + 46px)' : '46px', pointerEvents: 'none' }} role="status" data-live-shout>
+            <div className="live-room-rise max-w-md rounded-2xl px-5 py-3 text-center" style={{ background: blush, color: 'rgb(var(--bg))', boxShadow: '0 10px 34px rgb(0 0 0 / 0.5)' }}>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: 'rgb(var(--bg) / 0.7)' }}>From BAYSE</p>
+              <p className="mt-0.5 break-words text-lg font-semibold leading-snug" style={{ color: 'rgb(var(--bg))' }}>{shout.body}</p>
+            </div>
+          </div>
+        )}
+        {!quiet && (
+          <div className={`live-room ${at} right-2 flex flex-col items-center gap-2`} style={{ background: 'transparent', zIndex: z, bottom }} data-live-reactions>
+            <div className="pointer-events-none absolute bottom-full right-0 h-0 w-11" aria-hidden>
+              {floaters.map((f) => (
+                <span key={f.id} className="live-room-float absolute bottom-0 left-1/2 text-2xl" style={{ '--drift': `${f.drift}px`, animationDelay: `${f.delay}ms` } as CSSProperties}>{reactionEmoji(f.kind)}</span>
+              ))}
+            </div>
+            {REACTIONS.map((r) => (
+              <button key={r.kind} type="button" onClick={() => react(r.kind)} aria-label={r.label} className="flex h-11 w-11 items-center justify-center rounded-full text-xl active:scale-90" style={{ background: 'rgb(var(--bg) / 0.78)', border: '1px solid rgb(var(--stone))', transition: 'transform 120ms' }} data-react={r.kind}>
+                <span aria-hidden>{r.emoji}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </>
+    );
+  };
 
   // Before class: the lobby, with one large button fixed at the bottom, in easy reach of a thumb.
   const lobby = (
@@ -511,12 +644,16 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
               {host ? (
                 <>
                   <p className="mt-5 text-sm text-muted">Starting opens the room for members and lets in anyone already waiting. Allow your camera and microphone when asked. Members join muted and you can see who is in from People.</p>
-                  <p className="mt-2 text-sm text-muted">The class chat sits beside the video (the Chat button on a phone). Your messages show as BAYSE and you can remove any message.</p>
+                  <p className="mt-2 text-sm text-muted">The class chat sits beside the video (the Chat button on a phone). Your messages show as BAYSE and you can remove any message. From there you can also send one-tap quick replies, a shout-out that shows over everyone&rsquo;s video, and pin a line to the top.</p>
                 </>
               ) : (
                 <dl className="mt-8 divide-y divide-stone border-y border-stone text-base">
                   <div className="flex items-baseline justify-between gap-4 py-3.5"><dt className="font-semibold">Camera</dt><dd className="text-right text-muted">Your choice. On for pointers.</dd></div>
                   <div className="flex items-baseline justify-between gap-4 py-3.5"><dt className="font-semibold">Microphone</dt><dd className="text-right text-muted">Muted for everyone.</dd></div>
+                  <div className="flex items-center justify-between gap-4 py-2.5">
+                    <dt className="font-semibold">Pop-ups<span className="block text-sm font-normal text-muted">Reactions and messages over the video.</span></dt>
+                    <dd><button type="button" onClick={toggleQuiet} aria-pressed={!quiet} className="min-h-[40px] min-w-[64px] rounded-full px-4 text-xs font-bold uppercase tracking-[0.06em]" style={quiet ? { border: '1px solid rgb(var(--stone))', color: 'rgb(var(--muted))' } : { background: blush, color: 'rgb(var(--bg))' }} data-quiet-lobby={quiet ? 'off' : 'on'}>{quiet ? 'Off' : 'On'}</button></dd>
+                  </div>
                 </dl>
               )}
             </div>
@@ -577,10 +714,52 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
           {bar}
           {progress}
         </div>
-        {chatOn && chatOpen && (
-          <div className="live-room fixed inset-x-0 bottom-0 flex flex-col border-t border-stone" style={{ zIndex: 2147483100, height: '55dvh' }} data-chat-sheet>
-            <ClassChat session={session} canModerate={!!host} onClose={() => setChatOpen(false)} className="flex-1" />
-          </div>
+        {chatOn && (
+          <>
+            {/* Chat shut: the newest message shows over the video for a few seconds. Tapping it opens the chat. */}
+            {peek && !chatOpen && (
+              <button type="button" onClick={openChat} className="live-room fixed left-3 flex max-w-[78vw] flex-col items-start rounded-2xl px-3.5 py-2.5 text-left" style={{ zIndex: 2147483050, bottom: 'calc(env(safe-area-inset-bottom) + 96px)', background: 'rgb(var(--surface) / 0.94)', border: '1px solid rgb(var(--blush) / 0.45)', borderBottomLeftRadius: 4, boxShadow: '0 8px 30px rgb(0 0 0 / 0.45)' }} data-chat-peek>
+                <span className="text-[10px] font-bold uppercase tracking-[0.12em]" style={{ color: blush }}>{peek.author}</span>
+                <span className="mt-0.5 break-words text-[15px] leading-snug" style={{ ...ink, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{peek.body}</span>
+              </button>
+            )}
+            {/* Chat open: tapping the video above the sheet shuts it. */}
+            {chatOpen && <button type="button" onClick={closeChat} aria-label="Close chat" className="fixed inset-x-0 bottom-0" style={{ zIndex: 2147483090, top: 'var(--live-bar)', background: 'transparent' }} data-chat-backdrop />}
+            {/* The chat sheet. It stays on the page while shut (slid off the bottom) so new messages are still noticed. */}
+            <div
+              className="live-room fixed inset-x-0 bottom-0 flex flex-col overflow-hidden"
+              role="dialog"
+              aria-label="Class chat"
+              aria-hidden={!chatOpen}
+              style={{
+                zIndex: 2147483100,
+                height: 'min(52dvh, 480px)',
+                background: 'rgb(var(--surface))',
+                borderRadius: '18px 18px 0 0',
+                borderTop: '1px solid rgb(var(--stone))',
+                boxShadow: '0 -14px 40px rgb(0 0 0 / 0.5)',
+                transform: chatOpen ? `translateY(${pull ?? 0}px)` : 'translateY(105%)',
+                visibility: chatOpen ? 'visible' : 'hidden',
+                transition: pull === null ? 'transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 260ms' : 'none',
+              }}
+              data-chat-sheet={chatOpen ? 'open' : 'shut'}
+            >
+              {/* The handle: pull it down, or tap it, to shut the chat. */}
+              <div
+                className="flex shrink-0 cursor-grab justify-center pb-1.5 pt-2.5"
+                style={{ touchAction: 'none' }}
+                onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); pullFrom.current = e.clientY; setPull(0); }}
+                onPointerMove={(e) => { if (pullFrom.current !== null) setPull(Math.max(0, e.clientY - pullFrom.current)); }}
+                onPointerUp={() => { const far = pull ?? 0; pullFrom.current = null; setPull(null); if (far > CHAT_PULL_TO_CLOSE || far < 4) closeChat(); }}
+                onPointerCancel={() => { pullFrom.current = null; setPull(null); }}
+                data-chat-handle
+              >
+                <span className="h-1 w-10 rounded-full" style={{ background: 'rgb(var(--muted) / 0.6)' }} aria-hidden />
+              </div>
+              <ClassChat session={session} canModerate={!!host} open={chatOpen} onNew={onChatNew} onRoom={onRoom} quiet={quiet} onQuiet={host ? undefined : toggleQuiet} onClose={closeChat} className="min-h-0 flex-1" />
+            </div>
+            {extras('window')}
+          </>
         )}
         {connecting}
       </div>
@@ -598,10 +777,11 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
           {/* The stage. On a laptop or desktop Zoom draws the class in here; our React never puts anything inside it. */}
           <div ref={stage} className={`absolute inset-0 items-center justify-center overflow-auto ${embedded ? 'flex' : 'hidden'}`} data-live-stage />
           {!inClass && <div className="absolute inset-0 bg-bg">{lobby}</div>}
+          {inClass && embedded && chatOn && extras('stage')}
         </div>
         {inClass && embedded && chatOn && (
           <aside className="flex shrink-0 flex-col border-l border-stone" style={{ width: CHAT_WIDTH }}>
-            <ClassChat session={session} canModerate={!!host} className="flex-1" />
+            <ClassChat session={session} canModerate={!!host} onRoom={onRoom} quiet={quiet} onQuiet={host ? undefined : toggleQuiet} className="flex-1" />
           </aside>
         )}
       </div>
