@@ -34,7 +34,11 @@ export async function joinClass(f: FormData) {
   await requireUser('/live');
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('join_live_class', args(f));
-  if (error || typeof data !== 'string' || !/^https:\/\//.test(data)) redirect(fail(error?.message ?? 'The Zoom link for this class has not been set yet.'));
+  if (error || typeof data !== 'string' || !/^https:\/\//.test(data)) {
+    // Members are never shown the video provider's name, including in a message from the database.
+    const said = error?.message && !/zoom/i.test(error.message) ? error.message : 'The room for this class has not been set up yet.';
+    redirect(fail(said));
+  }
   redirect(data as string);
 }
 

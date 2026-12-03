@@ -96,7 +96,7 @@ export default async function Home() {
         <section className={`${wrap} pb-10`}>
           <Link href="/live-classes" className="group grid items-center gap-4 border-2 border-white p-6 sm:grid-cols-[1fr_auto] sm:p-8" data-live-teaser>
             <div>
-              <p className="eyebrow">Live on Zoom · 40 minutes · from anywhere</p>
+              <p className="eyebrow">Live · 40 minutes · from anywhere</p>
               <p className="mt-2 text-[28px] font-bold uppercase leading-tight sm:text-[36px]">Up to {LIVE_CLASSES_PLANNED} live classes per week</p>
               <p className="mt-3 max-w-[56ch] text-sm text-muted">Early mornings, lunchtimes, afternoons and evenings, with strength, mobility, 50+, prenatal and postnatal classes on the way. The timetable shows which are running now and which are launching soon.</p>
             </div>

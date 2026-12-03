@@ -30,7 +30,7 @@ const WOMEN: { title: string; who: [string, string][] }[] = [
   { title: 'Wanting more than a video', who: [
     ['Someone in your corner', 'Accountability with plans, check-ins, progress tracking and encouragement.'],
     ['Food and habits too', 'Nutrition and healthy-habit support alongside exercise.'],
-    ['Private support', 'One-to-one Zoom Pilates with an instructor who knows you.'],
+    ['Private support', 'One-to-one live video Pilates with an instructor who knows you.'],
     ['A welcoming community', 'Somewhere friendly, not a competitive fitness environment.'],
   ] },
 ];

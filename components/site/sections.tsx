@@ -50,7 +50,7 @@ export async function LiveSection() {
             </div>
             <figure className="border border-stone">
               <img src={PHOTO.plank} alt="A BAYSE instructor teaching a side plank" className="aspect-[4/3] w-full object-cover" style={{ objectPosition: '50% 40%' }} />
-              <figcaption className="flex items-center justify-between gap-3 px-3 py-2 text-xs text-muted"><span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-white" />Live on Zoom, inside BAYSE</span><span>{LIVE_CLASS_MINUTES} min</span></figcaption>
+              <figcaption className="flex items-center justify-between gap-3 px-3 py-2 text-xs text-muted"><span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-white" />Live, inside BAYSE</span><span>{LIVE_CLASS_MINUTES} min</span></figcaption>
             </figure>
           </div>
           <div className="mt-12 mb-4 flex flex-wrap items-end justify-between gap-2">

@@ -63,7 +63,7 @@ export default async function Instructor({ params, searchParams }: { params: Pro
           {t.offers_private && (
             <section id="book" className="mt-8 border-2 border-white p-5">
               <p className="text-xl font-bold uppercase">Book a 1-to-1 with {t.display_name.split(' ')[0]}</p>
-              <p className="mt-1 text-sm text-muted">{settings?.session_minutes} minutes on Zoom · {money(settings?.price_pence)}{hasCredit ? ' · you have a free Personal Coaching session to use' : ''}. Free to cancel up to {settings?.cancel_cutoff_hours} hours before.</p>
+              <p className="mt-1 text-sm text-muted">{settings?.session_minutes} minutes by live video · {money(settings?.price_pence)}{hasCredit ? ' · you have a free Personal Coaching session to use' : ''}. Free to cancel up to {settings?.cancel_cutoff_hours} hours before.</p>
               {sp.error && <p role="alert" className="mt-3 border border-white p-3 text-sm">{sp.error === 'slot' ? 'Please pick a time.' : decodeURIComponent(sp.error)}</p>}
               {openSlots.length === 0 ? (
                 <p className="mt-4 text-sm text-muted">No times free in the next three weeks. Check back soon.</p>
@@ -88,7 +88,7 @@ export default async function Instructor({ params, searchParams }: { params: Pro
                   <label className="grid gap-1 text-sm">Anything {t.display_name.split(' ')[0]} should know? (optional)<textarea name="note" rows={2} maxLength={500} placeholder="Goals, injuries, experience…" className={input} /></label>
                   {hasCredit && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="use_credit" value="yes" defaultChecked />Use my free Personal Coaching session</label>}
                   <button className={`${btnSolid} w-full min-h-[48px] text-sm`}>{signedIn ? (hasCredit ? 'Request this time' : `Request and pay ${money(settings?.price_pence)}`) : 'Sign in to book'}</button>
-                  <p className="text-xs text-muted">{t.display_name.split(' ')[0]} confirms your session, then the Zoom link appears in My BAYSE. If they can’t make it, you get your money or credit back.</p>
+                  <p className="text-xs text-muted">{t.display_name.split(' ')[0]} confirms your session, then the join link appears in My BAYSE. If they can’t make it, you get your money or credit back.</p>
                 </form>
               )}
             </section>

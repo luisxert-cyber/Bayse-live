@@ -66,7 +66,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         <section className="mt-12 border border-white p-6 text-center">
           <p className="eyebrow">The BAYSE Club</p>
           <p className="mx-auto mt-2 max-w-[40ch] text-2xl font-bold uppercase leading-tight">Pilates, nutrition &amp; personal coaching for women</p>
-          <p className="mx-auto mt-2 max-w-[48ch] text-sm text-muted">Live classes on Zoom, a workout builder, programmes that build week by week and a community to do it with. 7 days free, cancel any time.</p>
+          <p className="mx-auto mt-2 max-w-[48ch] text-sm text-muted">Live classes, a workout builder, programmes that build week by week and a community to do it with. 7 days free, cancel any time.</p>
           <Link href={a.cta.href} className="mt-5 inline-flex min-h-[48px] items-center justify-center bg-white px-6 text-sm font-bold uppercase text-black hover:opacity-90">{a.cta.label}</Link>
         </section>
 

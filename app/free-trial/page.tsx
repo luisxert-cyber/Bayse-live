@@ -10,7 +10,7 @@ export const metadata = { title: '7-day free trial', description: 'What’s incl
 const INCLUDED = [
   'Every on-demand class, filmed class and the workout builder, on every plan',
   'The community, General Chat, Circles and Clubs, on every plan',
-  `Live Zoom classes (up to ${LIVE_CLASSES_PLANNED} a week) with Inner Circle or Black`,
+  `Live classes (up to ${LIVE_CLASSES_PLANNED} a week) with Inner Circle or Black`,
   'Your personal plan and stage-of-life programmes with Inner Circle or Black',
   'Nutrition: recipes with videos, your food plan and diary, with Inner Circle or Black',
   'Daily scores, levels and the weekly league with Inner Circle or Black',

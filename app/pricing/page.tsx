@@ -15,13 +15,13 @@ const ROWS: [string, boolean, boolean, boolean][] = [
   ['Reformer at home classes', true, true, true],
   ['The BAYSE Club community, General Chat, Circles and your studio’s group', true, true, true],
   ['Member-led walking, padel and social groups, and members near you', true, true, true],
-  [`Up to ${LIVE_CLASSES_PLANNED} live Zoom classes a week`, false, true, true],
+  [`Up to ${LIVE_CLASSES_PLANNED} live classes a week`, false, true, true],
   ['Your personal plan, 4 to 12 weeks', false, true, true],
   ['Six programmes for your stage of life', false, true, true],
   ['Nutrition: recipes with videos, a weekly food plan, food diary and shopping lists', false, true, true],
   ['Daily recovery, sleep and effort scores', false, true, true],
   ['Levels, the weekly league, challenges and member rewards', false, true, true],
-  ['One 40-minute private Zoom session per paid 28 days', false, false, true],
+  ['One 40-minute private video session per paid 28 days', false, false, true],
   ['Your own coach: priority Q&A and a progress review every 28 days', false, false, true],
   [`Book extra 1-to-1s (${PRIVATE_SESSION_PRICE} each)`, true, true, true],
 ];
@@ -87,7 +87,7 @@ export default function Pricing() {
         </div>
         <div className="border border-stone p-6">
           <p className="eyebrow">1-to-1s</p>
-          <h3 className="mt-2 text-2xl font-bold uppercase">Private Zoom sessions</h3>
+          <h3 className="mt-2 text-2xl font-bold uppercase">Private video sessions</h3>
           <p className="mt-3 text-muted">40 minutes with a BAYSE instructor, just you. {PRIVATE_SESSION_PRICE} each, or one every 28 days included with BAYSE Black. Free to cancel up to 12 hours before.</p>
           <Link href="/instructors" className="mt-5 inline-flex min-h-[44px] items-center border border-white px-5 text-sm font-bold uppercase hover:bg-white hover:text-black">Meet the instructors</Link>
         </div>

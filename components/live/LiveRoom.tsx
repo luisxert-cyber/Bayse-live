@@ -80,11 +80,11 @@ const showZoom = (on: boolean) => { const r = zoomRoot(); if (r) r.style.display
 /** Zoom's own reason, in plain words, for the failures members are most likely to meet. */
 function zoomProblem(e: ZoomError): Problem {
   const code = e?.errorCode;
-  const detail = code ? ` (Zoom code ${code})` : '';
+  const detail = code ? ` (code ${code})` : '';
   if (code === 3008) return { title: 'Your instructor has not opened the room yet', body: 'Give it a moment, then tap Try again.', retry: true, app: false, reason: `zoom-${code}` };
   return {
     title: 'We could not connect you to the class',
-    body: `Check your connection and tap Try again. If it keeps happening, open the class in the Zoom app instead.${detail}`,
+    body: `Check your connection and tap Try again. If it keeps happening, open the class another way.${detail}`,
     retry: true, app: true, reason: `zoom-${code ?? 'unknown'}`,
   };
 }
@@ -172,7 +172,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
       for (const src of [...SDK_VENDOR, inPage ? SDK_COMPONENT_VIEW : SDK_CLIENT_VIEW]) await loadScript(src);
       if (inPage ? !window.ZoomMtgEmbedded : !window.ZoomMtg) throw new Error('sdk-missing');
     } catch {
-      return fail({ title: 'Zoom did not load', body: 'Your connection, or a content blocker, stopped the class from loading. Tap Try again, or open the class in the Zoom app instead.', retry: true, app: true, reason: 'sdk-load' });
+      return fail({ title: 'The class did not load', body: 'Your connection, or a content blocker, stopped the class from loading. Tap Try again, or open the class another way.', retry: true, app: true, reason: 'sdk-load' });
     }
 
     // 3a. Laptop or desktop: open the meeting inside this page, as a participant.
@@ -198,14 +198,14 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
         setPhase('in');
       } catch (e) {
         const known = typeof e === 'object' && e !== null && 'errorCode' in e;
-        fail(known ? zoomProblem(e as ZoomError) : { title: 'This browser could not open the class', body: 'Try the latest Chrome, Edge or Safari, or open the class in the Zoom app instead.', retry: true, app: true, reason: 'sdk-init' });
+        fail(known ? zoomProblem(e as ZoomError) : { title: 'This browser could not open the class', body: 'Try the latest Chrome, Edge or Safari, or open the class another way.', retry: true, app: true, reason: 'sdk-init' });
       }
       return;
     }
 
     // 3b. Phone or tablet: Zoom's full-window view.
     const ZoomMtg = window.ZoomMtg;
-    if (!ZoomMtg) return fail({ title: 'Zoom did not load', body: 'Tap Try again, or open the class in the Zoom app instead.', retry: true, app: true, reason: 'sdk-missing' });
+    if (!ZoomMtg) return fail({ title: 'The class did not load', body: 'Tap Try again, or open the class another way.', retry: true, app: true, reason: 'sdk-missing' });
     try {
       ZoomMtg.setZoomJSLib(SDK_BASE, '/av');
       ZoomMtg.preLoadWasm();
@@ -227,7 +227,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
         error: (e) => fail(zoomProblem(e)),
       });
     } catch {
-      fail({ title: 'This browser could not open the class', body: 'Try the latest Safari or Chrome, or open the class in the Zoom app instead.', retry: true, app: true, reason: 'sdk-init' });
+      fail({ title: 'This browser could not open the class', body: 'Try the latest Safari or Chrome, or open the class another way.', retry: true, app: true, reason: 'sdk-init' });
     }
   }, [session, fail, embedded]);
 
@@ -328,7 +328,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
                   <form action={joinClass}>
                     <input type="hidden" name="class_id" value={classId} />
                     <input type="hidden" name="class_date" value={classDate} />
-                    <button className={`${button} bg-transparent text-ink`}>Open in the Zoom app instead</button>
+                    <button className={`${button} bg-transparent text-ink`}>Open the class another way</button>
                   </form>
                 )}
                 {/* A plain link on purpose: a full page load clears anything Zoom added to this window. */}

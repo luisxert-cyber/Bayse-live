@@ -150,7 +150,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
         </section>
       )}
 
-      <p className="text-xs text-muted">Every class is 40 minutes: a 5-minute warm-up, 30-minute main class and 5-minute cool-down. Joining opens the class here in the Club, powered by Zoom, with no app to install. You wait in the lobby until your instructor lets everyone in. If you are pregnant, postnatal or injured, tell your instructor at the start and they will give you options.</p>
+      <p className="text-xs text-muted">Every class is 40 minutes: a 5-minute warm-up, 30-minute main class and 5-minute cool-down. Joining opens the class here in the Club, with no app to install. You wait in the lobby until your instructor lets everyone in. If you are pregnant, postnatal or injured, tell your instructor at the start and they will give you options.</p>
     </main>
   );
 }
