@@ -13,6 +13,8 @@ Live classes stay in English.
   `t('Start my 7-day free trial')` for wording and `l('/pricing')` for links. In a client component: `useI18n()`.
   Numbers go in curly brackets: `t('Up to {n} live classes per week', { n })`.
 - **Dictionaries.** One file per language in `lib/i18n/dictionaries/`. Anything missing shows in English.
+- **Wording kept in lists** (the questions and answers in `lib/site/offer.ts`) is translated where it is shown, with `t(f.q)`.
+  The test checks those too, so changing a price in an answer means updating its five translations.
 - **Safety net.** `tests/unit/i18n.test.ts` fails the build if any `t('…')` phrase is missing in any language.
 - **Switch.** `LANGUAGES_LIVE` in `lib/i18n/config.ts` is **off**. While off, the language picker is hidden and the
   translated pages are kept out of search results. They can still be opened by typing the address, to check the work.
@@ -21,8 +23,10 @@ Live classes stay in English.
 
 | Stage | What | Status |
 | --- | --- | --- |
-| 1 | Foundation, header, menu, footer, home page wording | Built, in review |
-| 2 | Rest of the home page (class library, features, pricing chooser, questions, studio finder, phone tour) and the other public pages | Not started |
+| 1 | Foundation, header, menu, footer, home page wording | Live (hidden) |
+| 2a | Home page: on demand intro, features heading, questions, reviews, "anywhere", studio finder, free class window | Built, in review |
+| 2b | Home page: pricing chooser, the six features, class library, phone tour, trial window | Not started |
+| 2c | The other public pages | Not started |
 | 3 | Sign-up, plan questionnaire, payment and sign-in screens | Not started |
 | 4 | Member area (Today, Train, Live, Community, Nourish, You) and the live class room | Not started |
 | 5 | Content held in the database (programmes, class names, recipes), emails, legal pages | Not started |

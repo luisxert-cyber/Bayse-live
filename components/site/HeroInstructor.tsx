@@ -2,6 +2,7 @@
 // Hero art panel: the BAYSE instructor working through a few signature moves.
 import { useEffect, useState } from 'react';
 import { MoveMedia } from '@/components/workout/MoveMedia';
+import { useI18n } from '@/lib/i18n/client';
 
 const SHOW = [
   { move: 'birddog', name: 'Bird dog' },
@@ -14,6 +15,7 @@ const SHOW = [
 
 export function HeroInstructor() {
   const [i, setI] = useState(0);
+  const { t } = useI18n();
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const id = setInterval(() => setI((n) => (n + 1) % SHOW.length), 7100);
@@ -27,8 +29,8 @@ export function HeroInstructor() {
         <span className="absolute left-3 top-3 rounded-full bg-ink px-3 py-1 text-xs font-bold text-bg" aria-live="polite">{s.name}</span>
       </div>
       <figcaption className="flex justify-between gap-3 px-1 pt-2.5 text-[13px] text-muted">
-        <span>Follow the BAYSE instructor, move by move</span>
-        <span className="hidden sm:inline">Voice cues · timer</span>
+        <span>{t('Follow the BAYSE instructor, move by move')}</span>
+        <span className="hidden sm:inline">{t('Voice cues · timer')}</span>
       </figcaption>
     </figure>
   );

@@ -21,9 +21,10 @@ import { PHOTO, wrap, Tick, ClassesSection, FeaturesSection, FaqSection, TrialCt
 
 // Home: what The BAYSE Club is, then a taste of each part. Each part has its own page for the detail.
 
-export const metadata: Metadata = {
-  title: { absolute: 'The BAYSE Club · Online Pilates, nutrition & personal coaching for women' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: { absolute: t('The BAYSE Club · Online Pilates, nutrition & personal coaching for women') } };
+}
 
 export default async function Home() {
   const user = await getUser().catch(() => null);
