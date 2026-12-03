@@ -20,7 +20,7 @@ import { bookClass } from '../../actions';
 export const metadata = { title: 'Book a live class', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 
-// One live class, bought on its own: choose it, pay £14.99 in the app, and it appears in My bookings.
+// One live class, bought on its own: choose it, pay £9.99 in the app, and it appears in My bookings.
 // The page always works out where this buyer stands from the server's own records (and, for a checkout that
 // has just finished, from Stripe), so a refresh, a second tab or coming back later all land in the right place:
 // already booked, payment being confirmed, booking closed, or ready to pay.
