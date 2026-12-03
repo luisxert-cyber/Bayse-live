@@ -54,3 +54,49 @@ test('waiting screen wording: a countdown before the start, a calm line after it
   assert.equal(holdingText(roomClock(START + 60_000, START, END), null).title, 'Your instructor is setting up the room');
   assert.equal(holdingText(roomClock(END, START, END), 'Emma').title, 'This class has finished');
 });
+
+// The room's extras: reactions, shout-outs, the "in class" count and the finish screen summary.
+import { BURST_MAX, burst, classSummary, hereLabel, isReaction, parseRoomState, QUICK_REPLIES, shareText } from '../../lib/live/extras';
+
+test('room state: read field by field, with anything odd dropped', () => {
+  assert.equal(parseRoomState(null), null);
+  assert.equal(parseRoomState({ now: '2026-12-03T19:00:00Z', role: 'guest' }), null);
+  const s = parseRoomState({ now: '2026-12-03T19:00:00Z', role: 'member', here: 7.9, pin: '  ', reactions: { heart: 3, thumbs: 9, fire: 400, clap: 0 }, shout: { id: 'a', body: 'Well done, Bea' }, suggestions: null });
+  assert.deepEqual(s, { now: '2026-12-03T19:00:00Z', role: 'member', here: 7, pin: null, reactions: { heart: 3, fire: BURST_MAX }, shout: { id: 'a', body: 'Well done, Bea' }, suggestions: null });
+  const b = parseRoomState({ now: 'x', role: 'bayse', suggestions: [{ about: 'u1', text: 'Welcome Bea, first live class' }, { about: 1 }] });
+  assert.deepEqual(b?.suggestions, [{ about: 'u1', text: 'Welcome Bea, first live class' }]);
+  assert.equal(b?.here, 0);
+});
+
+test('reactions: a mixed handful per check, never a flood', () => {
+  assert.equal(isReaction('heart'), true);
+  assert.equal(isReaction('thumbs'), false);
+  assert.deepEqual(burst({}), []);
+  assert.deepEqual(burst({ heart: 2, clap: 1 }), ['heart', 'clap', 'heart']);
+  assert.equal(burst({ heart: 50, fire: 50, clap: 50 }).length, BURST_MAX);
+});
+
+test('in class count: members only hear about company, BAYSE always sees the number', () => {
+  assert.equal(hereLabel(1, false), null);
+  assert.equal(hereLabel(12, false), '12 in class with you');
+  assert.equal(hereLabel(0, true), 'No one in yet');
+  assert.equal(hereLabel(12, true), '12 in class');
+});
+
+test('finish screen: this class, this week and all time', () => {
+  const now = new Date('2026-12-03T20:00:00Z'); // a Thursday
+  const rows = [
+    { class_date: '2026-11-20', joined_at: '2026-11-20T07:00:00Z' },
+    { class_date: '2026-11-30', joined_at: '2026-11-30T19:00:00Z' }, // Monday of this week
+    { class_date: '2026-12-03', joined_at: '2026-12-03T19:01:00Z' },
+    { class_date: '2026-12-05', joined_at: null },
+  ];
+  assert.deepEqual(classSummary(rows, '2026-12-03', now), { joined: true, weekCount: 2, total: 3 });
+  assert.deepEqual(classSummary(rows, '2026-12-05', now), { joined: false, weekCount: 2, total: 3 });
+  assert.deepEqual(classSummary([], '2026-12-03', now), { joined: false, weekCount: 0, total: 0 });
+});
+
+test('quick replies and share text: short enough to send, and say what they should', () => {
+  assert.ok(QUICK_REPLIES.length >= 8 && QUICK_REPLIES.every((l) => l.length <= 60 && !/zoom/i.test(l)));
+  assert.equal(shareText('Slow Flow'), 'I just finished Slow Flow with The BAYSE Club.');
+});
