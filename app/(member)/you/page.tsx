@@ -5,7 +5,8 @@ import { createClient } from '@/lib/supabase/server';
 import { Card, Notice, buttonClass } from '@/components/ui';
 import { ProfileForm } from '@/components/you/ProfileForm';
 import { ukDateTime } from '@/lib/teach/format';
-import { cancelBooking, joinClass } from '../live/actions';
+import { cancelBooking } from '../live/actions';
+import { roomPath } from '@/lib/live/session';
 import { cancelMySession } from './sessions/actions';
 import { openBillingPortal } from './actions';
 
@@ -65,7 +66,9 @@ export default async function You({ searchParams }: { searchParams: Promise<Reco
                 <span className="min-w-0 flex-1"><span className="block font-semibold">{ukDateTime(it.c.starts_ts)}</span><span className="text-sm text-muted">Live class · {it.c.name} · {it.c.minutes} min</span></span>
                 {it.c.state === 'cancelled' ? <span className="text-xs font-bold uppercase text-clay">Class cancelled</span>
                   : it.c.state === 'open'
-                    ? <form action={joinClass}><input type="hidden" name="class_id" value={it.c.class_id} /><input type="hidden" name="class_date" value={it.c.class_date} /><button className={`${buttonClass('solid')} !min-h-[38px] !px-4 text-sm`}>Join now</button></form>
+                    // A plain link, so the room always starts from a full page load.
+                    // eslint-disable-next-line @next/next/no-html-link-for-pages
+                    ? <a href={roomPath(it.c.class_id, it.c.class_date)} data-join-live className={`${buttonClass('solid')} !min-h-[38px] !px-4 text-sm whitespace-nowrap`}>Join live class</a>
                     : <form action={cancelBooking}><input type="hidden" name="class_id" value={it.c.class_id} /><input type="hidden" name="class_date" value={it.c.class_date} /><input type="hidden" name="back" value="/you" /><button className="px-2 py-2 text-sm text-muted underline">Cancel</button></form>}
               </li>
             ) : (

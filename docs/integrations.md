@@ -22,9 +22,27 @@
 
 Needs a Mux account in BAYSE's name, an access token and a signing key. Videos will play only with short-lived signed tokens issued to entitled members.
 
-## Zoom (Phase 3, not started)
+## Zoom (embedded live classes: built, waiting for the first live test)
 
-Embedding classes inside BAYSE needs a Zoom Meeting SDK app in BAYSE's Zoom account. The join token will be released by a server route only to members with a booking and the `live_classes` entitlement.
+Live classes open inside the Club with Zoom's Web Meeting SDK (Client View). Instructors still start the class in Zoom itself.
+
+- **Zoom app:** "The BAYSE Club" (development), installed on the BAYSE LIVE Zoom account, Meeting SDK switched on. While the app is unpublished it can only join meetings hosted by that account, which is where every class is hosted.
+- **Credentials:** `ZOOM_SDK_CLIENT_ID` and `ZOOM_SDK_CLIENT_SECRET` in Netlify, scoped to production Functions. The secret only ever signs join tokens on the server. It is not in the repository, the browser bundle, any response or any log. Because of the scope, signing works on the live site only: not in local development, CI or previews (the route answers "unavailable" there).
+- **Member flow:** book a class on Live → from 15 minutes before, the booking shows **Join live class** → `/live/room/<class id>_<date>` (members only, outside the member layout because Zoom takes over the window) → the member taps Join → the browser asks `POST /api/live/join` → Zoom's SDK loads in the browser from `source.zoom.us` → the meeting opens. Leaving returns to `/live`.
+- **Who gets a token:** `POST /api/live/join` with `{ "session": "<class id>_<date>" }`. It checks, in this order: signed in with a real account, device limit, health check, then `live_class_sdk_join` in the database: plan includes `live_classes` (or support staff, as for booking), an **active booking for that exact class and date**, the class is running and not cancelled, the room is open (15 minutes before until the end), and a Zoom meeting is set. Only then does it sign a Meeting SDK JWT with **role 0 (participant)**, valid for one hour. The host role is never signed.
+- **What comes back:** `signature`, `sdkKey` (the Client ID, public by design), `meetingNumber`, `passWord`, `userName` (first name). Nothing else. Responses are `no-store` for browsers and Netlify's CDN. Refusals carry a reason the room page turns into a clear message (`signed_out`, `not_entitled`, `not_booked`, `not_open`, `finished`, `not_running`, `no_meeting`, `unavailable`, …).
+- **Meeting details:** read from the class's saved Zoom link (Admin → Classes): the meeting number and the `pwd` passcode in the link. Members can no longer be sent the link by the embedded flow; they receive only the number and passcode once every check passes.
+- **Fallback:** if Zoom's SDK cannot load or connect, the room page offers "Open in the Zoom app instead", which is the previous flow (`join_live_class`).
+- **Booking is now required to join.** Before, tapping Join on an open class booked the member in. Now an open class the member has not booked shows **Book to join**; one tap books, the next joins.
+- **SDK version:** `SDK_VERSION` in `components/live/LiveRoom.tsx` (6.10.0, UMD build from Zoom's CDN with its own React 18, kept separate from the app's React 19). Zoom retires old versions on a schedule: check the [changelog](https://developers.zoom.us/changelog/meeting-sdk/web/) each quarter.
+- **Not set:** cross-origin isolation headers (SharedArrayBuffer). Zoom works without them; gallery view and virtual backgrounds are lighter. Adding them site-wide would affect Stripe and video embeds, so it needs its own test.
+
+### Live test (after the migration and a production deploy)
+
+1. Apply `supabase/migrations/20261203000100_embedded_live_join.sql` to the live database, then publish (push to `main`).
+2. BAYSE LIVE schedules a test meeting; add it in Admin → Classes as a one-off class starting in a few minutes, with the meeting's invite link.
+3. The instructor starts the meeting in Zoom. A test member on Inner Circle or Black books the class in the Club and taps **Join live class**, on a laptop and on a phone.
+4. Check the three refusals on the live site: signed out (401 `signed_out`), a member with no live classes (403 `not_entitled`), an entitled member with no booking (403 `not_booked`).
 
 ## Email (Phase 3, not started)
 
