@@ -237,12 +237,28 @@ test('pricing asks if you are a studio member and swaps the prices', async ({ pa
   await page.goto('/pricing');
   const question = page.locator('[data-studio-question]');
   await expect(question.getByRole('heading', { name: 'Are you a BAYSE studio member?' })).toBeVisible();
-  await expect(page.locator('[data-plan-card]').first()).toContainText('£19.99');
+  // Annual is selected to begin with, and annual Inner Circle is the main offer.
+  await expect(page.getByRole('heading', { name: 'Online membership' })).toBeVisible();
+  await expect(page.locator('[data-billing="year"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-billing="year"]')).toContainText('Pay annually and get 4 months on us');
+  await expect(page.locator('[data-plan-card="essential"]')).toContainText('£169');
+  await expect(page.locator('[data-plan-card="club"]')).toContainText('£339');
+  await expect(page.locator('[data-plan-card="club"] [data-plan-terms]')).toHaveText('7 days free, then £339 billed yearly');
+  await expect(page.locator('[data-saving-note]')).toContainText('Saving compared with 13 payments at the every-28-days rate over 52 weeks.');
+  await page.locator('[data-billing="28_days"]').click();
+  await expect(page.locator('[data-plan-card="essential"]')).toContainText('£19.99');
+  await expect(page.locator('[data-plan-card="club"] [data-plan-terms]')).toHaveText('7 days free, then £39.99 billed every 28 days');
   await question.locator('[data-answer="yes"]').click();
-  await expect(page.getByRole('heading', { name: 'Foundation is on us. The rest is half price.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Foundation is on us. Inner Circle is half price.' })).toBeVisible();
   await expect(page.locator('[data-studio-plan-card]').first()).toContainText('Free');
+  await expect(page.locator('[data-billing-toggle]')).toHaveCount(0);
   await question.locator('[data-answer="no"]').click();
-  await expect(page.locator('[data-plan-card]')).toHaveCount(3);
+  // Two memberships: Foundation and Inner Circle. BAYSE Black is no longer sold.
+  await expect(page.locator('[data-plan-card]')).toHaveCount(2);
+  await expect(page.locator('#prices')).not.toContainText('Black');
+  // Shown once single-class sales are switched on (Admin → Feature flags).
+  const single = page.locator('[data-single-class-link]');
+  if (await single.count()) await expect(single).toHaveText('Book a single live class · £14.99');
 });
 
 test('installable: manifest and icons are served', async ({ request }) => {

@@ -23,14 +23,19 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const supabase = await createClient();
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
-  const [{ data: all }, { data: team }, { data: assigned }, { data: links }, { data: sched }, { data: demand }] = await Promise.all([
+  const [{ data: all }, { data: team }, { data: assigned }, { data: links }, { data: sched }, { data: demand }, { data: refunds }, { count: singles }] = await Promise.all([
     supabase.from('live_classes').select('id, weekday, starts_at, name, minutes, one_off_date, status, level, equipment, equipment_detail, class_type, description').eq('active', true).order('weekday').order('starts_at'),
     supabase.from('instructors').select('id, display_name').eq('active', true).order('display_name'),
     supabase.from('live_class_instructors').select('*'),
     supabase.from('live_class_links').select('class_id, join_url'),
     supabase.rpc('live_schedule', { p_days: 14 }),
     supabase.rpc('class_interest_report'),
+    // Single live classes (£14.99, paid at booking): payments waiting for a refund, and how many places are sold.
+    supabase.from('live_class_purchases').select('id, class_date, amount_pence, note, stripe_payment_intent, live_classes(name), profiles(email)').eq('status', 'refund_due').order('class_date'),
+    supabase.from('live_class_purchases').select('id', { count: 'exact', head: true }).eq('status', 'paid').gte('class_date', today),
   ]);
+  type Refund = { id: string; class_date: string; amount_pence: number; note: string | null; stripe_payment_intent: string | null; live_classes: { name: string } | null; profiles: { email: string | null } | null };
+  const toRefund = (refunds ?? []) as unknown as Refund[];
   const interest = (demand ?? []) as Interest[];
   const wantsFor = (id: string) => interest.find((i) => i.class_id === id)?.interested ?? 0;
   const classes = ((all ?? []) as Class[]).filter((c) => !c.one_off_date || c.one_off_date >= today);
@@ -130,6 +135,18 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
       </div>
       {sp.ok && <Notice tone="success">{OK[sp.ok] ?? 'Saved.'}</Notice>}
       {sp.error && <Notice tone="error">{sp.error === '1' ? 'Could not save that change.' : sp.error}</Notice>}
+      {toRefund.length > 0 && (
+        <section className="border border-clay/40 p-4" data-single-refunds>
+          <p className="font-bold">Single class payments to refund · {toRefund.length}</p>
+          <p className="mt-1 max-w-[70ch] text-xs text-muted">The payment arrived but the place could not be given (class cancelled or already over, or paid twice). Refund each one in Stripe; it clears from this list by itself when Stripe confirms the refund.</p>
+          <ul className="mt-2 divide-y divide-stone text-sm">
+            {toRefund.map((r) => (
+              <li key={r.id} className="py-2">{nice(r.class_date)} · {r.live_classes?.name ?? 'Class'} · £{(r.amount_pence / 100).toFixed(2)} · {r.profiles?.email ?? 'member'}<span className="block text-xs text-muted">{r.note ?? 'Refund due'}{r.stripe_payment_intent ? ` · ${r.stripe_payment_intent}` : ''}</span></li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {(singles ?? 0) > 0 && <p className="text-sm text-muted">{singles} single class {singles === 1 ? 'place' : 'places'} sold for upcoming classes. They are counted in each class’s bookings.</p>}
       {!team?.length && <Notice tone="warning" title="No instructors yet">Add instructors in Staff and instructors first.</Notice>}
 
       <details className="border border-white" open={!classes.length}>

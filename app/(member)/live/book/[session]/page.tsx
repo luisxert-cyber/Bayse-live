@@ -1,0 +1,166 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { requireUser } from '@/lib/auth/session';
+import { hasAccount } from '@/lib/auth/account';
+import { requireHealthCheck } from '@/lib/health/gate';
+import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { getStripe } from '@/lib/billing/stripe';
+import { stripePublishableKey } from '@/lib/env';
+import { loadBilling } from '@/lib/billing/trial';
+import { Card, Notice, buttonClass } from '@/components/ui';
+import { EmbeddedCheckout } from '@/components/billing/EmbeddedCheckout';
+import { AutoRefresh } from '@/components/live/AutoRefresh';
+import { parseSessionId, roomPath } from '@/lib/live/session';
+import { settleClassCheckout } from '@/lib/live/drop-in-server';
+import { BLOCK_TEXT, DROP_IN_LABEL, DROP_IN_PENCE, bookPath, innerCircleUpsell, type Block, type CheckoutLike } from '@/lib/live/drop-in';
+import { gbp } from '@/lib/billing/offer-math';
+import { bookClass } from '../../actions';
+
+export const metadata = { title: 'Book a live class', robots: { index: false, follow: false } };
+export const dynamic = 'force-dynamic';
+
+// One live class, bought on its own: choose it, pay £14.99 in the app, and it appears in My bookings.
+// The page always works out where this buyer stands from the server's own records (and, for a checkout that
+// has just finished, from Stripe), so a refresh, a second tab or coming back later all land in the right place:
+// already booked, payment being confirmed, booking closed, or ready to pay.
+
+type Slot = { class_id: string; class_date: string; starts_at: string; name: string; minutes: number; starts_ts: string; mine: boolean; state: 'upcoming' | 'open' | 'finished' | 'cancelled' };
+type Purchase = { id: string; status: string; stripe_checkout_id: string | null; note: string | null };
+
+const whenText = (ts: string) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ts));
+
+export default async function BookClass({ params, searchParams }: { params: Promise<{ session: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
+  const { session: raw } = await params;
+  const sp = await searchParams;
+  const path = bookPath(raw);
+  const user = await requireUser(path);
+  if (!hasAccount(user)) redirect('/start/account');
+  const session = parseSessionId(raw);
+  if (!session) redirect('/live');
+  // The same health check and agreement every class and booking needs.
+  await requireHealthCheck(path);
+
+  const supabase = await createClient();
+  const load = () => supabase.from('live_class_purchases').select('id, status, stripe_checkout_id, note')
+    .eq('user_id', user.id).eq('class_id', session.classId).eq('class_date', session.date).order('created_at', { ascending: false }).limit(1);
+  const [{ data: schedule }, { data: entitled }, first, { data: cls }, { data: teaching }, billing, { data: onSale }] = await Promise.all([
+    supabase.rpc('live_schedule', { p_days: 14 }),
+    supabase.rpc('has_entitlement', { k: 'live_classes' }),
+    load(),
+    supabase.from('live_classes').select('name, minutes, level, class_type').eq('id', session.classId).maybeSingle(),
+    supabase.from('live_class_instructors').select('lead, instructors(display_name)').eq('class_id', session.classId),
+    loadBilling(supabase, user.id),
+    supabase.rpc('single_class_on_sale'),
+  ]);
+  const slot = ((schedule ?? []) as Slot[]).find((s) => s.class_id === session.classId && s.class_date === session.date);
+  let purchase = ((first.data ?? [])[0] ?? null) as Purchase | null;
+
+  // A checkout that has been through Stripe but is not recorded yet (the webhook can be a moment behind): ask
+  // Stripe and record it now. The same database function the webhook uses, so doing it twice changes nothing.
+  let confirming = false;
+  if (purchase?.status === 'pending' && purchase.stripe_checkout_id) {
+    try {
+      const checkout = await (await getStripe()).checkout.sessions.retrieve(purchase.stripe_checkout_id);
+      if (checkout.client_reference_id === user.id && checkout.status !== 'open') {
+        const result = await settleClassCheckout(createAdminClient(), checkout as unknown as CheckoutLike);
+        confirming = result === 'confirming';
+        purchase = (((await load()).data ?? [])[0] ?? purchase) as Purchase;
+      }
+    } catch (e) {
+      console.error('[class] could not check a checkout:', e instanceof Error ? e.message : e);
+    }
+  }
+
+  type Teaching = { lead: boolean; instructors: { display_name: string } | null };
+  const lead = ((teaching ?? []) as unknown as Teaching[]).filter((t) => t.instructors).sort((a, b) => Number(b.lead) - Number(a.lead))[0]?.instructors?.display_name ?? null;
+  const name = slot?.name ?? (cls?.name as string | undefined) ?? 'Live class';
+  const minutes = slot?.minutes ?? (cls?.minutes as number | undefined) ?? 40;
+  const included = entitled === true;
+  const paid = purchase?.status === 'paid';
+  const block: Block | null = !slot ? 'not_running' : slot.state === 'cancelled' ? 'not_running' : slot.state === 'finished' ? 'finished' : onSale !== true && !included ? 'not_on_sale' : null;
+  const publishableKey = stripePublishableKey();
+  const upsell = innerCircleUpsell({ subscribed: billing.subscribed, hadMembership: billing.hadMembership, hasLiveAccess: included });
+
+  const summary = (
+    <Card data-class-summary>
+      <p className="eyebrow">Live class{cls?.level ? ` · ${cls.level}` : ''}</p>
+      <h2 className="mt-1 text-lg font-semibold">{name}</h2>
+      <p className="mt-1 text-sm">{slot ? whenText(slot.starts_ts) : session.date} <span className="text-muted">· UK time · {minutes} minutes</span></p>
+      <p className="mt-1 text-sm text-muted">{lead ? `With ${lead}` : 'With a BAYSE instructor'} · live online, here in The BAYSE Club</p>
+    </Card>
+  );
+
+  return (
+    <main className="page space-y-5">
+      <Link href="/live" className="text-sm text-muted hover:text-ink">← Live classes</Link>
+      <h1 className="text-xl font-semibold">{paid ? 'You are booked' : 'Book this live class'}</h1>
+      {summary}
+
+      {paid ? (
+        <>
+          <Notice tone="success" title="Your place is booked and paid">
+            {slot?.state === 'finished' ? 'This class has finished. Thank you for joining us.'
+              : slot?.state === 'cancelled' ? 'This class has been cancelled. We will refund you in full.'
+              : slot?.state === 'open' ? 'The room is open. Tap Join live class.'
+              : 'Come back here, or to Live → My bookings, from 15 minutes before the start and tap Join live class.'}
+          </Notice>
+          {/* A plain link, so the room always starts from a full page load. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          {slot?.state === 'open' && <a href={roomPath(session.classId, session.date)} data-join-live className={buttonClass('solid', true)}>Join live class</a>}
+          {slot?.state === 'finished' && upsell && (
+            <Card data-upsell>
+              <p className="font-medium">{upsell.text}</p>
+              <p className="mt-1 text-sm text-muted">Inner Circle includes every live class, on-demand Pilates and a personal plan.</p>
+              <Link href={upsell.href} className={`${buttonClass('solid', true)} mt-3`}>{upsell.cta}</Link>
+            </Card>
+          )}
+          <Link href="/live#bookings" className={buttonClass('secondary', true)}>My bookings</Link>
+          <p className="text-xs text-muted">This booking is one place in this class. It does not include other classes or the rest of The BAYSE Club. Need to change it? Contact us before the class starts.</p>
+        </>
+      ) : purchase?.status === 'refund_due' || purchase?.status === 'refunded' ? (
+        <Notice tone="warning" title={purchase.status === 'refunded' ? 'This payment has been refunded' : 'Your payment will be refunded'}>
+          {purchase.status === 'refunded' ? 'Your booking for this class was cancelled and the payment refunded.' : 'Your payment arrived, but a place in this class could not be given (the class was no longer available). You will be refunded in full and do not need to do anything.'}
+        </Notice>
+      ) : confirming ? (
+        <>
+          <div data-confirming><Notice title="Confirming your payment">Your payment is being confirmed. This page updates by itself, and your place is booked as soon as it is. You do not need to pay again.</Notice></div>
+          <AutoRefresh />
+        </>
+      ) : included ? (
+        <>
+          <Notice tone="success" title="Included in your membership">Live classes are part of your membership, so there is nothing to pay for this class.</Notice>
+          {block ? <Notice tone="warning" title={BLOCK_TEXT[block].title}>{BLOCK_TEXT[block].body}</Notice>
+            : slot?.mine ? <Link href="/live#bookings" className={buttonClass('secondary', true)}>You are booked · My bookings</Link>
+            : <form action={bookClass}><input type="hidden" name="class_id" value={session.classId} /><input type="hidden" name="class_date" value={session.date} /><button className={buttonClass('solid', true)}>Book my place</button></form>}
+        </>
+      ) : block ? (
+        <>
+          <div data-class-closed={block}><Notice tone="warning" title={BLOCK_TEXT[block].title}>{BLOCK_TEXT[block].body}</Notice></div>
+          <Link href="/live" className={buttonClass('primary', true)}>See other live classes</Link>
+        </>
+      ) : (
+        <>
+          <Card>
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="font-semibold">One place in this class</p>
+              <p className="text-sm"><span className="font-serif text-xl">{gbp(DROP_IN_PENCE)}</span> <span className="text-muted">once</span></p>
+            </div>
+            <p className="mt-2 text-sm text-muted"><strong className="text-ink">{gbp(DROP_IN_PENCE)} is taken today</strong>, once. It is not a membership and nothing renews. It buys your place in this class only.</p>
+          </Card>
+          {sp.checkout === 'open' && <Notice title="Payment not finished">Nothing was charged. You can carry on below.</Notice>}
+          {publishableKey ? (
+            <>
+              <p className="text-sm font-bold uppercase tracking-[0.06em]">{DROP_IN_LABEL}</p>
+              <EmbeddedCheckout classSession={raw} publishableKey={publishableKey} />
+              <p className="text-xs text-muted">Pay with Apple Pay, Google Pay or a card. Payments are handled securely by Stripe; BAYSE never sees your card number. Your place is booked as soon as your payment is confirmed.</p>
+            </>
+          ) : (
+            <Notice tone="warning" title="Payments are being switched on">This class cannot be bought just yet. Please check back shortly.</Notice>
+          )}
+          {!billing.subscribed && <p className="text-sm text-muted">Want every live class? <Link href="/join?plan=club&billing=year" className="underline">{billing.hadMembership ? 'See Inner Circle' : 'Try Inner Circle free for 7 days'}</Link>. Booking a single class does not use your free trial.</p>}
+        </>
+      )}
+    </main>
+  );
+}

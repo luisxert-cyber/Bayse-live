@@ -16,23 +16,23 @@ const GROUPS: { id: string; title: string; plan: string; items: [string, string]
     ['Move library', 'Every move with a demo and coaching cues, so you know you are doing it right.'],
     ['Phone, tablet or laptop', 'Runs in your browser on any screen, with nothing to download.'],
   ] },
-  { id: 'plan', title: 'Your plan and programmes', plan: 'Inner Circle and Black', items: [
+  { id: 'plan', title: 'Your plan and programmes', plan: 'Inner Circle', items: [
     ['Your personal plan', 'Built from three quick questions: 4 to 12 weeks, the right number of sessions, at your level.'],
     ['Programmes for your stage of life', 'BAYSE Begin, Stronger Years, Midlife, At Home, Postnatal and Prenatal: short guided classes, week by week.'],
   ] },
-  { id: 'live', title: 'Live and 1-to-1', plan: 'Inner Circle and Black', items: [
+  { id: 'live', title: 'Live and 1-to-1', plan: 'Inner Circle', items: [
     ['Live classes', `Up to ${LIVE_CLASSES_PLANNED} classes a week (see the timetable for what’s running now), 40 minutes each, with an instructor who can watch your form.`],
-    ['Private 1-to-1s', `40 minutes by live video with the instructor you choose. One every 28 days with Black, or ${PRIVATE_SESSION_PRICE} each on any plan.`],
+    ['Private 1-to-1s', `40 minutes by live video with the instructor you choose. ${PRIVATE_SESSION_PRICE} each, booked on their own.`],
     ['Meet the instructors', 'Every instructor has a page with photos, what they specialise in and the times you can book them.'],
   ] },
-  { id: 'nourish', title: 'Nourish', plan: 'Inner Circle and Black', items: [
+  { id: 'nourish', title: 'Nourish', plan: 'Inner Circle', items: [
     ['Recipes', 'Simple, high-protein meals that suit busy weeks, filtered by allergies and the way you eat.'],
     ['Recipe videos', 'Every recipe has a short video so you can watch it being made.'],
     ['Your food plan', 'Tell us your goals and get a week of meals built around them, new every Monday.'],
     ['Food diary, your way', 'Optional. Keep a simple log, track protein, or track calories and macros. Or do not track at all.'],
     ['Shopping list', 'Add a recipe, or the whole week, and the ingredients go straight onto your list.'],
   ] },
-  { id: 'progress', title: 'Progress and rewards', plan: 'Inner Circle and Black', items: [
+  { id: 'progress', title: 'Progress and rewards', plan: 'Inner Circle', items: [
     ['Daily scores, no watch needed', 'A 20-second morning check-in gives you Recovery, Sleep and Effort scores out of 100, and a suggestion for how hard to go today.'],
     ['Weekly progress', 'See your sessions, minutes and streak, and how close you are to this week’s goal.'],
     ['Levels and the weekly league', 'Earn points for showing up and climb from Starter to BAYSE Legend. A friendly league resets every Monday.'],

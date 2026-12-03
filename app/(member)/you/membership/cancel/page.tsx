@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { Card, buttonClass } from '@/components/ui';
-import { fmtDate } from '@/lib/data/member';
+import { fmtDateY as fmtDate } from '@/lib/data/member';
 import { cancelPlan } from '@/lib/billing/cancel';
 import { SUPPORT_EMAIL } from '@/lib/site/offer';
 import { cancelMembership } from './actions';
@@ -16,11 +16,12 @@ export default async function Cancel() {
   const user = await requireUser('/you/membership/cancel');
   const supabase = await createClient();
   const { data: sub } = await supabase.from('subscriptions')
-    .select('status, trial_end, current_period_end, cancel_at_period_end, cancel_at, plans(name)')
+    .select('status, trial_end, current_period_end, cancel_at_period_end, cancel_at, plans(name), prices(billing_interval)')
     .eq('user_id', user.id).in('status', ['trialing', 'active', 'past_due']).order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (!sub) redirect('/you/membership?cancel=none');
   if (sub.cancel_at_period_end || sub.cancel_at) redirect('/you/membership?cancel=already');
-  const plan = cancelPlan(sub.status as string, sub.current_period_end as string | null, sub.trial_end as string | null);
+  const annual = (sub.prices as unknown as { billing_interval: string } | null)?.billing_interval === 'year';
+  const plan = cancelPlan(sub.status as string, sub.current_period_end as string | null, sub.trial_end as string | null, new Date(), annual ? 'year' : '28_days');
   const name = (sub.plans as unknown as { name: string } | null)?.name ?? 'your membership';
   return (
     <main className="page space-y-5">
@@ -40,7 +41,7 @@ export default async function Cancel() {
         ) : (
           <>
             <p className="font-medium">Your membership ends on {fmtDate(plan.endsAt)}.</p>
-            <p className="mt-2 text-sm text-muted">No more payments are taken. You keep everything until then.</p>
+            <p className="mt-2 text-sm text-muted">{annual ? 'Your annual membership runs to the end of the year you have paid for and does not renew. ' : ''}No more payments are taken. You keep everything until then.</p>
           </>
         )}
         <form action={cancelMembership} className="mt-5 space-y-2">

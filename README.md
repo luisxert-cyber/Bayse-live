@@ -52,6 +52,7 @@ CI (`.github/workflows/ci.yml`) runs type checks, lint, unit tests, a production
 - [Status](docs/status.md)
 - [Known issues and decisions waiting](docs/known-issues.md)
 - [Deployment](docs/deployment.md)
+- [Online membership, annual billing and single live classes](docs/membership-offer.md)
 - Requirements: [master spec v2](docs/requirements/master-spec-v2.md), [community and retention brief](docs/requirements/community-retention-brief.md)
 
 ## Rules

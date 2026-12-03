@@ -66,7 +66,7 @@ export async function StudioLinks({ back, admin, ok, error }: { back: '/admin/st
   return (
     <div className="space-y-5">
       <h1 className="text-xl font-semibold">Studio member checks</h1>
-      <p className="text-sm text-muted">Check each person against your studio booking system before you verify them: an active £99 or £148 membership, not just a matching email. Verified members get BAYSE Foundation free and half price on Inner Circle and Black.</p>
+      <p className="text-sm text-muted">Check each person against your studio booking system before you verify them: an active £99 or £148 membership, not just a matching email. Verified members get BAYSE Foundation free and half price on Inner Circle.</p>
       {msg && <Notice tone={msg[0]}>{msg[1]}</Notice>}
       {error && <Notice tone="error">That change was not saved. You can only change members of your own studio.</Notice>}
 

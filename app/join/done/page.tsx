@@ -12,6 +12,7 @@ import { afterMembershipChange } from '@/lib/billing/referrals';
 import { referralLink } from '@/lib/billing/referral-math';
 import { siteOrigin } from '@/lib/supabase/link';
 import { ReferFriend } from '@/components/you/ReferFriend';
+import { billedText, gbp } from '@/lib/billing/offer-math';
 
 export const metadata = { title: 'Welcome to BAYSE' };
 export const dynamic = 'force-dynamic';
@@ -50,9 +51,11 @@ export default async function JoinDone({ searchParams }: { searchParams: Promise
 
   const supabase = await createClient();
   const { data: subs } = await supabase.from('subscriptions')
-    .select('status, trial_end, current_period_end, plans(name)')
+    .select('status, trial_end, current_period_end, plans(name), prices(amount_pence, billing_interval)')
     .eq('user_id', user.id).in('status', ['trialing', 'active']).order('created_at', { ascending: false }).limit(1);
-  const s = ((subs ?? [])[0] ?? null) as unknown as null | { status: string; trial_end: string | null; current_period_end: string | null; plans: { name: string } | null };
+  const s = ((subs ?? [])[0] ?? null) as unknown as null | { status: string; trial_end: string | null; current_period_end: string | null; plans: { name: string } | null; prices: { amount_pence: number; billing_interval: string } | null };
+  // The amount and interval come from the price the membership is actually on, as recorded from Stripe.
+  const due = s?.prices ? `${gbp(s.prices.amount_pence)} ${billedText(s.prices.billing_interval)}` : null;
 
   // Their own Refer a friend link, ready to share the moment they have joined.
   let shareLink: string | null = null;
@@ -71,8 +74,8 @@ export default async function JoinDone({ searchParams }: { searchParams: Promise
             <p className="mt-2 font-medium">{s.plans?.name ?? 'BAYSE membership'}</p>
             <p className="mt-1 text-sm text-muted">
               {s.status === 'trialing' && s.trial_end
-                ? `Your 7-day free trial has started. Nothing has been taken. Your first payment is on ${fmtDate(s.trial_end)}, and not at all if you cancel before then.`
-                : s.current_period_end ? `Active. Renews on ${fmtDate(s.current_period_end)}.` : 'Active.'}
+                ? `Your 7-day free trial has started. Nothing has been taken. Your first payment${due ? ` (${due})` : ''} is on ${fmtDate(s.trial_end)}, and not at all if you cancel before then.`
+                : s.current_period_end ? `Active${due ? `, ${due}` : ''}. Renews on ${fmtDate(s.current_period_end)}.` : 'Active.'}
               {' '}You can change your card or cancel any time from You → Membership.
             </p>
           </Card>

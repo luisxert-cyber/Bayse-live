@@ -39,7 +39,7 @@ export const REFUSAL_TEXT: Record<JoinRefusal, { title: string; body: string }> 
   device_limit: { title: 'This membership is in use on another device', body: 'Choose which device to keep, then come back to join.' },
   health_check: { title: 'Health check needed', body: 'Please complete your health check and agreement before joining a class.' },
   bad_request: { title: 'We could not find that class', body: 'Go back to Live and open the class from your bookings.' },
-  not_entitled: { title: 'Live classes come with BAYSE Inner Circle', body: 'Choose BAYSE Inner Circle or BAYSE Black to book and join live classes.' },
+  not_entitled: { title: 'Live classes come with BAYSE Inner Circle', body: 'Join BAYSE Inner Circle to book any live class, or book this class on its own.' },
   not_booked: { title: 'Book this class first', body: 'You need a booking for this class to join. Book it on the Live tab, then tap Join live class.' },
   not_running: { title: 'This class is not running', body: 'It has been cancelled or is not on the timetable for that day.' },
   not_open: { title: 'The room is not open yet', body: 'You can join from 15 minutes before the class starts.' },

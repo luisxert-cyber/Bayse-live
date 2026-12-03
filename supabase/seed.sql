@@ -62,6 +62,15 @@ select p.id, '28_days', v.amount, 0, 'studio' from public.plans p
 join (values ('club',1999),('coaching',3999)) as v(plan, amount) on v.plan = p.key
 where not exists (select 1 from public.prices x where x.plan_id = p.id and x.audience = 'studio');
 
+-- Annual prices for the public online offer and BAYSE Black retired from sale (brief 3 Dec 2026).
+-- Mirrors migration 20261204000100: migrations run before this file, when the plans do not exist yet.
+insert into public.prices (plan_id, billing_interval, amount_pence, trial_days, audience)
+select p.id, 'year', v.amount, 7, 'standard' from public.plans p
+join (values ('essential',16900),('club',33900)) as v(plan, amount) on v.plan = p.key
+where not exists (select 1 from public.prices x where x.plan_id = p.id and x.billing_interval = 'year' and x.audience = 'standard');
+update public.plans set sellable = false where key = 'coaching';
+update public.prices set active = false where plan_id in (select id from public.plans where key = 'coaching');
+
 -- Foundation is on-demand classes and the community only (owner decision 19 Nov 2026). Everything else is Inner Circle and Black.
 
 -- Studio-tier access (owner decision 19 Nov 2026): £99 and £148 studio members get on-demand classes and

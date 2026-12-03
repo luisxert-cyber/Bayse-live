@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getStripe } from '@/lib/billing/stripe';
+import { portalConfiguration } from '@/lib/billing/portal';
 
 export type YouState = { error?: string; ok?: string } | undefined;
 
@@ -32,20 +33,41 @@ export async function updateProfile(_prev: YouState, form: FormData): Promise<Yo
   return { ok: 'Saved.' };
 }
 
-/** Opens Stripe's customer portal: update card, see invoices, cancel. Cancelling is never blocked. */
-export async function openBillingPortal() {
+/**
+ * Opens Stripe's customer portal: update card, see invoices, change membership, cancel. Cancelling is never blocked.
+ * This is the one place a member changes an existing membership, including switching between paying every
+ * 28 days and annually (the "switch" button opens the portal straight on that step).
+ * What they can switch to is limited by the portal configuration built from the prices on sale
+ * (lib/billing/portal.ts): Foundation and Inner Circle, never BAYSE Black. Members on a studio member price can
+ * manage their card and invoices there but not switch price, because that price depends on their studio link.
+ */
+export async function openBillingPortal(form?: FormData) {
   const { user } = await me();
-  const { data: c } = await createAdminClient().from('stripe_customers').select('stripe_customer_id').eq('user_id', user.id).maybeSingle();
+  const admin = createAdminClient();
+  const { data: c } = await admin.from('stripe_customers').select('stripe_customer_id').eq('user_id', user.id).maybeSingle();
   if (!c) redirect('/you/membership?error=no_customer');
+  const { data: sub } = await admin.from('subscriptions').select('stripe_subscription_id, cancel_at_period_end, cancel_at, prices(audience)')
+    .eq('user_id', user.id).in('status', ['trialing', 'active', 'past_due']).order('created_at', { ascending: false }).limit(1).maybeSingle();
+  const onStudioPrice = (sub?.prices as unknown as { audience?: string } | null)?.audience === 'studio';
+  const allowSwitch = Boolean(sub) && !onStudioPrice;
+  const wantsSwitch = form?.get('flow') === 'switch' && allowSwitch && !sub?.cancel_at_period_end && !sub?.cancel_at;
   const h = await headers();
   const host = h.get('x-forwarded-host') ?? h.get('host');
+  const site = `${h.get('x-forwarded-proto') ?? 'https'}://${host}`;
   let url: string | null = null;
   try {
-    const session = await (await getStripe()).billingPortal.sessions.create({
-      customer: c.stripe_customer_id,
-      return_url: `${h.get('x-forwarded-proto') ?? 'https'}://${host}/you/membership`,
-    });
-    url = session.url;
+    const stripe = await getStripe();
+    const configuration = await portalConfiguration(stripe, admin, allowSwitch, site);
+    const base = { customer: c.stripe_customer_id as string, return_url: `${site}/you/membership`, ...(configuration ? { configuration } : {}) };
+    if (wantsSwitch && configuration && sub) {
+      try {
+        // Straight to "update membership" for their subscription. If Stripe refuses (nothing to switch to yet), the plain portal opens.
+        url = (await stripe.billingPortal.sessions.create({ ...base, flow_data: { type: 'subscription_update', subscription_update: { subscription: sub.stripe_subscription_id as string } } })).url;
+      } catch (e) {
+        console.warn('[portal] could not open the switch step:', e instanceof Error ? e.message.slice(0, 160) : e);
+      }
+    }
+    url ??= (await stripe.billingPortal.sessions.create(base)).url;
   } catch (e) {
     console.error('[portal] failed', e instanceof Error ? e.message : e);
   }

@@ -1,4 +1,5 @@
 import 'server-only';
+import type Stripe from 'stripe';
 import type { createAdminClient } from '@/lib/supabase/admin';
 import { isUuid, mapSubscription, type StripeSubscriptionLike } from '@/lib/billing/stripe-map';
 
@@ -151,4 +152,39 @@ export async function invoiceIsBayseClub(admin: Admin, inv: InvoiceLike): Promis
   if (!ids.length) return null;
   const { data } = await admin.from('prices').select('id').in('stripe_price_id', ids).limit(1);
   return (data ?? []).length > 0;
+}
+
+/**
+ * One free trial and one membership per account. Checkout already refuses anyone with a running membership and
+ * hands back an open checkout instead of starting a second one, so this only matters if two checkouts were
+ * finished at almost the same moment. If a brand-new subscription arrives on a free trial while the member
+ * already has another running membership, the new one is cancelled in Stripe before it can charge and the
+ * event is logged. A new subscription that has already taken money is never cancelled here: it is logged for
+ * BAYSE to look at and refund. Never throws: the webhook must still record the event.
+ */
+export async function endDuplicateTrial(stripe: Stripe, admin: Admin, userId: string | null, sub: StripeSubscriptionLike): Promise<boolean> {
+  if (!userId) return false;
+  try {
+    const { data: others } = await admin.from('subscriptions').select('stripe_subscription_id, created_at')
+      .eq('user_id', userId).in('status', ['trialing', 'active', 'past_due']).neq('stripe_subscription_id', sub.id).order('created_at').limit(1);
+    if (!others?.length) return false;
+    const detail = { kept: others[0].stripe_subscription_id, duplicate: sub.id, status: sub.status };
+    if (sub.status !== 'trialing' || sub.metadata?.bayse_free_week_member === '1') {
+      await admin.from('audit_log').insert({ actor_id: null, action: 'membership.duplicate_needs_review', entity: 'subscriptions', entity_id: null, detail: { ...detail, user_id: userId } });
+      return false;
+    }
+    // The event can be old by the time it is handled, so Stripe is asked how the subscription stands now.
+    const now = await stripe.subscriptions.retrieve(sub.id);
+    if (now.status !== 'trialing') {
+      await admin.from('audit_log').insert({ actor_id: null, action: 'membership.duplicate_needs_review', entity: 'subscriptions', entity_id: null, detail: { ...detail, status: now.status, user_id: userId } });
+      return false;
+    }
+    const cancelled = await stripe.subscriptions.cancel(sub.id);
+    await upsertSubscription(admin, cancelled as unknown as StripeSubscriptionLike);
+    await admin.from('audit_log').insert({ actor_id: null, action: 'membership.duplicate_trial_ended', entity: 'subscriptions', entity_id: null, detail: { ...detail, user_id: userId } });
+    return true;
+  } catch (e) {
+    console.error('[stripe] could not check for a duplicate membership:', e instanceof Error ? e.message.slice(0, 200) : e);
+    return false;
+  }
 }

@@ -22,9 +22,9 @@ export default async function MyCoach({ searchParams }: { searchParams: Promise<
         <p className="text-sm"><Link href="/you" className="text-muted">← You</Link></p>
         <h1 className="text-[30px] leading-none">My coach</h1>
         <div className="space-y-3 border border-ink p-5">
-          <p className="eyebrow">Comes with BAYSE Black</p>
-          <p>Your own BAYSE instructor: a private 40-minute video session every paid 28 days, priority questions answered {COACH_REPLY_TARGET}, and a progress review each period with your focus for the next one.</p>
-          <Link href="/you/membership" className={buttonClass('solid')}>See BAYSE Black</Link>
+          <p className="eyebrow">For BAYSE Black members</p>
+          <p>This page is for members who already have BAYSE Black, which is no longer available to join. Private 1-to-1 sessions with a BAYSE instructor can be booked on their own.</p>
+          <Link href="/instructors" className={buttonClass('solid')}>Meet the instructors</Link>
         </div>
       </main>
     );

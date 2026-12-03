@@ -11,6 +11,8 @@ export const dynamic = 'force-dynamic';
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const sp = await searchParams;
   const next = safeNext(sp.next);
+  // Arriving from "Book this live class" on the timetable: say so, and offer account creation as plainly as sign-in.
+  const booking = next.startsWith('/live/book/');
   const user = await getUser().catch(() => null);
   if (user && !user.is_anonymous && !sp.error) redirect(next);
   return (
@@ -23,11 +25,11 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       </div>
       <div className="mx-auto flex w-full max-w-sm flex-col justify-center px-5 pb-12 pt-8 md:px-8">
         <p className="eyebrow">The BAYSE Club</p>
-        <h1 className="mt-2 text-[34px] leading-none">Welcome back</h1>
-        <p className="mb-6 mt-2 text-muted">Sign in to pick up where you left off.</p>
+        <h1 className="mt-2 text-[34px] leading-none">{booking ? 'Book your class' : 'Welcome back'}</h1>
+        <p className="mb-6 mt-2 text-muted">{booking ? 'Sign in to book and pay for your live class. Your class is saved while you do.' : 'Sign in to pick up where you left off.'}</p>
         {sp.error === 'link' && <p role="alert" className="mb-4 text-sm text-clay">That link has expired or was already used. Please request a new one.</p>}
         <SignInForms next={next} />
-        <p className="mt-8 border-t border-stone pt-5 text-center text-sm text-muted">New to BAYSE? <Link href="/start/welcome" className="text-ink underline">Build my plan</Link></p>
+        <p className="mt-8 border-t border-stone pt-5 text-center text-sm text-muted">New to BAYSE? <Link href="/start/welcome" className="text-ink underline">{booking ? 'Create your account' : 'Build my plan'}</Link>{booking ? '. You come straight back to your class.' : ''}</p>
       </div>
     </main>
   );
