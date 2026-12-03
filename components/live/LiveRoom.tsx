@@ -231,9 +231,6 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
     }
   }, [session, fail, embedded]);
 
-  // Full-window view: Zoom covers the whole window once the member is in; nothing of ours needs to show.
-  if (phase === 'in' && !embedded) return <div data-live-room="in" />;
-
   const working = phase === 'checking' || phase === 'loading' || phase === 'connecting';
   const endsAt = startsAt + minutes * 60_000;
   const time = roomClock(now, startsAt, endsAt);
@@ -242,34 +239,57 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   const status = time.phase === 'on' ? 'On now' : `Starts ${clock(startsAt)} · room open`;
   const button = 'inline-flex min-h-[48px] w-full items-center justify-center border-[1.5px] border-ink px-6 text-[14px] font-bold uppercase tracking-[0.02em] disabled:opacity-50';
 
+  // The BAYSE bar: logo, class, clock. A div, not a header: framed previews hide page headers.
+  const bar = (
+    <div className="flex h-[52px] shrink-0 items-center gap-3 border-b border-stone px-4 sm:gap-4 sm:px-6" data-live-bar>
+      <Wordmark className="h-4 sm:h-5" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold leading-tight">{name}</p>
+        <p className="truncate text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
+          {time.phase === 'on' && <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-clay align-middle" aria-hidden />}
+          {ended ? 'Finished' : time.phase === 'on' ? 'Live now' : 'Live class'} · {minutes} min
+        </p>
+      </div>
+      {!ended && (
+        <div className="shrink-0 text-right" role="timer" aria-label={`${time.label} ${time.value}`} data-live-clock={time.phase}>
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">{time.label}</p>
+          <p className="text-lg font-semibold leading-none tabular-nums" suppressHydrationWarning>{time.value}</p>
+        </div>
+      )}
+      {inClass ? (
+        <button type="button" onClick={leave} className="inline-flex min-h-[36px] shrink-0 items-center border border-stone px-3 text-xs font-bold uppercase tracking-[0.04em]" data-leave-live>Leave</button>
+      ) : (
+        // A plain link on purpose: a full page load clears anything Zoom added to this window.
+        // eslint-disable-next-line @next/next/no-html-link-for-pages
+        <a href="/live" className="hidden shrink-0 text-xs text-muted underline sm:inline">Back to Live</a>
+      )}
+    </div>
+  );
+  // How far through the class we are.
+  const progress = <div className="h-0.5 shrink-0 bg-stone" aria-hidden><div className="h-full bg-ink transition-[width] duration-1000 ease-linear" style={{ width: `${Math.round(time.progress * 1000) / 10}%` }} /></div>;
+
+  // Phone or tablet, in the class: Zoom's full-window view, moved down so the BAYSE bar stays on top of it.
+  // Zoom draws into #zmmtg-root, which normally covers the whole window; the rules below start it under the bar.
+  // The transform keeps Zoom's own fixed-position parts inside that box instead of sliding under our bar.
+  if (inClass && !embedded) {
+    return (
+      <div data-live-room="in" data-live-view="window">
+        <style>{`
+          :root { --live-bar: calc(54px + env(safe-area-inset-top)); }
+          #zmmtg-root { top: var(--live-bar) !important; height: calc(100% - var(--live-bar)) !important; transform: translateZ(0); overflow: hidden; }
+        `}</style>
+        <div className="warm fixed inset-x-0 top-0 flex flex-col" style={{ zIndex: 2147483000, height: 'var(--live-bar)', paddingTop: 'env(safe-area-inset-top)' }}>
+          {bar}
+          {progress}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <main className="warm flex h-dvh min-h-dvh flex-col" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }} data-live-room={phase} data-live-view={embedded ? 'page' : 'window'} data-reason={problem?.reason}>
-      {/* The BAYSE bar: logo, class, clock. A div, not a header: framed previews hide page headers. */}
-      <div className="flex shrink-0 items-center gap-4 border-b border-stone px-4 py-3 sm:px-6" data-live-bar>
-        <Wordmark className="h-4 sm:h-5" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold leading-tight">{name}</p>
-          <p className="truncate text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
-            {time.phase === 'on' && <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-clay align-middle" aria-hidden />}
-            {ended ? 'Finished' : time.phase === 'on' ? 'Live now' : 'Live class'} · {minutes} min
-          </p>
-        </div>
-        {!ended && (
-          <div className="shrink-0 text-right" role="timer" aria-label={`${time.label} ${time.value}`} data-live-clock={time.phase}>
-            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">{time.label}</p>
-            <p className="text-lg font-semibold leading-none tabular-nums" suppressHydrationWarning>{time.value}</p>
-          </div>
-        )}
-        {inClass ? (
-          <button type="button" onClick={leave} className="inline-flex min-h-[40px] shrink-0 items-center border border-stone px-4 text-xs font-bold uppercase tracking-[0.04em]" data-leave-live>Leave</button>
-        ) : (
-          // A plain link on purpose: a full page load clears anything Zoom added to this window.
-          // eslint-disable-next-line @next/next/no-html-link-for-pages
-          <a href="/live" className="hidden shrink-0 text-xs text-muted underline sm:inline">Back to Live</a>
-        )}
-      </div>
-      {/* How far through the class we are. */}
-      <div className="h-0.5 shrink-0 bg-stone" aria-hidden><div className="h-full bg-ink transition-[width] duration-1000 ease-linear" style={{ width: `${Math.round(time.progress * 1000) / 10}%` }} /></div>
+      {bar}
+      {progress}
 
       <div className="relative min-h-0 flex-1">
         {/* The stage. On a laptop or desktop Zoom draws the class in here; our React never puts anything inside it. */}
