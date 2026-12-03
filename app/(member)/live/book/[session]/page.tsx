@@ -13,6 +13,7 @@ import { EmbeddedCheckout } from '@/components/billing/EmbeddedCheckout';
 import { AutoRefresh } from '@/components/live/AutoRefresh';
 import { InnerCirclePitch } from '@/components/live/InnerCirclePitch';
 import { PITCH } from '@/lib/live/membership-pitch';
+import { RecordingNotice } from '@/components/live/RecordingNotice';
 import { parseSessionId, roomPath } from '@/lib/live/session';
 import { settleClassCheckout } from '@/lib/live/drop-in-server';
 import { BLOCK_TEXT, DROP_IN_LABEL, DROP_IN_PENCE, bookPath, innerCircleUpsell, type Block, type CheckoutLike } from '@/lib/live/drop-in';
@@ -50,7 +51,7 @@ export default async function BookClass({ params, searchParams }: { params: Prom
     supabase.rpc('live_schedule', { p_days: 14 }),
     supabase.rpc('has_entitlement', { k: 'live_classes' }),
     load(),
-    supabase.from('live_classes').select('name, minutes, level, class_type').eq('id', session.classId).maybeSingle(),
+    supabase.from('live_classes').select('name, minutes, level, class_type, record_for_replay').eq('id', session.classId).maybeSingle(),
     supabase.from('live_class_instructors').select('lead, instructors(display_name)').eq('class_id', session.classId),
     loadBilling(supabase, user.id),
     supabase.rpc('single_class_on_sale'),
@@ -90,6 +91,7 @@ export default async function BookClass({ params, searchParams }: { params: Prom
       <h2 className="mt-1 text-lg font-semibold">{name}</h2>
       <p className="mt-1 text-sm">{slot ? whenText(slot.starts_ts) : session.date} <span className="text-muted">· UK time · {minutes} minutes</span></p>
       <p className="mt-1 text-sm text-muted">{lead ? `With ${lead}` : 'With a BAYSE instructor'} · live online, here in The BAYSE Club</p>
+      {cls?.record_for_replay && slot && (slot.state === 'upcoming' || slot.state === 'open') && <RecordingNotice className="mt-3 text-sm" />}
     </Card>
   );
 
