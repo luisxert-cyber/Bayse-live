@@ -1,9 +1,10 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { joinClass } from '@/app/(member)/live/actions';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { ClassChat } from '@/components/live/ClassChat';
 import { REFUSAL_TEXT, HOST_REFUSAL_TEXT, donePath, type JoinRefusal, type HostRefusal } from '@/lib/live/session';
+import { joiningLines, lineAt } from '@/lib/live/joining-lines';
 import { holdingText, isHoldingScreen, roomClock, stageSize, wantsEmbeddedView } from '@/lib/live/room';
 
 /**
@@ -127,14 +128,26 @@ const REFUSAL_LINK: Partial<Record<JoinRefusal, { href: string; label: string }>
 const clock = (ms: number) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ms)).replace(':00', '').replace(' ', '');
 
 const GET_READY = ['Mat', 'Water', 'Grip socks'];
+/** How long a joining step shows before the next one in the same stage ticks. */
+const STEP_NUDGE_MS = 1400;
 const HOST_READY = ['Camera on', 'Microphone on', 'Space clear'];
+
+/** A small line drawing for each "Get ready" item, so the row reads as a checklist and not as buttons. */
+const READY_ICON: Record<string, ReactNode> = {
+  Mat: <><path d="M3 10h14M3 16h14M3 10v6" /><circle cx="17" cy="13" r="3" /></>,
+  Water: <><path d="M10 3h4v3l2 3v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9l2-3z" /><path d="M8 13h8" /></>,
+  'Grip socks': <><path d="M9 3h6v9l-4.5 4.5a3.2 3.2 0 0 1-4.5-4.5L9 9z" /><path d="M9 6h6" /></>,
+  'Camera on': <><rect x="3" y="7" width="12" height="10" rx="2" /><path d="m15 11 6-3v8l-6-3" /></>,
+  'Microphone on': <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></>,
+  'Space clear': <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
+};
 
 /** Where the instructor's room sits, and what it needs that the member's room does not. */
 export type HostMode = { backHref: string; zoomUrl: string | null; chatOnlyHref: string };
 
 type Instructor = { name: string; photo: string | null };
 
-export function LiveRoom({ session, classId, classDate, name, minutes, startsAt, serverNow, instructor, host = null }: { session: string; classId: string; classDate: string; name: string; minutes: number; startsAt: number; serverNow: number; instructor: Instructor | null; host?: HostMode | null }) {
+export function LiveRoom({ session, classId, classDate, name, minutes, startsAt, serverNow, instructor, classType = null, host = null }: { classType?: string | null; session: string; classId: string; classDate: string; name: string; minutes: number; startsAt: number; serverNow: number; instructor: Instructor | null; host?: HostMode | null }) {
   const [phase, setPhase] = useState<Phase>('ready');
   const [problem, setProblem] = useState<Problem | null>(null);
   const [now, setNow] = useState(serverNow);
@@ -154,7 +167,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   const clientReady = useRef(false);
   // Members land on the finish screen; an instructor goes back to their classes.
   const leftUrl = host ? host.backHref : donePath(session);
-  const homeUrl = host ? host.backHref : '/live';
+  const homeUrl = host ? host.backHref : '/today';
   const [ending, setEnding] = useState(false);
 
   useEffect(() => {
@@ -184,6 +197,15 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
     return () => clearInterval(id);
   }, [watching, embedded]);
 
+  // Members see five joining steps over three real stages, so two of the stages tick a second step after a moment.
+  const [nudge, setNudge] = useState(0);
+  useEffect(() => {
+    setNudge(0);
+    if (phase !== 'loading' && phase !== 'connecting') return;
+    const id = setTimeout(() => setNudge(1), STEP_NUDGE_MS);
+    return () => clearTimeout(id);
+  }, [phase]);
+
   // Once in, the connecting screen fades away.
   useEffect(() => {
     if (phase !== 'in' || !veil) return;
@@ -207,7 +229,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
     window.location.assign(leftUrl);
   }, [leftUrl]);
 
-  // Leaving before the class has opened: back to the Live tab, not the finish screen.
+  // Leaving before the class has opened: back to the member's home, not the finish screen.
   const leaveWaiting = useCallback(async () => {
     try { await client.current?.leaveMeeting(); } catch { /* never got in */ }
     // A full page load on purpose: it also drops the connection that was waiting for the class to open.
@@ -393,46 +415,77 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   // the room. Members wait here, on our screen, and go straight in when the class starts.
   const wait = holding ? holdingText(time, instructor ? instructor.name.split(' ')[0] : null) : null;
   const covered = veil || !!wait;
+  const first = instructor ? instructor.name.split(' ')[0] : null;
+  // The three things that happen after tapping Enter class, shown as steps so the wait has a visible end.
+  const steps = host
+    ? ['Checking your class', 'Setting up the room', 'Opening the room']
+    // Members get a lighter touch: the same three stages, said the way a studio would say them.
+    : ['Finding your name on the list', 'Rolling out your mat', 'Filling your water bottle', 'Dimming the lights', first ? `Saving you a spot near ${first}` : 'Saving you the best spot'];
+  const stepAt = inClass ? steps.length : host
+    ? (phase === 'checking' ? 0 : phase === 'loading' ? 1 : 2)
+    : phase === 'checking' ? 0 : phase === 'loading' ? 1 + nudge : 3 + nudge;
+  // Colours here are set on the elements themselves: once the video has loaded, its own stylesheet is on the
+  // page too and was turning our grey text almost black.
+  const ink = { color: 'rgb(var(--ink))' };
+  const muted = { color: 'rgb(var(--muted))' };
   const connecting = covered && (
-    <div className={`live-room fixed inset-0 flex flex-col items-center justify-center gap-6 px-6 text-center transition-opacity duration-700 ${inClass && !wait ? 'pointer-events-none opacity-0' : 'opacity-100'}`} style={{ zIndex: 2147483600, paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }} role="status" data-live-veil={wait ? 'waiting' : 'connecting'}>
-      <Wordmark className="h-7" />
-      <div className="h-px w-40 overflow-hidden"><div className="live-room-pulse h-full w-full" style={{ background: blush }} /></div>
+    <div className={`live-room fixed inset-0 flex flex-col items-center justify-center px-6 text-center transition-opacity duration-700 ${inClass && !wait ? 'pointer-events-none opacity-0' : 'opacity-100'}`} style={{ zIndex: 2147483600, paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)', backgroundImage: 'radial-gradient(90% 55% at 50% 0%, rgb(var(--blush) / 0.12), transparent 70%)' }} role="status" data-live-veil={wait ? 'waiting' : 'connecting'}>
+      <Wordmark className="h-9" />
+      <div className="mt-6 h-px w-40 overflow-hidden"><div className="live-room-pulse h-full w-full" style={{ background: blush }} /></div>
       {wait ? (
         <>
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: blush }}>{name}</p>
-            <h1 className="mt-3 text-3xl leading-tight tabular-nums" suppressHydrationWarning>{wait.title}</h1>
-            <p className="mx-auto mt-3 max-w-xs text-sm text-muted">{wait.body}</p>
-          </div>
-          <button type="button" onClick={leaveWaiting} className="inline-flex min-h-[44px] items-center border border-stone px-6 text-xs font-bold uppercase tracking-[0.04em]" data-leave-waiting>Back to Live</button>
+          <p className="mt-8 text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: blush }}>You are in the right place</p>
+          <h1 className="mt-3 text-3xl leading-tight tabular-nums" style={ink} suppressHydrationWarning>{wait.title}</h1>
+          <p className="mx-auto mt-3 max-w-xs text-base" style={muted}>{wait.body}</p>
+          <button type="button" onClick={leaveWaiting} className="mt-10 inline-flex min-h-[44px] items-center px-2 text-sm underline" style={muted} data-leave-waiting>Back to home</button>
         </>
       ) : (
-        <p className="text-sm text-muted">
-          {host
-            ? (phase === 'checking' ? 'Checking your class' : phase === 'loading' ? 'Setting up the room' : 'Opening the room')
-            : phase === 'checking' ? 'Checking your booking' : phase === 'loading' ? 'Setting up your class' : instructor ? `Taking you in to ${instructor.name.split(' ')[0]}` : 'Taking you into class'}
-        </p>
+        <>
+          <h1 className="mt-8 text-2xl leading-tight" style={ink}>{host ? 'Opening your class' : 'Nearly mat time'}</h1>
+          <ol className="mt-6 w-full max-w-[300px] space-y-3 text-left">
+            {steps.map((label, i) => (
+              <li key={label} className="flex items-center gap-3 text-base" style={i <= stepAt ? ink : muted} data-live-step={i < stepAt ? 'done' : i === stepAt ? 'now' : 'next'}>
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${i === stepAt ? 'live-room-dot' : ''}`} style={i < stepAt ? { background: blush } : { border: `1.5px solid ${i === stepAt ? blush : 'rgb(var(--stone))'}` }} aria-hidden>
+                  {i < stepAt && <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="rgb(var(--bg))" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg>}
+                </span>
+                {label}
+              </li>
+            ))}
+          </ol>
+          <p className="mx-auto mt-8 max-w-[260px] text-sm" style={muted} suppressHydrationWarning>{host ? 'This only takes a few seconds.' : lineAt(joiningLines(classType), now)}</p>
+        </>
       )}
     </div>
   );
 
   // Before class: the lobby, with one large button fixed at the bottom, in easy reach of a thumb.
   const lobby = (
-    <div className="flex h-full min-h-0 flex-col" data-live-lobby>
+    <div className="flex h-full min-h-0 flex-col" style={{ backgroundImage: 'radial-gradient(90% 45% at 50% 0%, rgb(var(--blush) / 0.12), transparent 70%)' }} data-live-lobby>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-xl px-6 py-10 sm:py-14">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: blush }}>{host ? 'You are teaching' : 'Live class'} · {minutes} min</p>
+        {/* Centred in the space above the button, so a tall phone does not leave a blank gap under the content. */}
+        <div className="mx-auto flex min-h-full w-full max-w-xl flex-col justify-center px-6 py-8 sm:py-14">
+          <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: blush }}>
+            {time.phase === 'on' && <span className="live-room-dot inline-block h-2 w-2 rounded-full" style={{ background: blush }} aria-hidden />}
+            {host ? 'You are teaching' : time.phase === 'on' ? 'Live now' : 'Live class'} · {minutes} min
+          </p>
           {ended ? (
             <h1 className="mt-4 text-4xl leading-tight">This class has finished</h1>
           ) : time.phase === 'on' ? (
-            <h1 className="mt-4 text-4xl leading-tight">{host ? 'Your class should be live' : 'Your class is live'}</h1>
+            <h1 className="mt-4 text-5xl leading-[1.05]">{host ? 'Your class should be live' : 'Your class is live'}</h1>
           ) : (
             <h1 className="mt-4 text-4xl leading-[1.1]">Your class starts in <span className="block text-6xl tabular-nums sm:text-7xl" style={{ color: blush }} suppressHydrationWarning>{time.value}</span></h1>
           )}
-          <p className="mt-3 text-muted">{name}{!ended && time.phase !== 'on' ? ` · ${clock(startsAt)}` : ''}</p>
+          {/* The class name is already in the header, so this line says something new. */}
+          {!ended && (
+            <p className="mt-4 text-lg text-muted" suppressHydrationWarning>
+              {time.phase === 'on'
+                ? (host ? `Started at ${clock(startsAt)}. Members may already be waiting.` : `Started at ${clock(startsAt)}. Come straight in, there is plenty of class left.`)
+                : `${clock(startsAt)} today${first && !host ? ` with ${first}` : ''}. ${host ? 'You can open the room now.' : 'The room is open, so come in and settle.'}`}
+            </p>
+          )}
 
           {instructor && (
-            <div className="mt-8 flex items-center gap-4" data-live-instructor>
+            <div className="mt-8 flex items-center gap-4 border border-stone p-4" data-live-instructor>
               {instructor.photo
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={instructor.photo} alt="" className="h-16 w-16 rounded-full object-cover" />
@@ -445,18 +498,26 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
           )}
 
           {!ended && (
-            <div className="mt-8">
+            <div className="mt-10">
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">{host ? 'Before you start' : 'Get ready'}</p>
-              <ul className="mt-3 grid grid-cols-3 gap-2">
-                {(host ? HOST_READY : GET_READY).map((item) => <li key={item} className="bg-surface px-3 py-4 text-center text-sm font-semibold">{item}</li>)}
+              <ul className="mt-4 grid grid-cols-3 gap-3">
+                {(host ? HOST_READY : GET_READY).map((item) => (
+                  <li key={item} className="flex flex-col items-center gap-3 border border-stone px-2 py-5 text-center text-sm font-semibold">
+                    <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke={blush} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{READY_ICON[item]}</svg>
+                    {item}
+                  </li>
+                ))}
               </ul>
               {host ? (
                 <>
-                  <p className="mt-4 text-sm text-muted">Starting opens the room for members and lets in anyone already waiting. Allow your camera and microphone when asked. Members join muted and you can see who is in from People.</p>
+                  <p className="mt-5 text-sm text-muted">Starting opens the room for members and lets in anyone already waiting. Allow your camera and microphone when asked. Members join muted and you can see who is in from People.</p>
                   <p className="mt-2 text-sm text-muted">The class chat sits beside the video (the Chat button on a phone). Your messages show as BAYSE and you can remove any message.</p>
                 </>
               ) : (
-                <p className="mt-4 text-sm text-muted">Allow your camera when asked: camera on for pointers, or keep it off. Microphones stay muted during class.</p>
+                <dl className="mt-8 divide-y divide-stone border-y border-stone text-base">
+                  <div className="flex items-baseline justify-between gap-4 py-3.5"><dt className="font-semibold">Camera</dt><dd className="text-right text-muted">Your choice. On for pointers.</dd></div>
+                  <div className="flex items-baseline justify-between gap-4 py-3.5"><dt className="font-semibold">Microphone</dt><dd className="text-right text-muted">Muted for everyone.</dd></div>
+                </dl>
               )}
             </div>
           )}
@@ -493,7 +554,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
           ) : null}
           {/* A plain link on purpose: a full page load clears anything Zoom added to this window. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href={homeUrl} className="block py-3 text-center text-sm text-muted underline">{host ? 'Back to my classes' : 'Back to Live'}</a>
+          <a href={homeUrl} className="block py-3 text-center text-sm text-muted underline">{host ? 'Back to my classes' : 'Back to home'}</a>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           {host && <a href={host.chatOnlyHref} className="block pb-3 text-center text-sm text-muted underline">Class chat only</a>}
         </div>

@@ -80,8 +80,8 @@ export default async function Room({ params, searchParams }: { params: Promise<{
           <p className="mt-2 text-muted">{text.body}</p>
           {/* A plain link: a full page load back into the member app. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href={reason === 'not_entitled' ? '/join' : '/live'} className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center border-[1.5px] border-ink bg-ink px-6 text-[14px] font-bold uppercase text-bg">
-            {reason === 'not_entitled' ? 'See membership' : reason === 'not_booked' ? 'Book on the Live tab' : 'Back to Live'}
+          <a href={reason === 'not_entitled' ? '/join' : reason === 'not_booked' ? '/live' : '/today'} className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center border-[1.5px] border-ink bg-ink px-6 text-[14px] font-bold uppercase text-bg">
+            {reason === 'not_entitled' ? 'See membership' : reason === 'not_booked' ? 'Book on the Live tab' : 'Back to home'}
           </a>
         </div>
       </main>
@@ -92,11 +92,15 @@ export default async function Room({ params, searchParams }: { params: Promise<{
   const { data: teaching } = await supabase.from('live_class_instructors').select('lead, instructors(display_name, photos)').eq('class_id', session.classId);
   type Teaching = { lead: boolean; instructors: { display_name: string; photos: string[] | null } | null };
   const lead = ((teaching ?? []) as unknown as Teaching[]).filter((t) => t.instructors).sort((a, b) => Number(b.lead) - Number(a.lead))[0]?.instructors ?? null;
+  // The kind of class (Pilates, Strength, Prenatal…), for the light-hearted lines on the joining screen.
+  const { data: kind } = await supabase.from('live_classes').select('class_type').eq('id', session.classId).maybeSingle();
+  const classType = (kind as { class_type: string | null } | null)?.class_type ?? null;
   const instructor = lead ? { name: lead.display_name, photo: lead.photos?.[0] ? photoUrl(lead.photos[0]) : null } : null;
 
   return (
     <LiveRoom
       instructor={instructor}
+      classType={classType}
       session={`${session.classId}_${session.date}`}
       classId={session.classId}
       classDate={session.date}

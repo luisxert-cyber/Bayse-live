@@ -50,7 +50,7 @@ test('holding screen: spotted from the wording on the video provider\'s own wait
 
 test('waiting screen wording: a countdown before the start, a calm line after it', () => {
   assert.deepEqual(holdingText(roomClock(START - 6 * 60_000, START, END), 'Emma'), { title: 'Class starts in 06:00', body: 'Emma will open the room shortly. Stay here and you will go straight in.' });
-  assert.equal(holdingText(roomClock(START + 60_000, START, END), 'Emma').title, 'Emma is opening the room');
-  assert.equal(holdingText(roomClock(START + 60_000, START, END), null).title, 'Your instructor is opening the room');
+  assert.equal(holdingText(roomClock(START + 60_000, START, END), 'Emma').title, 'Your instructor Emma is setting up the room');
+  assert.equal(holdingText(roomClock(START + 60_000, START, END), null).title, 'Your instructor is setting up the room');
   assert.equal(holdingText(roomClock(END, START, END), 'Emma').title, 'This class has finished');
 });

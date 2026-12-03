@@ -70,5 +70,5 @@ export function holdingText(clock: RoomClock, instructorFirstName: string | null
   if (clock.phase === 'finished') return { title: 'This class has finished', body: 'The room did not open for this class. Head back to Live for your next one.' };
   const who = instructorFirstName || 'Your instructor';
   if (clock.phase === 'before') return { title: `Class starts in ${clock.value}`, body: `${who} will open the room shortly. Stay here and you will go straight in.` };
-  return { title: `${who} is opening the room`, body: 'Stay here and you will go straight in. There is nothing you need to do.' };
+  return { title: instructorFirstName ? `Your instructor ${instructorFirstName} is setting up the room` : 'Your instructor is setting up the room', body: 'Stay here and you will go straight in. There is nothing you need to do.' };
 }

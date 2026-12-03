@@ -141,4 +141,7 @@ html[data-framed] header, html[data-framed] [data-back-to-site] { display: none 
 .live-room h1, .live-room h2, .live-room h3 { color: rgb(var(--ink)); }
 @keyframes live-room-pulse { 0%, 100% { opacity: 0.35; transform: scaleX(0.4); } 50% { opacity: 1; transform: scaleX(1); } }
 .live-room-pulse { animation: live-room-pulse 1.6s ease-in-out infinite; transform-origin: center; }
-@media (prefers-reduced-motion: reduce) { .live-room-pulse { animation: none; } }
+/* The "live now" dot and the current step while going in: a soft ring that breathes out. */
+@keyframes live-room-dot { 0% { box-shadow: 0 0 0 0 rgb(var(--blush) / 0.55); } 70%, 100% { box-shadow: 0 0 0 9px rgb(var(--blush) / 0); } }
+.live-room-dot { animation: live-room-dot 1.8s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .live-room-pulse, .live-room-dot { animation: none; } }
