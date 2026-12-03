@@ -71,6 +71,10 @@ export function mapSubscription(sub: StripeSubscriptionLike): SubscriptionRow {
 /** The webhook events BAYSE acts on. Everything else is recorded and ignored. */
 export const HANDLED_EVENTS = new Set([
   'checkout.session.completed',
+  // Single live class: a payment that settles after checkout, fails in the end, or a checkout left to expire.
+  'checkout.session.async_payment_succeeded',
+  'checkout.session.async_payment_failed',
+  'checkout.session.expired',
   'customer.subscription.created',
   'customer.subscription.updated',
   'customer.subscription.deleted',

@@ -5,7 +5,9 @@ import { stripeEnv } from '@/lib/env';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { HANDLED_EVENTS, isUuid, type StripeSubscriptionLike } from '@/lib/billing/stripe-map';
 import { afterMembershipChange } from '@/lib/billing/referrals';
-import { upsertSubscription, grantCreditForInvoice, grantCreditFromRecord, invoiceIsBayseClub, invoiceSubscriptionId } from '@/lib/billing/sync';
+import { upsertSubscription, grantCreditForInvoice, grantCreditFromRecord, invoiceIsBayseClub, invoiceSubscriptionId, endDuplicateTrial } from '@/lib/billing/sync';
+import { settleClassCheckout, refundClassPayment } from '@/lib/live/drop-in-server';
+import type { CheckoutLike } from '@/lib/live/drop-in';
 
 // Stripe -> BAYSE. Every event is verified with the webhook signing secret, recorded once
 // (idempotent on event id), then turned into subscription rows. Entitlements follow
@@ -58,6 +60,12 @@ export async function POST(req: NextRequest) {
         }
         // One-off 1-to-1 payment: only a paid Checkout marks the session paid. If the session was
         // cancelled or declined while the member was paying, the money is flagged for refund.
+        // Single live class: only a paid Checkout books the place. The amount and currency are checked against
+        // the server's own purchase record, and a repeat of this event changes nothing.
+        if (session.mode === 'payment' && session.metadata?.live_class_purchase_id) {
+          await settleClassCheckout(admin, session as unknown as CheckoutLike, event.type);
+          break;
+        }
         const privateId = session.metadata?.private_session_id;
         if (session.mode === 'payment' && isUuid(privateId) && session.payment_status === 'paid') {
           const pi = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id ?? null;
@@ -85,12 +93,23 @@ export async function POST(req: NextRequest) {
         }
         break;
       }
+      case 'checkout.session.async_payment_succeeded':
+      case 'checkout.session.async_payment_failed':
+      case 'checkout.session.expired': {
+        // Single live class: a payment confirmed after checkout books the place; one that failed, or a checkout
+        // left unfinished, closes the purchase. Sessions for anything else are left alone.
+        await settleClassCheckout(admin, event.data.object as unknown as CheckoutLike, event.type);
+        break;
+      }
       case 'customer.subscription.created':
       case 'customer.subscription.updated':
       case 'customer.subscription.deleted':
       case 'customer.subscription.paused':
       case 'customer.subscription.resumed': {
         const memberId = await upsertSubscription(admin, event.data.object as unknown as StripeSubscriptionLike);
+        // One trial and one membership per account: a second free trial started alongside a running membership
+        // (two checkouts finished at once) is ended straight away, before anything is charged.
+        if (event.type === 'customer.subscription.created') await endDuplicateTrial(stripe, admin, memberId, event.data.object as unknown as StripeSubscriptionLike);
         // Refer a friend: a friend's new membership earns the member who referred them a free week, and
         // any week this member is still owed is added. Never fails the event.
         if (event.type !== 'customer.subscription.deleted' && event.type !== 'customer.subscription.paused') await afterMembershipChange(admin, memberId);
@@ -101,6 +120,8 @@ export async function POST(req: NextRequest) {
         const charge = event.data.object as Stripe.Charge;
         const pi = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id;
         if (pi && charge.refunded) await admin.from('private_sessions').update({ payment: 'refunded' }).eq('stripe_payment_intent', pi).in('payment', ['paid', 'refund_due']);
+        // A refunded single live class gives up its place.
+        await refundClassPayment(admin, charge);
         break;
       }
       case 'invoice.paid': {

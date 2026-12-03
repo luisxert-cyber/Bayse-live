@@ -18,7 +18,7 @@ export function UpgradeGate({ title, children }: { title: string; children: Reac
             <li>Nutrition: recipes with videos, a weekly food plan and a food diary</li>
             <li>Daily recovery, sleep and effort scores, levels and the weekly league</li>
           </ul>
-          <p className="mt-3 text-sm text-muted">{TIERS[1].price} every 28 days, or {TIERS[1].studioPrice} for BAYSE studio members. BAYSE Black adds a private session with your own instructor every 28 days.</p>
+          <p className="mt-3 text-sm text-muted">{TIERS[1].annual} a year or {TIERS[1].price} every 28 days. BAYSE studio members pay {TIERS[1].studioPrice} every 28 days.</p>
         </div>
         <Link href="/you/membership" className={buttonClass('solid')}>Upgrade my membership</Link>
       </div>

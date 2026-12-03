@@ -1,5 +1,10 @@
 // What The BAYSE Club offers, in one place, so the website, pricing page and FAQs say the same thing.
 // Update here when the offer changes.
+import { STANDARD_PENCE, annualSaving, gbp, monthlyEquivalent, yearAt28DayRate } from '../billing/offer-math';
+import { DROP_IN_PENCE } from '../live/drop-in';
+
+const P = STANDARD_PENCE;
+const saving = (k: 'essential' | 'club') => gbp(annualSaving(P[k]['28_days'], P[k].year));
 
 // Live timetable (master brief, 19 Nov 2026): 17 classes live now, 10 more coming soon (27 a week), all 40 minutes, UK time.
 // The timetable itself lives in the database (public.live_classes); these counts are for website copy.
@@ -67,8 +72,9 @@ export const FAQS = [
   { q: 'I am a complete beginner. Is it for me?', a: 'Yes. Tell us that when you build your plan and we will start you on Pilates Foundations, with beginner options in every live class.' },
   { q: 'Do I have to turn my camera on in live classes?', a: 'No, it is up to you. With your camera on, your instructor can watch your form and give you pointers.' },
   { q: 'I have a BAYSE code. How do I use it?', a: 'Choose a plan, then tap "Add promotion code" on the payment page and enter your code. A free-membership code means you are not charged. Codes cannot be added to studio member prices.' },
-  { q: 'Can I cancel?', a: 'Yes, from your account. Cancel during your 7-day free trial and you will not be charged. After that, cancelling needs 28 days’ notice: if your next payment falls inside the notice you pay one last period and keep everything until it ends.' },
-  { q: 'I am a BAYSE studio member. What do I get?', a: 'Active £99 and £148 studio memberships include BAYSE Foundation at no extra cost, and half price on Inner Circle (£19.99) and Black (£39.99) every 28 days. Link your studio membership in the app and your studio confirms it.' },
+  { q: 'Can I cancel?', a: 'Yes, from your account. Cancel during your 7-day free trial and you will not be charged. After that, a membership paid every 28 days needs 28 days’ notice: if your next payment falls inside the notice you pay one last period and keep everything until it ends. An annual membership runs to the end of the year you have paid for and does not renew.' },
+  { q: 'Can I pay once a year?', a: `Yes. Foundation is ${gbp(P.essential.year)} a year and Inner Circle is ${gbp(P.club.year)} a year, each paid in one go. Against 13 payments at the every-28-days rate that saves ${saving('essential')} and ${saving('club')}.` },
+  { q: 'I am a BAYSE studio member. What do I get?', a: 'Active £99 and £148 studio memberships include BAYSE Foundation at no extra cost, and half price on Inner Circle (£19.99 every 28 days). Link your studio membership in the app and your studio confirms it.' },
   { q: 'I am pregnant, postnatal or have an injury.', a: 'Please check with your doctor or physio first. Tell your instructor before class and they will give you options. Remote classes cannot replace an in-person assessment.' },
   { q: 'Is my information private?', a: 'Yes. Anything about your health stays private to you, and other members only see your chosen display name.' },
 ];
@@ -76,10 +82,12 @@ export const FAQS = [
 // One line used across the website.
 export const STRAPLINE = 'More than Pilates. Your community, your movement, your BAYSE.';
 
-// Membership tiers. Billed every 28 days: 13 payments a year.
-// Owner decisions 19 Nov 2026: Foundation is on-demand classes, the workout builder and the community.
-// Everything else is Inner Circle and Black. Updated 19 Nov 2026 (later): Foundation is the workout builder and the community only; on-demand and Reformer at home move to Inner Circle. Verified £99 and £148 studio members get Foundation free and
-// half price on Inner Circle and Black (studioPrice). The amounts charged live in the database (public.prices).
+// Online membership (brief 3 Dec 2026): two memberships, BAYSE Foundation and BAYSE Inner Circle, each paid
+// every 28 days or once a year. BAYSE Black is no longer sold; members already on it keep it.
+// Foundation is the workout builder and the community. Everything else is Inner Circle. Verified £99 and £148
+// studio members get Foundation free and half price on Inner Circle (studioPrice, every 28 days only).
+// The amounts charged live in the database (public.prices) and Stripe; lib/billing/offer-math.ts holds the public
+// prices shown here and a unit test checks they match the database migration.
 export const STUDIO_NOTE = 'Studio member prices are for active £99 and £148 BAYSE studio memberships, checked by your studio before they apply.';
 export const BILLING = 'every 28 days';
 // Company details used in the legal pages (Companies House, checked 19 Nov 2026).
@@ -95,27 +103,28 @@ export const BUILDER_MOVES = '200+';
 export const PRIVATE_SESSION_PRICE = '£44.99';
 export const TIERS = [
   {
-    key: 'essential', name: 'BAYSE Foundation', price: '£19.99', studioPrice: 'Free', tagline: 'Builder and community',
-    bestFor: 'For you if you want to build your own Pilates sessions, and people to do it with.',
+    key: 'essential', name: 'BAYSE Foundation', price: gbp(P.essential['28_days']), annual: gbp(P.essential.year), annualSaving: saving('essential'),
+    annualMonthly: gbp(monthlyEquivalent(P.essential.year)), yearAt28: gbp(yearAt28DayRate(P.essential['28_days'])),
+    studioPrice: 'Free', tagline: 'Builder and community',
+    bestFor: 'Build Pilates sessions around your time and equipment, and join The BAYSE Club community.',
     items: [`Workout builder: a class made for your time and kit in seconds, from ${BUILDER_MOVES} moves`, 'The BAYSE Club community: the feed, General Chat, Circles and Clubs'],
     not: [],
     highlight: '', studioHighlight: 'Included with your studio membership',
   },
   {
-    key: 'club', name: 'BAYSE Inner Circle', price: '£39.99', studioPrice: '£19.99', tagline: 'Most popular', featured: true,
-    bestFor: 'For you if you want a plan that is yours, live instructors and everything BAYSE has to help you keep going.',
+    key: 'club', name: 'BAYSE Inner Circle', price: gbp(P.club['28_days']), annual: gbp(P.club.year), annualSaving: saving('club'),
+    annualMonthly: gbp(monthlyEquivalent(P.club.year)), yearAt28: gbp(yearAt28DayRate(P.club['28_days'])),
+    studioPrice: '£19.99', tagline: 'Most popular', featured: true,
+    bestFor: 'Live classes, on-demand Pilates and a personal plan that fits your week.',
     items: ['Everything in Foundation', `${ON_DEMAND_CLASSES} on-demand Pilates classes for beginner, intermediate and advanced`, 'Reformer at home classes, if you have a bed', `Up to ${LIVE_CLASSES_PLANNED} live classes a week with BAYSE instructors`, 'Your personal plan, built from your answers', 'Six programmes for your stage of life, from Begin to Midlife', 'Nutrition: recipes with videos, a weekly food plan and a food diary', 'Daily recovery, sleep and effort scores, no watch needed', 'Levels, the weekly league, challenges and member rewards'],
     not: [],
     highlight: 'The full BAYSE Club for £1.43 a day', studioHighlight: 'The full BAYSE Club for 71p a day',
   },
-  {
-    key: 'coaching', name: 'BAYSE Black', price: '£89.99', studioPrice: '£44.99', tagline: 'Your own instructor',
-    bestFor: 'For you if you want an instructor who knows you: your form, your progress and a plan that changes with you.',
-    items: ['Everything in Inner Circle', 'A private 40-minute video session with your instructor every paid 28 days, subject to availability', 'Bookable from your first payment; use it within its 28 days (no carry-over)', 'Your own coach: priority questions answered within 2 working days', 'A progress review every 28 days, with your coach’s focus for the next period', `Extra 1-to-1s any time (${PRIVATE_SESSION_PRICE})`],
-    not: [],
-    highlight: `Includes a ${PRIVATE_SESSION_PRICE} private session every 28 days, for £50 more than Inner Circle`, studioHighlight: `Includes a ${PRIVATE_SESSION_PRICE} private session every 28 days: the session alone costs more`,
-  },
 ] as const;
+export type Tier = (typeof TIERS)[number];
+// A single online live class, paid once at booking (lib/live/drop-in.ts holds the amount charged).
+export const SINGLE_CLASS_PRICE = gbp(DROP_IN_PENCE);
+export const SINGLE_CLASS_LINK = `Book a single live class · ${SINGLE_CLASS_PRICE}`;
 
 // Parts of BAYSE that open in stages after launch. The website labels them honestly.
 export const OPENING_IN_STAGES = 'Opening in stages';

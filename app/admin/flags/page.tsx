@@ -20,7 +20,7 @@ export default async function Flags({ searchParams }: { searchParams: Promise<Re
       <Card className="p-0">
         <ul className="divide-y divide-stone">
           {data?.map((f) => {
-            const risky = ['live_billing', 'member_emails'].includes(f.key);
+            const risky = ['live_billing', 'member_emails', 'single_class_sales'].includes(f.key);
             return (
               <li key={f.key} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                 <div><p className="font-mono text-sm">{f.key}</p><p className="text-sm text-muted">{f.description}</p></div>

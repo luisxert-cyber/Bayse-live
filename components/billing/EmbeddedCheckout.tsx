@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createMembershipCheckout } from '@/app/join/actions';
+import { createClassCheckout } from '@/app/(member)/live/book/actions';
 
 // The payment form, inside BAYSE. Stripe draws it (card, Apple Pay, Google Pay, promotion code)
 // in a secure frame on this page, so card details never touch BAYSE and nobody leaves the app.
@@ -22,6 +23,10 @@ const MESSAGES: Record<string, string> = {
   included: 'BAYSE Foundation is included with your studio membership, so there is nothing to pay.',
   not_eligible: 'This price is for verified BAYSE studio members. Link your studio membership from You → Membership first.',
   use_studio_price: 'You have a studio member price. Go back and choose your membership again to see it.',
+  retired: 'That membership is no longer available. Go back and choose Foundation or Inner Circle.',
+  closed: 'Booking has closed for this class. Nothing has been charged.',
+  booked: 'You are already booked on this class.',
+  class_included: 'Live classes are included in your membership. Book this class from the Live tab: there is nothing to pay.',
   script: 'We could not load the payment form. Check your connection and try again.',
 };
 
@@ -42,7 +47,8 @@ function loadStripeJs(): Promise<void> {
 // Stripe allows one payment form on a page at a time, so starts and clean-ups run one after another.
 let queue: Promise<unknown> = Promise.resolve();
 
-export function EmbeddedCheckout({ priceId, publishableKey }: { priceId: string; publishableKey: string }) {
+/** Pass `priceId` for a membership, or `classSession` (class id and date) for a single live class. */
+export function EmbeddedCheckout({ priceId, classSession, publishableKey }: { priceId?: string; classSession?: string; publishableKey: string }) {
   const holder = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -62,7 +68,7 @@ export function EmbeddedCheckout({ priceId, publishableKey }: { priceId: string;
         let reason = '';
         const instance = await window.Stripe(publishableKey).initEmbeddedCheckout({
           fetchClientSecret: async () => {
-            const res = await createMembershipCheckout(priceId);
+            const res = classSession ? await createClassCheckout(classSession) : await createMembershipCheckout(priceId ?? '');
             if (res.error) { reason = res.error; throw new Error(res.error); }
             return res.clientSecret;
           },
@@ -75,7 +81,8 @@ export function EmbeddedCheckout({ priceId, publishableKey }: { priceId: string;
         if (cancelled) return;
         const code = e instanceof Error ? e.message : 'failed';
         if (code === 'already') { router.replace('/you/membership?already=1'); return; }
-        if (code === 'signin') { router.replace('/sign-in?next=/join'); return; }
+        if (code === 'signin') { router.replace(`/sign-in?next=${classSession ? `/live/book/${classSession}` : '/join'}`); return; }
+        if (code === 'booked' && classSession) { router.replace(`/live/book/${classSession}`); router.refresh(); return; }
         setError(code in MESSAGES ? code : 'failed');
         setState('error');
       }
@@ -86,7 +93,7 @@ export function EmbeddedCheckout({ priceId, publishableKey }: { priceId: string;
       cancelled = true;
       queue = queue.then(() => { try { checkout?.destroy(); } catch { /* already gone */ } });
     };
-  }, [priceId, publishableKey, attempt, router]);
+  }, [priceId, classSession, publishableKey, attempt, router]);
 
   return (
     <div>

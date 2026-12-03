@@ -24,4 +24,10 @@ export function greeting(now = new Date()) {
   return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 }
 
+/** As fmtDate, with the year added when the date is not in the current year (annual renewals). */
+export const fmtDateY = (iso: string, now: Date = new Date()) => {
+  const d = new Date(iso);
+  const year = (x: Date) => new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone: 'Europe/London' }).format(x);
+  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', ...(year(d) !== year(now) ? { year: 'numeric' as const } : {}), timeZone: 'Europe/London' }).format(d);
+};
 export const fmtDate = (iso: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/London' }).format(new Date(iso));

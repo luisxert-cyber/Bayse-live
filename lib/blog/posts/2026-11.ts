@@ -249,6 +249,6 @@ Less than people think. What you eat across the whole day and week matters far m
 
 ## Want ideas?
 
-BAYSE Nourish has recipes with videos, a weekly food plan built around your goals and a shopping list that fills itself. It is part of Inner Circle and Black. See what is in each plan on the [pricing page](/pricing).`,
+BAYSE Nourish has recipes with videos, a weekly food plan built around your goals and a shopping list that fills itself. It is part of Inner Circle. See what is in each plan on the [pricing page](/pricing).`,
   },
 ];

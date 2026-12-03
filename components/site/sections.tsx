@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { buttonClass } from '@/components/ui';
-import { LIVE_CLASSES_PER_WEEK, LIVE_CLASS_MINUTES, LIVE_CLASSES_PLANNED, LIVE_CLASS_STRUCTURE, PROGRAMMES, CLUBS, FAQS, TIERS } from '@/lib/site/offer';
+import { LIVE_CLASSES_PER_WEEK, LIVE_CLASS_MINUTES, LIVE_CLASSES_PLANNED, LIVE_CLASS_STRUCTURE, PROGRAMMES, CLUBS, FAQS, TIERS, SINGLE_CLASS_PRICE } from '@/lib/site/offer';
 import { ClassLibrary } from '@/components/site/ClassLibrary';
 import { FreeClassButton } from '@/components/site/FreeClassButton';
 import { HeroInstructor } from '@/components/site/HeroInstructor';
@@ -8,6 +8,8 @@ import { SixFeatures } from '@/components/site/SixFeatures';
 import { createClient } from '@/lib/supabase/server';
 import type { TimetableClass } from '@/lib/site/timetable';
 import { LiveTimetable } from '@/components/site/LiveTimetable';
+import { DROP_IN_LABEL, publicBookPath } from '@/lib/live/drop-in';
+import { sessionId } from '@/lib/live/session';
 import { Icon } from '@/components/site/Graphics';
 import { PlanCard } from '@/components/site/PricingChooser';
 import { recordCompletion } from '@/app/(member)/train/actions';
@@ -31,8 +33,12 @@ const CLUB_ICONS = [Icon.padel, Icon.walk, Icon.coffee, Icon.circle];
 
 export async function LiveSection() {
   const supabase = await createClient();
-  const { data } = await supabase.rpc('public_timetable');
+  const [{ data }, { data: coming }] = await Promise.all([supabase.rpc('public_timetable'), supabase.rpc('public_live_schedule', { p_days: 7 })]);
   const classes = (data ?? []) as TimetableClass[];
+  // The next week of classes by date, each bookable on its own without a membership.
+  type Upcoming = { class_id: string; class_date: string; starts_ts: string; name: string; minutes: number; level: string | null; instructors: string[] };
+  const upcoming = ((coming ?? []) as Upcoming[]).slice(0, 12);
+  const dayTime = (ts: string) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ts));
   const live = classes.filter((c) => c.status === 'live').length || LIVE_CLASSES_PER_WEEK;
   const total = classes.length || LIVE_CLASSES_PLANNED;
   return (
@@ -59,6 +65,29 @@ export async function LiveSection() {
           </div>
           {classes.length > 0 ? <LiveTimetable classes={classes} /> : <p className="border border-dashed border-stone p-6 text-center text-sm text-muted">The timetable is loading. Please refresh.</p>}
           <p className="mt-3 text-xs text-muted">Coming soon classes are not bookable yet. Tap Notify me and we’ll let you know in the app when one launches. Join live classes from your phone, tablet or laptop.</p>
+
+          {upcoming.length > 0 && (
+            <div id="book-a-class" className="mt-12 scroll-mt-28" data-single-classes>
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+                <h3 className="text-2xl uppercase">Book a single live class</h3>
+                <p className="text-sm text-muted">{SINGLE_CLASS_PRICE} a class · no membership needed</p>
+              </div>
+              <p className="mb-4 max-w-[62ch] text-sm text-muted">Pick a class, pay {SINGLE_CLASS_PRICE} when you book and join it here on the day. Every live class is included with Inner Circle.</p>
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {upcoming.map((c) => (
+                  <li key={`${c.class_id}-${c.class_date}`} className="flex flex-col gap-2 border border-stone p-4" data-single-class>
+                    <p className="text-xs font-bold uppercase tracking-[0.1em] text-muted">{dayTime(c.starts_ts)} UK</p>
+                    <p className="text-xl font-bold uppercase leading-tight">{c.name}</p>
+                    <p className="text-sm">{c.minutes} minutes · {c.level ?? 'All levels'}</p>
+                    <p className="text-xs text-muted">{c.instructors.length > 0 ? `With ${c.instructors.join(' and ')}` : 'With a BAYSE instructor'}</p>
+                    {/* A plain link: this address remembers the class, then goes to sign-in or straight to payment. */}
+                    {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+                    <a href={publicBookPath(sessionId(c.class_id, c.class_date))} rel="nofollow" className="mt-auto inline-flex min-h-[44px] w-full items-center justify-center border border-white px-4 text-center text-xs font-bold uppercase hover:bg-white hover:text-black">{DROP_IN_LABEL}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
 
     </>
@@ -139,7 +168,7 @@ export function FeaturesSection() {
           <p className="mt-2 text-sm text-muted sm:hidden">Swipe to see all six →</p>
           <SixFeatures />
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-            <p className="text-sm text-muted">All six come with Inner Circle and Black, free for your first 7 days.</p>
+            <p className="text-sm text-muted">All six come with Inner Circle, free for your first 7 days.</p>
             <Link href="/start/welcome" className={buttonClass('solid')}>Start my 7-day free trial</Link>
           </div>
         </section>
@@ -204,10 +233,10 @@ export function MembershipSection() {
         <section id="membership" className={`${wrap} scroll-mt-28 py-14`}>
           <Eyebrow>Membership</Eyebrow>
           <h2 className="mt-3 text-[32px] sm:text-[40px]">Start with 7 days free</h2>
-          <div className="mt-8 grid gap-4 md:grid-cols-3 md:items-stretch">
-            {TIERS.map((t) => <PlanCard key={t.key} t={t} />)}
+          <div className="mt-8 grid gap-4 md:grid-cols-2 md:items-stretch">
+            {TIERS.map((t) => <PlanCard key={t.key} t={t} interval="year" />)}
           </div>
-          <p className="mt-6 text-xs text-muted">Billed every 28 days (13 payments a year). 7 days free first, cancel during the trial and you pay nothing. Qualifying £99 and £148 studio members get Foundation free. <Link href="/pricing" className="underline">Full pricing</Link></p>
+          <p className="mt-6 text-xs text-muted">Pay annually, or every 28 days (13 payments a year). 7 days free first, cancel during the trial and you pay nothing. Qualifying £99 and £148 studio members get Foundation free. <Link href="/pricing" className="underline">Full pricing</Link></p>
         </section>
 
     </>

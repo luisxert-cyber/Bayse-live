@@ -8,6 +8,7 @@ import { STEPS, nextStepId, validateAnswer, PERSONALISE_PATH } from '@/lib/onboa
 import { publicEnv } from '@/lib/env';
 import { isUuid } from '@/lib/billing/stripe-map';
 import { hasAccount } from '@/lib/auth/account';
+import { afterAccountPath } from '@/lib/live/drop-in-server';
 
 const CONSENT_VERSION = 'v1-2026-11';
 const TERMS_VERSION = 'terms-v1-2026-11';
@@ -137,7 +138,7 @@ export async function acceptProgramme(form: FormData) {
   }
   await markStep(supabase, user.id, 'health');
   const { data: done } = await supabase.rpc('has_health_declaration');
-  redirect(done ? (hasAccount(user) ? '/join' : '/start/account') : '/start/health');
+  redirect(done ? (hasAccount(user) ? await afterAccountPath('/join') : '/start/account') : '/start/health');
 }
 
 const AccountSchema = z.object({
@@ -151,9 +152,11 @@ export async function createAccount(_prev: StepState, form: FormData): Promise<S
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   if (form.get('terms') !== 'on') return { error: 'Please agree to the terms and privacy notice.' };
   const { supabase, user } = await requireSession();
-  if (hasAccount(user)) redirect('/join');
+  // Someone who chose a single live class on the website goes back to that class once they have an account.
+  const next = await afterAccountPath('/join?welcome=1');
+  if (hasAccount(user)) redirect(next === '/join?welcome=1' ? '/join' : next);
   const base = await siteUrl();
-  const opts = { emailRedirectTo: `${base}/auth/callback?next=/join` };
+  const opts = { emailRedirectTo: `${base}/auth/callback?next=${encodeURIComponent(next === '/join?welcome=1' ? '/join' : next)}` };
   // Supabase links an email to an onboarding session first, then accepts a password.
   const { error } = await supabase.auth.updateUser({ email: parsed.data.email }, opts);
   if (!error) {
@@ -173,7 +176,7 @@ export async function createAccount(_prev: StepState, form: FormData): Promise<S
   }
   // Next: choose a membership and add a card to start the 7-day free trial, inside the app.
   await markStep(supabase, user.id, 'done');
-  redirect('/join?welcome=1');
+  redirect(next);
 }
 
 export async function finishOnboarding() {

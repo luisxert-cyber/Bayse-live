@@ -9,18 +9,18 @@ export const metadata = { title: '7-day free trial', description: 'What’s incl
 
 // What the free week includes depends on the plan chosen. Inner Circle is the one that shows off everything.
 const INCLUDED = [
-  'Every on-demand class, filmed class and the workout builder, on every plan',
-  'The community, General Chat, Circles and Clubs, on every plan',
-  `Live classes (up to ${LIVE_CLASSES_PLANNED} a week) with Inner Circle or Black`,
-  'Your personal plan and stage-of-life programmes with Inner Circle or Black',
-  'Nutrition: recipes with videos, your food plan and diary, with Inner Circle or Black',
-  'Daily scores, levels and the weekly league with Inner Circle or Black',
+  'The workout builder, on both memberships',
+  'The community, General Chat, Circles and Clubs, on both memberships',
+  `Live classes (up to ${LIVE_CLASSES_PLANNED} a week) with Inner Circle`,
+  'On-demand Pilates, your personal plan and stage-of-life programmes with Inner Circle',
+  'Nutrition: recipes with videos, your food plan and diary, with Inner Circle',
+  'Daily scores, levels and the weekly league with Inner Circle',
 ];
 
 const STEPS: [string, string][] = [
   ['Build your plan', 'Three quick questions about your goals, experience and time. About a minute.'],
   ['Health check', 'A few yes or no questions and our safety terms, so we can keep you safe.'],
-  ['Create your account and pick a plan', 'Choose Foundation, Inner Circle or Black. Most people try Inner Circle, so the week includes everything. Your 7 days start now.'],
+  ['Create your account and pick a plan', 'Choose Foundation or Inner Circle, paid every 28 days or annually. Most people try Inner Circle, so the week includes everything. Your 7 days start now.'],
   ['Train', 'Start today’s class straight away. Try live classes, the builder, recipes and the community.'],
 ];
 
@@ -66,9 +66,9 @@ export default function FreeTrial() {
       <section className={`${wrap} pb-12`}>
         <div className="border-2 border-white p-6 sm:p-10">
           <h2 className="text-[30px] sm:text-[40px]">What happens on day 8</h2>
-          <p className="mt-3 max-w-[60ch] text-muted">Your plan starts and the first 28 days are charged. After that it renews {BILLING} until you cancel.</p>
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            {TIERS.map((t) => <div key={t.key} className="border border-stone p-4"><p className="font-bold uppercase">{t.name}</p><p className="mt-1 text-2xl font-bold">{t.price}</p><p className="text-xs text-muted">{BILLING} after your free week</p></div>)}
+          <p className="mt-3 max-w-[60ch] text-muted">Your membership starts and the first payment is taken: the first 28 days, or the full year if you chose annual. After that it renews until you cancel.</p>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            {TIERS.map((t) => <div key={t.key} className="border border-stone p-4"><p className="font-bold uppercase">{t.name}</p><p className="mt-1 text-2xl font-bold">{t.price}</p><p className="text-xs text-muted">{BILLING} after your free week, or {t.annual} a year</p></div>)}
           </div>
           <p className="mt-4 text-sm text-muted">Cancel any time during the 7 days from My BAYSE → Membership and you won’t be charged. Qualifying BAYSE studio members get Foundation included and don’t need a trial. <Link href="/pricing" className="underline">Full pricing</Link> · <Link href="/terms" className="underline">Terms</Link></p>
         </div>

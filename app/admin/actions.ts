@@ -11,6 +11,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import type Stripe from 'stripe';
 import { getStripe } from '@/lib/billing/stripe';
 import { getRoles, isAdminRole } from '@/lib/auth/session';
+import { stripePriceMismatch } from '@/lib/billing/offer-math';
 
 const ROLE = z.enum(['instructor', 'moderator', 'studio_manager', 'virtual_assistant', 'admin', 'super_admin']);
 const uuid = z.string().uuid();
@@ -106,8 +107,8 @@ export async function setFlag(form: FormData) {
   const key = z.string().regex(/^[a-z_]+$/).safeParse(form.get('key'));
   const enabled = form.get('enabled') === 'true';
   if (!key.success) redirect('/admin/flags?error=invalid');
-  // Two flags control real-world effects; they need an explicit typed confirmation.
-  if (enabled && ['live_billing', 'member_emails'].includes(key.data) && form.get('confirm') !== key.data) {
+  // These flags control real-world effects (real money, real emails); they need an explicit typed confirmation.
+  if (enabled && ['live_billing', 'member_emails', 'single_class_sales'].includes(key.data) && form.get('confirm') !== key.data) {
     redirect(`/admin/flags?error=confirm&key=${key.data}`);
   }
   const supabase = await client();
@@ -121,9 +122,25 @@ export async function setStripePrice(form: FormData) {
   const stripeId = z.string().regex(/^price_[A-Za-z0-9]+$/).or(z.literal('')).safeParse(String(form.get('stripe_price_id') ?? '').trim());
   if (!id.success || !stripeId.success) redirect('/admin/plans?error=invalid');
   const supabase = await client();
+  // A Stripe price is only mapped if it charges the amount, currency and interval this price shows, so the
+  // website, the payment step and the amount Stripe takes cannot drift apart.
+  let checked = true;
+  if (stripeId.data) {
+    const { data: row } = await supabase.from('prices').select('amount_pence, currency, billing_interval').eq('id', id.data).maybeSingle();
+    if (!row) redirect('/admin/plans?error=invalid');
+    let mismatch: string | null = null;
+    try {
+      mismatch = stripePriceMismatch(row as { amount_pence: number; currency: string; billing_interval: string }, await (await getStripe()).prices.retrieve(stripeId.data));
+    } catch (e) {
+      // The key may not be allowed to read prices. The id is saved and the admin is told to check it by hand.
+      console.warn('[plans] could not read the Stripe price to check it:', e instanceof Error ? e.message.slice(0, 120) : e);
+      checked = false;
+    }
+    if (mismatch) redirect(`/admin/plans?error=mismatch&why=${encodeURIComponent(mismatch)}`);
+  }
   const { error } = await supabase.from('prices').update({ stripe_price_id: stripeId.data || null }).eq('id', id.data);
   revalidatePath('/admin/plans');
-  redirect(`/admin/plans?${error ? 'error=denied' : 'ok=1'}`);
+  redirect(`/admin/plans?${error ? 'error=denied' : checked ? 'ok=1' : 'ok=unchecked'}`);
 }
 
 const WHEN = z.enum(['period_end', 'now', 'now_refund']);

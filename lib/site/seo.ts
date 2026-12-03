@@ -53,12 +53,18 @@ export const faqJsonLd = {
 
 export const pricingJsonLd = {
   '@context': 'https://schema.org', '@type': 'Product', name: 'The BAYSE Club membership',
-  description: 'Online Pilates membership for women: workout builder, on-demand and live classes, nutrition, progress and personal coaching.',
+  description: 'Online Pilates membership for women: workout builder, community, on-demand and live classes, a personal plan, nutrition and progress.',
   brand: { '@type': 'Brand', name: 'BAYSE' }, image: `${SITE}/og.jpg`,
-  offers: TIERS.map((t) => ({
-    '@type': 'Offer', name: t.name, price: pence(t.price), priceCurrency: 'GBP', url: `${SITE}/pricing`, availability: 'https://schema.org/InStock',
-    description: `${t.bestFor} Billed every 28 days after a 7-day free trial.`,
-  })),
+  offers: [
+    ...TIERS.map((t) => ({
+      '@type': 'Offer', name: t.name as string, price: pence(t.price), priceCurrency: 'GBP', url: `${SITE}/pricing`, availability: 'https://schema.org/InStock',
+      description: `${t.bestFor} Billed every 28 days after a 7-day free trial.`,
+    })),
+    ...TIERS.map((t) => ({
+      '@type': 'Offer', name: `${t.name} (annual)`, price: pence(t.annual), priceCurrency: 'GBP', url: `${SITE}/pricing`, availability: 'https://schema.org/InStock',
+      description: `${t.bestFor} Billed yearly after a 7-day free trial.`,
+    })),
+  ],
 };
 
 export const jsonLd = (data: unknown) => ({ __html: JSON.stringify(data).replace(/</g, '\\u003c') });

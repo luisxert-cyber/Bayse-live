@@ -18,12 +18,14 @@ export async function cancelMembership() {
   if (!user) redirect('/sign-in?next=/you/membership/cancel');
   const admin = createAdminClient();
   const { data: sub } = await admin.from('subscriptions')
-    .select('id, stripe_subscription_id, status, trial_end, current_period_end, cancel_at_period_end, cancel_at')
+    .select('id, stripe_subscription_id, status, trial_end, current_period_end, cancel_at_period_end, cancel_at, prices(billing_interval)')
     .eq('user_id', user.id).in('status', ['trialing', 'active', 'past_due']).order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (!sub) redirect('/you/membership?cancel=none');
   if (sub.cancel_at_period_end || sub.cancel_at) redirect('/you/membership?cancel=already');
 
-  const plan = cancelPlan(sub.status as string, sub.current_period_end as string | null, sub.trial_end as string | null);
+  // An annual membership ends with the year already paid for; a further year is never charged to cover notice.
+  const interval = (sub.prices as unknown as { billing_interval: string } | null)?.billing_interval ?? '28_days';
+  const plan = cancelPlan(sub.status as string, sub.current_period_end as string | null, sub.trial_end as string | null, new Date(), interval);
   let applied = false;
   try {
     const stripe = await getStripe();

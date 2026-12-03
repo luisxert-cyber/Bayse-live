@@ -34,7 +34,7 @@ export default async function StudioCodes({ searchParams }: { searchParams: Prom
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold">Studio member codes</h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted">Give a code to a studio member on a £99 or £148 membership. When they enter it under You → Membership, their studio membership is linked straight away: BAYSE Foundation (£19.99) is free and Inner Circle and Black are at the studio member price. No checking by hand.</p>
+        <p className="mt-1 max-w-2xl text-sm text-muted">Give a code to a studio member on a £99 or £148 membership. When they enter it under You → Membership, their studio membership is linked straight away: BAYSE Foundation (£19.99) is free and Inner Circle is at the studio member price. No checking by hand.</p>
       </div>
       {sp.made && <Notice tone="success" title={`${sp.made} code${sp.made === '1' ? '' : 's'} made`}>Copy them from the box below and hand them out.</Notice>}
       {sp.saved && <Notice tone="success">Saved.</Notice>}

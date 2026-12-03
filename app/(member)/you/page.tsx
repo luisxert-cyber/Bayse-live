@@ -110,7 +110,8 @@ export default async function You({ searchParams }: { searchParams: Promise<Reco
       </Card>
       <Card className="p-0">
         <ul className="divide-y divide-stone">
-          {ROWS.map((r) => (
+          {/* My coach is only for members who already have BAYSE Black (it is no longer sold). */}
+          {ROWS.filter((r) => r.href !== '/you/coaching' || m.entitlements.has('individual_coaching')).map((r) => (
             <li key={r.href}><Link href={r.href} className="flex min-h-[56px] items-center justify-between px-5 hover:bg-stone/30">{r.label}<span aria-hidden className="text-muted">›</span></Link></li>
           ))}
         </ul>

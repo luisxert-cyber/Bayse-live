@@ -8,6 +8,8 @@ import { parseSessionId, roomPath, REFUSAL_TEXT, type JoinRefusal } from '@/lib/
 import { LiveRoom } from '@/components/live/LiveRoom';
 import { ClassComplete } from '@/components/live/ClassComplete';
 import { photoUrl } from '@/lib/teach/format';
+import { loadBilling } from '@/lib/billing/trial';
+import { DROP_IN_LABEL, bookPath, innerCircleUpsell, type Upsell } from '@/lib/live/drop-in';
 
 export const metadata = { title: 'Live class', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -31,13 +33,17 @@ export default async function Room({ params, searchParams }: { params: Promise<{
 
   const session = parseSessionId(raw);
   const supabase = await createClient();
-  const [{ data: schedule }, { data: entitled }, { data: roles }] = await Promise.all([
+  const [{ data: schedule }, { data: entitled }, { data: roles }, { data: single }, { data: onSale }] = await Promise.all([
     session ? supabase.rpc('live_schedule', { p_days: 14 }) : Promise.resolve({ data: null }),
     supabase.rpc('has_entitlement', { k: 'live_classes' }),
     supabase.from('user_roles').select('role'),
+    // A single class paid for on its own: lets the buyer into this class on this date, and nothing else.
+    session ? supabase.rpc('live_class_drop_in', { p_class: session.classId, p_date: session.date }) : Promise.resolve({ data: false }),
+    supabase.rpc('single_class_on_sale'),
   ]);
   const slot = session ? ((schedule ?? []) as Slot[]).find((s) => s.class_id === session.classId && s.class_date === session.date) : undefined;
-  const allowed = entitled === true || (roles ?? []).some((r) => ['admin', 'super_admin', 'virtual_assistant'].includes(r.role as string));
+  const dropIn = single === true;
+  const allowed = entitled === true || dropIn || (roles ?? []).some((r) => ['admin', 'super_admin', 'virtual_assistant'].includes(r.role as string));
 
   // After class (it has finished, or the member has just left one that had started): the finish screen, with a
   // rating and the next live class. Only for a member who was booked on it.
@@ -47,6 +53,12 @@ export default async function Room({ params, searchParams }: { params: Promise<{
       const upcoming = ((schedule ?? []) as Slot[])
         .filter((s) => (s.state === 'upcoming' || s.state === 'open') && Date.parse(s.starts_ts) > Date.parse(slot.starts_ts))
         .sort((a, b) => Date.parse(a.starts_ts) - Date.parse(b.starts_ts))[0];
+      // A single-class buyer is offered Inner Circle here: the free trial if they have never had a membership.
+      let upsell: Upsell = null;
+      if (dropIn && entitled !== true) {
+        const billing = await loadBilling(supabase, user.id);
+        upsell = innerCircleUpsell({ subscribed: billing.subscribed, hadMembership: billing.hadMembership, hasLiveAccess: false });
+      }
       const when = upcoming ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(upcoming.starts_ts)) : '';
       return (
         <ClassComplete
@@ -54,6 +66,7 @@ export default async function Room({ params, searchParams }: { params: Promise<{
           name={slot.name}
           next={upcoming ? { name: upcoming.name, when } : null}
           rejoinHref={slot.state === 'open' ? roomPath(session.classId, session.date) : null}
+          upsell={upsell}
         />
       );
     }
@@ -80,9 +93,13 @@ export default async function Room({ params, searchParams }: { params: Promise<{
           <p className="mt-2 text-muted">{text.body}</p>
           {/* A plain link: a full page load back into the member app. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href={reason === 'not_entitled' ? '/join' : reason === 'not_booked' ? '/live' : '/today'} className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center border-[1.5px] border-ink bg-ink px-6 text-[14px] font-bold uppercase text-bg">
-            {reason === 'not_entitled' ? 'See membership' : reason === 'not_booked' ? 'Book on the Live tab' : 'Back to home'}
+          <a href={reason === 'not_entitled' ? '/join?plan=club&billing=year' : reason === 'not_booked' ? '/live' : '/today'} className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center border-[1.5px] border-ink bg-ink px-6 text-[14px] font-bold uppercase text-bg">
+            {reason === 'not_entitled' ? 'See Inner Circle' : reason === 'not_booked' ? 'Book on the Live tab' : 'Back to home'}
           </a>
+          {reason === 'not_entitled' && onSale === true && session && slot && slot.state !== 'finished' && slot.state !== 'cancelled' && (
+            // eslint-disable-next-line @next/next/no-html-link-for-pages
+            <a href={bookPath(`${session.classId}_${session.date}`)} className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center border-[1.5px] border-ink px-6 text-[14px] font-bold uppercase">{DROP_IN_LABEL}</a>
+          )}
         </div>
       </main>
     );

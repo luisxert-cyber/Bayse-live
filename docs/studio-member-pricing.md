@@ -2,6 +2,8 @@
 
 Owner brief, 19 November 2026. All paid plans bill every 28 days.
 
+> Updated 3 December 2026: BAYSE Black is no longer sold and the online offer has annual prices. Studio member rules are unchanged for Foundation and Inner Circle, and studio prices stay every 28 days. See [membership-offer.md](membership-offer.md). The Black rows below are kept for members already on it.
+
 | Plan | Standard | Verified £99 / £148 studio member |
 | --- | --- | --- |
 | BAYSE Foundation | £19.99 (7-day trial) | Included free |
