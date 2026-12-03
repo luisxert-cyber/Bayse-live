@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { getStripe } from '@/lib/billing/stripe';
 import { isUuid } from '@/lib/billing/stripe-map';
@@ -8,6 +9,9 @@ import { trialDaysFor } from '@/lib/billing/trial-math';
 import { hasAccount } from '@/lib/auth/account';
 import { siteOrigin } from '@/lib/supabase/link';
 import { checkoutRule, type Audience } from '@/lib/billing/studio-pricing';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { claimReferral } from '@/lib/billing/referrals';
+import { REF_COOKIE } from '@/lib/billing/referral-math';
 
 export type CheckoutStart =
   | { clientSecret: string; error?: undefined }
@@ -53,6 +57,18 @@ export async function createMembershipCheckout(priceId: string): Promise<Checkou
   const trialDays = trialDaysFor((subs ?? []).length > 0, price.trial_days as number);
   const onTrial = trialDays > 0;
   const email = user.email ?? user.new_email ?? undefined;
+
+  // Refer a friend: if they arrived through a member's link, tie it to this account now. It only counts
+  // for someone who has never had a membership, and the member's free week is only given once this
+  // membership has actually started (Stripe tells us). Never blocks the payment step.
+  if ((subs ?? []).length === 0) {
+    try {
+      const ref = (await cookies()).get(REF_COOKIE)?.value;
+      if (ref) await claimReferral(createAdminClient(), user.id, ref);
+    } catch (e) {
+      console.error('[join] could not read the referral link:', e instanceof Error ? e.message : e);
+    }
+  }
 
   let stripe: Awaited<ReturnType<typeof getStripe>>;
   try {

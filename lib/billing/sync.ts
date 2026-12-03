@@ -14,7 +14,8 @@ export async function resolveUserId(admin: Admin, customerId: string, hint: stri
   return (data?.user_id as string | undefined) ?? null;
 }
 
-export async function upsertSubscription(admin: Admin, sub: StripeSubscriptionLike) {
+/** Returns the member the subscription belongs to, or null when it is not a BAYSE Club subscription. */
+export async function upsertSubscription(admin: Admin, sub: StripeSubscriptionLike): Promise<string | null> {
   const row = mapSubscription(sub);
   const userId = await resolveUserId(admin, row.stripe_customer_id, row.user_id_hint);
   if (!userId) {
@@ -24,7 +25,7 @@ export async function upsertSubscription(admin: Admin, sub: StripeSubscriptionLi
     const { data: ours } = row.stripe_price_id
       ? await admin.from('prices').select('id').eq('stripe_price_id', row.stripe_price_id).maybeSingle()
       : { data: null };
-    if (!ours) return;
+    if (!ours) return null;
     throw new Error(`No BAYSE user for customer ${row.stripe_customer_id}`);
   }
 
@@ -45,12 +46,14 @@ export async function upsertSubscription(admin: Admin, sub: StripeSubscriptionLi
     price_id: priceId,
     plan_id: planId,
     status: row.status,
-    trial_end: row.trial_end,
+    // A member's free week from Refer a friend is a Stripe "trial". Their real first trial date is kept.
+    ...(row.free_week_member ? {} : { trial_end: row.trial_end }),
     current_period_end: row.current_period_end,
     cancel_at_period_end: row.cancel_at_period_end,
     cancel_at: row.cancel_at,
   }, { onConflict: 'stripe_subscription_id' });
   if (error) throw error;
+  return userId;
 }
 
 type InvoiceLike = {

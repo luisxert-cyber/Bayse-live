@@ -4,6 +4,7 @@ import { getStripe } from '@/lib/billing/stripe';
 import { stripeEnv } from '@/lib/env';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { HANDLED_EVENTS, isUuid, type StripeSubscriptionLike } from '@/lib/billing/stripe-map';
+import { afterMembershipChange } from '@/lib/billing/referrals';
 import { upsertSubscription, grantCreditForInvoice, grantCreditFromRecord, invoiceIsBayseClub, invoiceSubscriptionId } from '@/lib/billing/sync';
 
 // Stripe -> BAYSE. Every event is verified with the webhook signing secret, recorded once
@@ -73,7 +74,9 @@ export async function POST(req: NextRequest) {
           // second route to the same record, so if that is refused and the record exists, this event is done.
           try {
             const sub = await stripe.subscriptions.retrieve(subId);
-            await upsertSubscription(admin, sub as unknown as StripeSubscriptionLike);
+            const memberId = await upsertSubscription(admin, sub as unknown as StripeSubscriptionLike);
+            // Refer a friend: a friend's new membership earns the member who referred them a free week.
+            await afterMembershipChange(admin, memberId);
           } catch (e) {
             const { data: have } = await admin.from('subscriptions').select('id').eq('stripe_subscription_id', subId).maybeSingle();
             if (!have) throw e;
@@ -86,9 +89,13 @@ export async function POST(req: NextRequest) {
       case 'customer.subscription.updated':
       case 'customer.subscription.deleted':
       case 'customer.subscription.paused':
-      case 'customer.subscription.resumed':
-        await upsertSubscription(admin, event.data.object as unknown as StripeSubscriptionLike);
+      case 'customer.subscription.resumed': {
+        const memberId = await upsertSubscription(admin, event.data.object as unknown as StripeSubscriptionLike);
+        // Refer a friend: a friend's new membership earns the member who referred them a free week, and
+        // any week this member is still owed is added. Never fails the event.
+        if (event.type !== 'customer.subscription.deleted' && event.type !== 'customer.subscription.paused') await afterMembershipChange(admin, memberId);
         break;
+      }
       case 'charge.refunded': {
         // A refund made in Stripe for a 1-to-1 marks it refunded (once; repeats change nothing).
         const charge = event.data.object as Stripe.Charge;

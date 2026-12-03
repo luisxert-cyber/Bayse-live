@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { SitePage } from '@/components/site/SitePage';
 import { PageHero, Check } from '@/components/site/PageHero';
 import { wrap, PHOTO, TrialCta } from '@/components/site/sections';
+import { InvitedNote } from '@/components/site/InvitedNote';
 import { TIERS, BILLING, LIVE_CLASSES_PLANNED } from '@/lib/site/offer';
 
 export const metadata = { title: '7-day free trial', description: 'What’s included in The BAYSE Club 7-day free trial, how it works and what happens on day 8.' };
@@ -36,6 +37,7 @@ const WEEK: [string, string][] = [
 export default function FreeTrial() {
   return (
     <SitePage>
+      <InvitedNote />
       <PageHero eyebrow="7-day free trial" title="7 days. 100% free." intro="Try everything in your chosen plan for a week. Cancel in a couple of taps before day 8 and you pay nothing." image={PHOTO.selfie} />
 
       <section className={`${wrap} grid gap-10 py-12 md:grid-cols-2`}>

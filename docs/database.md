@@ -62,3 +62,16 @@ Tests: `supabase/tests/community_test.sql`, 48 checks, all passing on 18 Novembe
 ## Exec KPIs (migration `20261203000300_admin_kpis.sql`)
 
 `admin_kpis()` returns one row per calendar month (UK time) for the last 12 months, for Admin → Reports: recurring revenue, estimated revenue, live members, joiners and cancellations, membership length, active members, live class bookings and attendance, and trial outcomes. Admins only; test accounts are left out. The database keeps no payment history, so past months are rebuilt from each subscription's dates and revenue is an estimate from renewal dates (Stripe is the record of what was taken). Live classes have no size limit, so show-up rate and members per class stand in for capacity utilisation and class occupancy. The cards are built in `lib/reports/kpis.ts` (unit tests in `tests/unit/kpis.test.ts`). Until the migration is applied to the live database the Reports screen simply leaves the KPI cards out.
+
+## Refer a friend (migration `20261203000500_referrals.sql`)
+
+A member with a running membership has a personal link, `thebayseclub.com/r/CODE` (`my_referral_code()` makes the code the first time it is asked for). It is shown on the screen straight after sign-up and under You → Membership. Staff see every referral under Admin → Refer a friend.
+
+- `/r/CODE` remembers the code in the `bayse_ref` cookie for 30 days and sends the visitor to the free trial page.
+- When the visitor reaches the payment step, the link is tied to their account in `referrals` (`claimReferral`). It only counts for someone who has never had a membership, the first link used is the one that counts, and nobody can refer themselves.
+- When Stripe confirms the friend's membership has started (webhook, or the payment confirmation page), the row moves to `pending` and the member who referred them is given a free week: their next Stripe payment is moved back 7 days (`applyFreeWeeks` sets the subscription's `trial_end`, with no proration, so nothing is charged or refunded). One week per friend, no limit; weeks stack.
+- Stripe reports a paying member in a free week as `trialing`. Those subscriptions carry the metadata `bayse_free_week_member = 1` and are saved as `active` with the moved date as `current_period_end`, so reports, trial banners and cancellation terms treat them as the paying members they are. A member still on their first trial simply has a longer trial.
+- A week that cannot be added yet (membership being cancelled, payment overdue, Stripe not reachable) stays `pending` with the reason in `last_error`, and is tried again on the member's next Stripe event or when they open their Membership page. The target date is saved before Stripe is told and a short lock (`referral_lock`) is held, so retries and two friends joining at once can never add a week twice or lose one.
+- Members can read only their own rows; `my_referrals()` gives them their friends' first names, never emails. All writes are by the server.
+
+The date logic is in `lib/billing/referral-math.ts` (unit tests in `tests/unit/referrals.test.ts`). Until the migration is applied to the live database the link simply does not show and nothing is recorded.
