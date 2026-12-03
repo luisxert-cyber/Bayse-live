@@ -3,9 +3,12 @@
 import type { Dictionary } from '../translate';
 
 export const es: Dictionary = {
+  "Unlimited with Inner Circle: up to {n} a week, live with the BAYSE team": "Ilimitadas con Inner Circle: hasta {n} a la semana, en directo con el equipo BAYSE",
+  "Unlimited live classes: up to {n} a week": "Clases en directo ilimitadas: hasta {n} a la semana",
+  "Every live class is included with BAYSE Inner Circle, as many as you like.": "Todas las clases en directo están incluidas en BAYSE Inner Circle, tantas como quieras.",
+  "Or book a single class for {price}, no membership needed.": "O reserva una sola clase por {price}, sin necesidad de membresía.",
   "Language": "Idioma",
   "Start my 7-day free trial": "Empezar mi prueba gratis de 7 días",
-  "Up to {n} live classes per week": "Hasta {n} clases en directo a la semana",
   "The BAYSE Club · Pilates, nutrition & personal coaching for women": "The BAYSE Club · Pilates, nutrición y coaching personal para mujeres",
   "Online Pilates for women from the BAYSE studio team: live and on-demand classes, a workout builder, your personal plan, nutrition, 1-to-1 coaching and a community. Try it free for 7 days.": "Pilates online para mujeres con el equipo de los estudios BAYSE: clases en directo y a la carta, un creador de entrenamientos, tu plan personal, nutrición, coaching individual y una comunidad. Pruébalo gratis durante 7 días.",
   "A BAYSE instructor coaching a bird dog in the studio": "Una instructora de BAYSE guiando un ejercicio de bird dog en el estudio",
@@ -15,7 +18,6 @@ export const es: Dictionary = {
   "Play a free class": "Ver una clase gratis",
   "100% free for 7 days · Cancel any time · No reformer needed": "100% gratis durante 7 días · Cancela cuando quieras · No necesitas reformer",
   "Live coached classes": "Clases guiadas en directo",
-  "Up to {n} a week, taught live by the BAYSE team": "Hasta {n} a la semana, impartidas en directo por el equipo BAYSE",
   "Your personal plan": "Tu plan personal",
   "4 to 12 weeks, built from your answers": "De 4 a 12 semanas, creado a partir de tus respuestas",
   "On-demand library": "Biblioteca a la carta",

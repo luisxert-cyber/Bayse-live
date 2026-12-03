@@ -16,6 +16,8 @@ Owner brief, 3 December 2026. This replaces the three-plan offer. Later the same
 - **BAYSE Black is not sold.** `plans.sellable = false` and its prices are `active = false`. The plan row, the price rows and their `stripe_price_id` are kept, so an existing Black subscription is still recognised by the webhook, keeps its entitlements and private-session credits, and shows in account billing as a legacy membership. Nothing is deleted.
 - **Private 1-to-1s** are not part of a membership. The standalone booking (£44.99 for 40 minutes) is a separate build.
 
+- **Order on the website (owner, 3 Dec 2026).** Every 28 days is shown first and selected to begin with, then Annual. Below the memberships is **Pay as you go**: the single live class, shown while `single_class_sales` is on. The home page and the pricing page use the same block (`components/site/PricingChooser.tsx`).
+
 ## Where each rule is enforced
 
 | Rule | Where |

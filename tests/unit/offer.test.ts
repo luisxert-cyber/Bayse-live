@@ -110,7 +110,7 @@ test('annual respects studio eligibility: studio members are never shown or sold
     { id: 'ics', plan_id: 'club', billing_interval: '28_days', audience: 'studio' as const },
   ];
   const online = pricesFor(prices, false), studio = pricesFor(prices, true);
-  assert.deepEqual(intervalsOffered(online), ['year', '28_days'], 'annual first: it is the default');
+  assert.deepEqual(intervalsOffered(online), ['28_days', 'year'], 'every 28 days first: it is the default');
   assert.deepEqual(intervalsOffered(studio), ['28_days'], 'no annual switch for studio members');
   assert.equal(pickPrice(online, 'club', 'year')?.id, 'icy');
   assert.equal(pickPrice(online, 'essential', '28_days')?.id, 'f28');
@@ -215,13 +215,13 @@ test('single live class: only a paid checkout books the place', () => {
 test('after a single class: the right Inner Circle offer for the buyer', () => {
   const fresh = innerCircleUpsell({ subscribed: false, hadMembership: false, hasLiveAccess: false });
   assert.equal(`${fresh?.text} ${fresh?.cta}`, 'Enjoyed your class? Try Inner Circle free for 7 days');
-  assert.equal(fresh?.href, '/join?plan=club&billing=year', 'straight into the Inner Circle signup');
+  assert.equal(fresh?.href, '/join?plan=club&billing=28_days', 'straight into the Inner Circle signup');
   const used = innerCircleUpsell({ subscribed: false, hadMembership: true, hasLiveAccess: false });
   assert.equal(used?.cta, 'Explore Inner Circle', 'no second free trial is promised');
   assert.equal(innerCircleUpsell({ subscribed: true, hadMembership: true, hasLiveAccess: true }), null, 'members are not sold to');
   assert.equal(innerCircleUpsell({ subscribed: false, hadMembership: false, hasLiveAccess: true }), null);
   // The link names a plan that is on sale.
-  assert.deepEqual(parsePlanChoice('club', 'year'), { plan: 'club', interval: 'year' });
+  assert.deepEqual(parsePlanChoice('club', '28_days'), { plan: 'club', interval: '28_days' });
 });
 
 test('single class buyers: the Inner Circle comparison follows the prices', () => {

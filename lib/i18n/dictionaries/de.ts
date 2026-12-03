@@ -3,9 +3,12 @@
 import type { Dictionary } from '../translate';
 
 export const de: Dictionary = {
+  "Unlimited with Inner Circle: up to {n} a week, live with the BAYSE team": "Unbegrenzt mit Inner Circle: bis zu {n} pro Woche, live mit dem BAYSE Team",
+  "Unlimited live classes: up to {n} a week": "Unbegrenzt Live-Kurse: bis zu {n} pro Woche",
+  "Every live class is included with BAYSE Inner Circle, as many as you like.": "Alle Live-Kurse sind in BAYSE Inner Circle enthalten, so viele du möchtest.",
+  "Or book a single class for {price}, no membership needed.": "Oder buche einen einzelnen Kurs für {price}, ganz ohne Mitgliedschaft.",
   "Language": "Sprache",
   "Start my 7-day free trial": "Meine 7 Tage gratis starten",
-  "Up to {n} live classes per week": "Bis zu {n} Live-Kurse pro Woche",
   "The BAYSE Club · Pilates, nutrition & personal coaching for women": "The BAYSE Club · Pilates, Ernährung & persönliches Coaching für Frauen",
   "Online Pilates for women from the BAYSE studio team: live and on-demand classes, a workout builder, your personal plan, nutrition, 1-to-1 coaching and a community. Try it free for 7 days.": "Online-Pilates für Frauen vom BAYSE Studio-Team: Live- und On-Demand-Kurse, ein Workout-Baukasten, dein persönlicher Plan, Ernährung, 1:1-Coaching und eine Community. 7 Tage kostenlos testen.",
   "A BAYSE instructor coaching a bird dog in the studio": "Eine BAYSE Trainerin leitet im Studio die Übung Bird Dog an",
@@ -15,7 +18,6 @@ export const de: Dictionary = {
   "Play a free class": "Kostenlosen Kurs abspielen",
   "100% free for 7 days · Cancel any time · No reformer needed": "7 Tage 100% kostenlos · Jederzeit kündbar · Kein Reformer nötig",
   "Live coached classes": "Angeleitete Live-Kurse",
-  "Up to {n} a week, taught live by the BAYSE team": "Bis zu {n} pro Woche, live unterrichtet vom BAYSE Team",
   "Your personal plan": "Dein persönlicher Plan",
   "4 to 12 weeks, built from your answers": "4 bis 12 Wochen, erstellt aus deinen Antworten",
   "On-demand library": "On-Demand-Bibliothek",

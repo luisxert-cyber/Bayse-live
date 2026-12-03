@@ -2,14 +2,16 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { TIERS, BILLING, STUDIO_NOTE, SINGLE_CLASS_LINK, type Tier } from '@/lib/site/offer';
+import { TIERS, BILLING, STUDIO_NOTE, SINGLE_CLASS_LINK, SINGLE_CLASS_PRICE, type Tier } from '@/lib/site/offer';
+import { PITCH } from '@/lib/live/membership-pitch';
 import { ANNUAL_OFFER, ANNUAL_SAVING_NOTE, INTERVAL_LABEL, PLAN_COOKIE, PLAN_COOKIE_MINUTES, STANDARD_PENCE, planChoiceValue, planCta, type BillingInterval } from '@/lib/billing/offer-math';
 
 // Online membership: two cards, BAYSE Foundation and BAYSE Inner Circle, with a billing switch between
-// "Every 28 days" and "Annual". Annual is selected to begin with and annual Inner Circle is the main offer.
+// "Every 28 days" and "Annual", in that order. Every 28 days is selected to begin with (owner, 3 Dec 2026).
+// Below the memberships sits "Pay as you go": a single live class, shown while those sales are switched on.
 // The page still asks one question first: are you a BAYSE studio member? (owner's choice, 19 Nov 2026)
 // Studio member prices are every 28 days only, so the billing switch is not shown to them.
-// Before anyone answers (and without JavaScript) the standard annual prices show.
+// Before anyone answers (and without JavaScript) the standard every-28-days prices show.
 
 const Tick = () => (
   <svg viewBox="0 0 16 16" aria-hidden className="mt-[3px] h-4 w-4 shrink-0"><circle cx="8" cy="8" r="8" fill="rgb(var(--muted))" /><path d="M4.5 8.2l2.2 2.2 4.8-4.8" fill="none" stroke="#000" strokeWidth="1.8" /></svg>
@@ -79,12 +81,12 @@ type Answer = 'yes' | 'no' | null;
 const choice = (on: boolean) =>
   `flex min-h-[64px] flex-col items-center justify-center px-4 py-2 text-center uppercase ${on ? 'bg-white text-black' : 'border border-white hover:bg-white hover:text-black'}`;
 
-/** The billing switch. Both options are always visible; Annual carries the offer line. */
+/** The billing switch: every 28 days first, then Annual. Both are always visible; Annual carries the offer line. */
 function BillingToggle({ interval, onChange }: { interval: BillingInterval; onChange: (i: BillingInterval) => void }) {
   return (
     <div className="mt-6" data-billing-toggle>
       <div className="grid grid-cols-2 gap-3 sm:max-w-xl" role="group" aria-label="How would you like to pay?">
-        {(['year', '28_days'] as const).map((i) => (
+        {(['28_days', 'year'] as const).map((i) => (
           <button key={i} type="button" aria-pressed={interval === i} onClick={() => onChange(i)} className={choice(interval === i)} data-billing={i}>
             <span className="text-base font-bold">{INTERVAL_LABEL[i]}</span>
             <span className="text-[11px] normal-case opacity-80">{i === 'year' ? ANNUAL_OFFER : '13 payments a year'}</span>
@@ -99,13 +101,14 @@ function BillingToggle({ interval, onChange }: { interval: BillingInterval; onCh
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function PricingChooser({ studio: _layout = 'full', trialEligible = true, signedIn = false, singleClass = false }: { studio?: 'full' | 'summary'; trialEligible?: boolean; signedIn?: boolean; singleClass?: boolean }) {
   const [answer, setAnswer] = useState<Answer>(null);
-  const [interval, setBilling] = useState<BillingInterval>('year');
+  const [interval, setBilling] = useState<BillingInterval>('28_days');
 
-  // A link straight to member prices (/pricing#studio-members) opens on them; #every-28-days opens on that switch.
+  // A link straight to member prices (/pricing#studio-members) opens on them; #annual opens on the annual prices.
   useEffect(() => {
     if (window.location.hash === '#studio-members') setAnswer('yes');
     if (window.location.hash === '#new') setAnswer('no');
     if (window.location.hash === '#every-28-days') setBilling('28_days');
+    if (window.location.hash === '#annual') setBilling('year');
   }, []);
 
   const studio = answer === 'yes';
@@ -161,10 +164,23 @@ export function PricingChooser({ studio: _layout = 'full', trialEligible = true,
             </p>
           </div>
         )}
-        {singleClass && <p className="mt-8 border-t border-stone pt-6 text-center">
-          <Link href="/live-classes#book-a-class" className="text-sm font-bold uppercase underline underline-offset-4 hover:opacity-80" data-single-class-link>{SINGLE_CLASS_LINK}</Link>
-          <span className="mt-1 block text-xs text-muted">One place in one live class, paid when you book. No membership needed.</span>
-        </p>}
+        {singleClass && (
+          // Pay as you go: one live class at a time, with no membership. Shown while single-class sales are on.
+          <div id="pay-as-you-go" className="mt-12 scroll-mt-28 border-t border-stone pt-10" data-payg>
+            <p className="eyebrow">Pay as you go</p>
+            <h2 className="mt-2 text-[30px] sm:text-[40px]">Single live class</h2>
+            <p className="mt-3 max-w-[60ch] text-muted">No membership and nothing renews. Pick a class on the timetable, pay when you book and join it live on the day.</p>
+            <div className="mt-6 border border-stone p-5 sm:max-w-xl sm:p-6">
+              <p><span className="text-[40px] font-bold leading-none">{SINGLE_CLASS_PRICE}</span> <span className="text-sm text-muted">a class · paid when you book</span></p>
+              <ul className="mt-4 space-y-2 text-sm">
+                <li className="flex gap-2"><Tick /><span>One place in one live class with a BAYSE instructor</span></li>
+                <li className="flex gap-2"><Tick /><span>Live classes only: on-demand, your plan, nutrition, progress and the community come with a membership</span></li>
+              </ul>
+              <Link href="/live-classes#book-a-class" className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center border border-white px-6 text-sm font-bold uppercase hover:bg-white hover:text-black" data-single-class-link>{SINGLE_CLASS_LINK}</Link>
+              <p className="mt-4 text-xs text-muted" data-payg-compare>{PITCH.maths} {PITCH.perClass}</p>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

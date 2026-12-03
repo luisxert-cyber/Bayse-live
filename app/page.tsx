@@ -7,7 +7,8 @@ import { SiteFooter } from '@/components/site/SiteFooter';
 import { buttonClass } from '@/components/ui';
 import { getUser } from '@/lib/auth/session';
 import { hasOnDemand } from '@/lib/auth/access';
-import { LIVE_CLASSES_PLANNED, ON_DEMAND_CLASSES, BUILDER_MOVES } from '@/lib/site/offer';
+import { LIVE_CLASSES_PLANNED, ON_DEMAND_CLASSES, BUILDER_MOVES, SINGLE_CLASS_PRICE } from '@/lib/site/offer';
+import { createClient } from '@/lib/supabase/server';
 import { PhoneTour } from '@/components/site/PhoneTour';
 import { FreeClassButton } from '@/components/site/FreeClassButton';
 import { Icon } from '@/components/site/Graphics';
@@ -28,6 +29,9 @@ export default async function Home() {
   const user = await getUser().catch(() => null);
   const member = user ? await hasOnDemand() : false;
   const { t, l } = await getI18n();
+  // The single-class line shows once those sales are switched on (Admin → Feature flags).
+  let singleClass = false;
+  try { singleClass = (await (await createClient()).rpc('single_class_on_sale')).data === true; } catch { /* left out if it cannot be checked */ }
   return (
     <>
       <SiteHeader signedIn={hasAccount(user)} />
@@ -56,7 +60,7 @@ export default async function Home() {
         <section className={wrap}>
           <div className="grid grid-cols-2 gap-px border border-stone bg-stone lg:grid-cols-4">
           {[
-            [Icon.live, t('Live coached classes'), t('Up to {n} a week, taught live by the BAYSE team', { n: LIVE_CLASSES_PLANNED }), '/live-classes'],
+            [Icon.live, t('Live coached classes'), t('Unlimited with Inner Circle: up to {n} a week, live with the BAYSE team', { n: LIVE_CLASSES_PLANNED }), '/live-classes'],
             [Icon.plan, t('Your personal plan'), t('4 to 12 weeks, built from your answers'), '/programmes'],
             [Icon.play, t('On-demand library'), t('{classes} classes and a workout builder with {moves} moves', { classes: ON_DEMAND_CLASSES, moves: BUILDER_MOVES }), '/classes'],
             [Icon.people, t('Community'), t('Optional: Circles, Clubs and members near you, in any town'), '/the-community'],
@@ -99,7 +103,8 @@ export default async function Home() {
           <Link href={l('/live-classes')} className="group grid items-center gap-4 border-2 border-white p-6 sm:grid-cols-[1fr_auto] sm:p-8" data-live-teaser>
             <div>
               <p className="eyebrow">{t('Live · 40 minutes · from anywhere')}</p>
-              <p className="mt-2 text-[28px] font-bold uppercase leading-tight sm:text-[36px]">{t('Up to {n} live classes per week', { n: LIVE_CLASSES_PLANNED })}</p>
+              <p className="mt-2 text-[28px] font-bold uppercase leading-tight sm:text-[36px]">{t('Unlimited live classes: up to {n} a week', { n: LIVE_CLASSES_PLANNED })}</p>
+              <p className="mt-3 max-w-[56ch] text-sm" data-live-offer>{t('Every live class is included with BAYSE Inner Circle, as many as you like.')}{singleClass ? ` ${t('Or book a single class for {price}, no membership needed.', { price: SINGLE_CLASS_PRICE })}` : ''}</p>
               <p className="mt-3 max-w-[56ch] text-sm text-muted">{t('Early mornings, lunchtimes, afternoons and evenings, with strength, mobility, 50+, prenatal and postnatal classes on the way. The timetable shows which are running now and which are launching soon.')}</p>
             </div>
             <span className="inline-flex min-h-[48px] items-center justify-center bg-white px-6 text-sm font-bold uppercase text-black group-hover:opacity-90">{t('See the timetable')}</span>
@@ -107,7 +112,7 @@ export default async function Home() {
         </section>
         <ClassesSection member={member} />
         <FeaturesSection />
-        <div id="membership" className="scroll-mt-28"><PricingChooser studio="summary" /></div>
+        <div id="membership" className="scroll-mt-28"><PricingChooser studio="summary" singleClass={singleClass} /></div>
         <FaqSection limit={4} />
         <p className="-mt-8 pb-6 text-center"><Link href={l('/faq')} className="text-sm underline">{t('All questions')}</Link></p>
         {/* Who it's for */}

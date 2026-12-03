@@ -84,8 +84,8 @@ export default async function Join({ searchParams }: { searchParams: Promise<Rec
   const prices = pricesFor(allPrices, studioMember).filter((p) => !(studioMember && p.plan_id === includedPlanId));
   const standardFor = (planId: string, interval: string) => allPrices.find((p) => p.plan_id === planId && p.audience !== 'studio' && p.billing_interval === interval) ?? null;
 
-  // Billing intervals this member can choose between, annual first. Annual is selected to begin with.
-  const intervals = ['year', '28_days', 'month'].filter((i) => prices.some((p) => p.billing_interval === i));
+  // Billing intervals this member can choose between: every 28 days first (selected to begin with), then annual.
+  const intervals = ['28_days', 'year', 'month'].filter((i) => prices.some((p) => p.billing_interval === i));
   // The membership picked on the pricing page: in the link, or remembered through sign-up.
   const remembered = sp.all ? null : parsePlanChoice((await cookies()).get(PLAN_COOKIE)?.value);
   const picked = parsePlanChoice(sp.plan, sp.billing) ?? remembered;
@@ -178,7 +178,7 @@ export default async function Join({ searchParams }: { searchParams: Promise<Rec
               </Card>
             )}
             {intervals.length > 1 && (
-              // Both ways to pay are always visible. Annual is selected to begin with.
+              // Both ways to pay are always visible. Every 28 days is selected to begin with.
               <div data-billing-toggle>
                 <div className="grid grid-cols-2 gap-2" role="group" aria-label="How would you like to pay?">
                   {intervals.map((i) => (

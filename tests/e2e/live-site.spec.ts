@@ -237,10 +237,13 @@ test('pricing asks if you are a studio member and swaps the prices', async ({ pa
   await page.goto('/pricing');
   const question = page.locator('[data-studio-question]');
   await expect(question.getByRole('heading', { name: 'Are you a BAYSE studio member?' })).toBeVisible();
-  // Annual is selected to begin with, and annual Inner Circle is the main offer.
+  // Every 28 days comes first and is selected to begin with; Annual is the second option.
   await expect(page.getByRole('heading', { name: 'Online membership' })).toBeVisible();
-  await expect(page.locator('[data-billing="year"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-billing]').first()).toHaveAttribute('data-billing', '28_days');
+  await expect(page.locator('[data-billing="28_days"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-plan-card="club"] [data-plan-terms]')).toHaveText('7 days free, then £39.99 billed every 28 days');
   await expect(page.locator('[data-billing="year"]')).toContainText('Pay annually and get 4 months on us');
+  await page.locator('[data-billing="year"]').click();
   await expect(page.locator('[data-plan-card="essential"]')).toContainText('£169');
   await expect(page.locator('[data-plan-card="club"]')).toContainText('£339');
   await expect(page.locator('[data-plan-card="club"] [data-plan-terms]')).toHaveText('7 days free, then £339 billed yearly');
@@ -258,7 +261,10 @@ test('pricing asks if you are a studio member and swaps the prices', async ({ pa
   await expect(page.locator('#prices')).not.toContainText('Black');
   // Shown once single-class sales are switched on (Admin → Feature flags).
   const single = page.locator('[data-single-class-link]');
-  if (await single.count()) await expect(single).toHaveText('Book a single live class · £9.99');
+  if (await single.count()) {
+    await expect(single).toHaveText('Book a single live class · £9.99');
+    await expect(page.locator('[data-payg]')).toContainText('Pay as you go');
+  }
 });
 
 test('installable: manifest and icons are served', async ({ request }) => {
