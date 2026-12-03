@@ -564,6 +564,51 @@ select public._t_ok('offer: members are not shown Black prices', (select count(*
 reset role;
 delete from public.subscriptions where stripe_subscription_id = 'sub_rls_legacy_black';
 
+-- A Zoom replay has an admin-only draft and a private video. Only on-demand access opens a published replay.
+insert into public.entitlements (user_id, entitlement_key, source) values
+  ('22222222-2222-4222-8222-222222222222', 'on_demand', 'manual') on conflict do nothing;
+insert into public.video_classes (slug, title, minutes, replay_class_id, replay_date, video_path) values
+  ('rls-zoom-replay', 'Replay test', 40, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', current_date - 7, '22222222-2222-4222-8222-222222222222.mp4');
+insert into storage.objects (bucket_id, name) values ('class-replays', '22222222-2222-4222-8222-222222222222.mp4');
+select public._t_ok('replays: storage bucket is private', (select not public from storage.buckets where id = 'class-replays'));
+
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('replays: members cannot see drafts even with on-demand access',
+  (select count(*) = 0 from public.video_classes where slug = 'rls-zoom-replay')
+  and (select count(*) = 0 from storage.objects where bucket_id = 'class-replays'));
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-4666-8666-666666666666","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('replays: an admin can see the draft and preview the video',
+  (select count(*) = 1 from public.video_classes where slug = 'rls-zoom-replay')
+  and (select count(*) = 1 from storage.objects where bucket_id = 'class-replays'));
+update public.video_classes set status = 'published' where slug = 'rls-zoom-replay';
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('replays: published videos open with on-demand access',
+  (select count(*) = 1 from public.video_classes where slug = 'rls-zoom-replay')
+  and (select count(*) = 1 from storage.objects where bucket_id = 'class-replays'));
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"88888888-8888-4888-8888-888888888888","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('replays: a live-class-only account cannot see the replay or the file',
+  (select count(*) = 0 from public.video_classes where slug = 'rls-zoom-replay')
+  and (select count(*) = 0 from storage.objects where bucket_id = 'class-replays'));
+reset role;
+
+update public.video_classes set status = 'hidden' where slug = 'rls-zoom-replay';
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('replays: hiding a replay closes access to its row and file',
+  (select count(*) = 0 from public.video_classes where slug = 'rls-zoom-replay')
+  and (select count(*) = 0 from storage.objects where bucket_id = 'class-replays'));
+reset role;
+
 -- Anonymous visitor ------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"role":"anon"}', false);
 set role anon;
