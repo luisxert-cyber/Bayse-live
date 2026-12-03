@@ -10,6 +10,7 @@ const NAV: { href: string; label: string; area: StaffArea }[] = [
   { href: '/admin/members', label: 'Members', area: 'members' },
   { href: '/admin/studio-codes', label: 'Studio member codes', area: 'plans' },
   { href: '/admin/studio-links', label: 'Studio member checks', area: 'plans' },
+  { href: '/admin/referrals', label: 'Refer a friend', area: 'plans' },
   { href: '/admin/staff', label: 'Staff and instructors', area: 'staff' },
   { href: '/admin/classes', label: 'Live classes', area: 'classes' },
   { href: '/admin/sessions', label: '1-to-1 sessions', area: 'sessions' },

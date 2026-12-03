@@ -32,6 +32,13 @@ export type SubscriptionRow = {
   cancel_at_period_end: boolean;
   /** When the membership will end, if the member (or BAYSE) has cancelled it. */
   cancel_at: string | null;
+  /**
+   * A paying member whose next payment was moved back by Refer a friend. Stripe does that with a
+   * "trial", so it reports the member as trialing for that week. They are not on a free trial: they
+   * are saved as an active member whose next payment is on the moved date, and the date of their
+   * real first trial is left as it was.
+   */
+  free_week_member: boolean;
 };
 
 const toIso = (s?: number | null) => (typeof s === 'number' ? new Date(s * 1000).toISOString() : null);
@@ -43,17 +50,21 @@ export function normaliseStatus(s: string): SubscriptionStatus {
 export function mapSubscription(sub: StripeSubscriptionLike): SubscriptionRow {
   const item = sub.items?.data?.[0];
   // Newer Stripe API versions moved current_period_end onto the subscription item.
-  const periodEnd = sub.current_period_end ?? item?.current_period_end ?? null;
+  const rawPeriodEnd = sub.current_period_end ?? item?.current_period_end ?? null;
+  const freeWeekMember = sub.metadata?.bayse_free_week_member === '1';
+  const inFreeWeek = freeWeekMember && sub.status === 'trialing';
+  const periodEnd = inFreeWeek ? sub.trial_end ?? rawPeriodEnd : rawPeriodEnd;
   return {
     stripe_subscription_id: sub.id,
     stripe_customer_id: typeof sub.customer === 'string' ? sub.customer : sub.customer.id,
     stripe_price_id: item?.price?.id ?? null,
     user_id_hint: sub.metadata?.bayse_user_id ?? null,
-    status: normaliseStatus(sub.status),
+    status: inFreeWeek ? 'active' : normaliseStatus(sub.status),
     trial_end: toIso(sub.trial_end),
     current_period_end: toIso(periodEnd),
     cancel_at_period_end: Boolean(sub.cancel_at_period_end),
     cancel_at: toIso(sub.cancel_at) ?? (sub.cancel_at_period_end ? toIso(periodEnd) : null),
+    free_week_member: freeWeekMember,
   };
 }
 

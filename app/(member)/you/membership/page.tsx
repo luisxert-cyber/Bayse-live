@@ -6,6 +6,11 @@ import { openBillingPortal } from '../actions';
 import { requestStudioLink, redeemStudioCode } from './actions';
 import { createClient } from '@/lib/supabase/server';
 import { formatPence } from '@/lib/types';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { applyFreeWeeks } from '@/lib/billing/referrals';
+import { referralLink } from '@/lib/billing/referral-math';
+import { siteOrigin } from '@/lib/supabase/link';
+import { ReferFriend } from '@/components/you/ReferFriend';
 
 type StudioLink = { status: string; tier: string; verified_until: string | null; ended_at: string | null; studios: { name: string } | null };
 const NOTICE_DAYS = 28;
@@ -17,6 +22,7 @@ const CODE_MSG: Record<string, string> = {
   slow_down: 'Too many tries. Please wait an hour and try again, or ask your studio team.',
   failed: 'We could not check that code just now. Please try again.',
 };
+type Friend = { friend_name: string; joined_at: string; reward_status: string; reward_to: string | null };
 const addDays = (iso: string, days: number) => new Date(new Date(iso).getTime() + days * 86_400_000).toISOString();
 
 export const metadata = { title: 'Membership' };
@@ -30,8 +36,14 @@ const STATUS: Record<string, string> = {
 export default async function Membership({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const user = await requireUser('/you/membership');
-  const m = await loadMember(user.id);
   const supabase = await createClient();
+  // Refer a friend: a free week that could not be added when the friend joined is tried again here,
+  // before the membership is read, so the dates below are already the new ones.
+  const { count: owed } = await supabase.from('referrals').select('id', { count: 'exact', head: true }).eq('referrer_id', user.id).eq('reward_status', 'pending');
+  if ((owed ?? 0) > 0) {
+    try { await applyFreeWeeks(createAdminClient(), user.id); } catch (e) { console.error('[membership] free weeks:', e instanceof Error ? e.message : e); }
+  }
+  const m = await loadMember(user.id);
   const [{ data: eligibleRaw }, { data: linkRows }, { data: studios }, { data: studioPrices }, { data: mySub }] = await Promise.all([
     supabase.rpc('studio_price_eligible'),
     supabase.from('studio_memberships').select('status, tier, verified_until, ended_at, studios(name)').eq('user_id', user.id).order('requested_at', { ascending: false }),
@@ -51,6 +63,17 @@ export default async function Membership({ searchParams }: { searchParams: Promi
   const ending = s ? (s.cancel_at ?? (s.cancel_at_period_end ? s.current_period_end : null)) : null;
   const { data: openRequest } = await supabase.from('cancellation_requests').select('id').eq('user_id', user.id).eq('status', 'pending').limit(1).maybeSingle();
   const cancelRequested = Boolean(openRequest);
+  const liveSub = Boolean(s && ['trialing', 'active', 'past_due'].includes(s.status));
+  let refCode: unknown = null;
+  let friends: Friend[] = [];
+  if (liveSub) {
+    const [code, list] = await Promise.all([supabase.rpc('my_referral_code'), supabase.rpc('my_referrals')]);
+    refCode = code.data;
+    friends = (list.data ?? []) as unknown as Friend[];
+  }
+  const shareLink = typeof refCode === 'string' && refCode ? referralLink(await siteOrigin(), refCode) : null;
+  const weeksAdded = friends.filter((f) => f.reward_status === 'applied').length;
+  const weeksWaiting = friends.length - weeksAdded;
   return (
     <main className="page space-y-5">
       <Link href="/you" className="text-sm text-muted hover:text-ink">← You</Link>
@@ -160,6 +183,25 @@ export default async function Membership({ searchParams }: { searchParams: Promi
                 <button className={buttonClass('secondary')}>Ask my studio to confirm</button>
               </form>
             </>
+          )}
+        </Card>
+      )}
+      {shareLink && (
+        <Card id="refer">
+          <p className="eyebrow">Refer a friend</p>
+          <h2 className="mt-1 text-lg font-semibold">Give 7 days free. Get a free week.</h2>
+          <p className="mt-2 text-sm text-muted">Share your link. When a friend starts a membership with it, your next payment moves back a week. One free week for every friend who joins, with no limit.</p>
+          <div className="mt-3"><ReferFriend link={shareLink} /></div>
+          {friends.length > 0 && (
+            <div className="mt-4 space-y-2 border-t border-stone pt-4 text-sm" data-referrals>
+              <p className="font-medium">{friends.length} {friends.length === 1 ? 'friend has' : 'friends have'} joined · {weeksAdded} free {weeksAdded === 1 ? 'week' : 'weeks'} added</p>
+              <ul className="space-y-1 text-muted">
+                {friends.map((f, i) => (
+                  <li key={i}>{f.friend_name} joined {fmtDate(f.joined_at)} · {f.reward_status === 'applied' ? (f.reward_to ? `free week added, payment moved to ${fmtDate(f.reward_to)}` : 'free week added') : 'free week on its way'}</li>
+                ))}
+              </ul>
+              {weeksWaiting > 0 && <p className="text-muted">{ending ? 'A free week moves your next payment, so it cannot be added while your membership is cancelled.' : s?.status === 'past_due' ? 'Your free week will be added as soon as your overdue payment has gone through.' : 'A free week is still being added. It will show here shortly.'}</p>}
+            </div>
           )}
         </Card>
       )}
