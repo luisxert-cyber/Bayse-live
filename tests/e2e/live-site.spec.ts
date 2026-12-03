@@ -258,7 +258,7 @@ test('pricing asks if you are a studio member and swaps the prices', async ({ pa
   await expect(page.locator('#prices')).not.toContainText('Black');
   // Shown once single-class sales are switched on (Admin → Feature flags).
   const single = page.locator('[data-single-class-link]');
-  if (await single.count()) await expect(single).toHaveText('Book a single live class · £14.99');
+  if (await single.count()) await expect(single).toHaveText('Book a single live class · £9.99');
 });
 
 test('installable: manifest and icons are served', async ({ request }) => {
