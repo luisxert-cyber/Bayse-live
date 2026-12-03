@@ -5,8 +5,8 @@
 import type { Translate } from '../i18n/translate';
 import { gbp, type BillingInterval } from './offer-math';
 
-export function planCtaText(tr: Translate, planName: string, amountPence: number, interval: BillingInterval, trialDays: number): { button: string; line: string } {
-  const price = gbp(amountPence), yearly = interval === 'year';
+export function planCtaText(tr: Translate, planName: string, amountPence: number, interval: BillingInterval, trialDays: number, format: (minor: number) => string = gbp): { button: string; line: string } {
+  const price = format(amountPence), yearly = interval === 'year';
   if (trialDays > 0) return {
     button: tr('Start {n} days free', { n: trialDays }),
     line: yearly ? tr('{n} days free, then {price} billed yearly', { n: trialDays, price }) : tr('{n} days free, then {price} billed every 28 days', { n: trialDays, price }),

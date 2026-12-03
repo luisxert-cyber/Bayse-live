@@ -14,7 +14,6 @@ export const it: Dictionary = {
   "A BAYSE instructor coaching a bird dog in the studio": "Un’istruttrice BAYSE guida un esercizio di bird dog in studio",
   "Online Pilates and wellness, wherever you live": "Pilates e benessere online, ovunque tu viva",
   "Your plan, your classes, your food and your people. All in one app, wherever you live in the UK.": "Il tuo piano, le tue lezioni, la tua alimentazione e la tua community. Tutto in un’unica app, ovunque tu viva.",
-  "From £19.99 every 28 days": "Da £19.99 ogni 28 giorni",
   "Play a free class": "Guarda una lezione gratuita",
   "100% free for 7 days · Cancel any time · No reformer needed": "100% gratis per 7 giorni · Disdici quando vuoi · Non serve il reformer",
   "Live coached classes": "Lezioni guidate dal vivo",
@@ -297,4 +296,9 @@ export const it: Dictionary = {
   "Book your place, see who else is coming and be coached live.": "Prenota il tuo posto, guarda chi altro partecipa e fatti seguire dal vivo.",
   "Showing up adds up": "Ogni lezione conta",
   "Unlock member rewards as your classes add up.": "Sblocca premi man mano che accumuli lezioni.",
+  "From {price} every 28 days": "Da {price} ogni 28 giorni",
+  "The full BAYSE Club for {price} a day": "Tutto The BAYSE Club a {price} al giorno",
+  "{n} single classes come to {total}. Inner Circle is {price} every 28 days, with unlimited live classes.": "{n} lezioni singole costano {total}. Inner Circle costa {price} ogni 28 giorni, con lezioni live illimitate.",
+  "Take three live classes a week and each one works out at {price}.": "Con tre lezioni live a settimana, ognuna ti costa {price}.",
+  "Yes. Foundation is {foundation} a year and Inner Circle is {inner} a year, each paid in one go. Against 13 payments at the every-28-days rate that saves {savingFoundation} and {savingInner}.": "Sì. Foundation costa {foundation} l’anno e Inner Circle {inner} l’anno, ciascuno in un unico pagamento. Rispetto a 13 pagamenti alla tariffa ogni 28 giorni risparmi {savingFoundation} e {savingInner}.",
 };

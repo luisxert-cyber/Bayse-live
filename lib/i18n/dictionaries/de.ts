@@ -14,7 +14,6 @@ export const de: Dictionary = {
   "A BAYSE instructor coaching a bird dog in the studio": "Eine BAYSE Trainerin leitet im Studio die Übung Bird Dog an",
   "Online Pilates and wellness, wherever you live": "Online-Pilates und Wohlbefinden, egal wo du wohnst",
   "Your plan, your classes, your food and your people. All in one app, wherever you live in the UK.": "Dein Plan, deine Kurse, deine Ernährung und deine Community. Alles in einer App, egal wo du wohnst.",
-  "From £19.99 every 28 days": "Ab £19.99 alle 28 Tage",
   "Play a free class": "Kostenlosen Kurs abspielen",
   "100% free for 7 days · Cancel any time · No reformer needed": "7 Tage 100% kostenlos · Jederzeit kündbar · Kein Reformer nötig",
   "Live coached classes": "Angeleitete Live-Kurse",
@@ -297,4 +296,9 @@ export const de: Dictionary = {
   "Book your place, see who else is coming and be coached live.": "Buche deinen Platz, sieh, wer noch dabei ist, und lass dich live coachen.",
   "Showing up adds up": "Dranbleiben zahlt sich aus",
   "Unlock member rewards as your classes add up.": "Schalte Belohnungen frei, je mehr Kurse du machst.",
+  "From {price} every 28 days": "Ab {price} alle 28 Tage",
+  "The full BAYSE Club for {price} a day": "Der ganze BAYSE Club für {price} am Tag",
+  "{n} single classes come to {total}. Inner Circle is {price} every 28 days, with unlimited live classes.": "{n} Einzelkurse kosten zusammen {total}. Inner Circle kostet {price} alle 28 Tage, mit unbegrenzt Live-Kursen.",
+  "Take three live classes a week and each one works out at {price}.": "Bei drei Live-Kursen pro Woche kostet dich jeder nur {price}.",
+  "Yes. Foundation is {foundation} a year and Inner Circle is {inner} a year, each paid in one go. Against 13 payments at the every-28-days rate that saves {savingFoundation} and {savingInner}.": "Ja. Foundation kostet {foundation} im Jahr und Inner Circle {inner} im Jahr, jeweils in einer Zahlung. Gegenüber 13 Zahlungen zum 28-Tage-Preis sparst du {savingFoundation} bzw. {savingInner}.",
 };

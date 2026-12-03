@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { buttonClass } from '@/components/ui';
-import { LIVE_CLASSES_PER_WEEK, LIVE_CLASS_MINUTES, LIVE_CLASSES_PLANNED, LIVE_CLASS_STRUCTURE, PROGRAMMES, CLUBS, FAQS, TIERS, SINGLE_CLASS_PRICE } from '@/lib/site/offer';
+import { LIVE_CLASSES_PER_WEEK, LIVE_CLASS_MINUTES, LIVE_CLASSES_PLANNED, LIVE_CLASS_STRUCTURE, PROGRAMMES, CLUBS, FAQS, TIERS } from '@/lib/site/offer';
 import { ClassLibrary } from '@/components/site/ClassLibrary';
 import { FreeClassButton } from '@/components/site/FreeClassButton';
 import { HeroInstructor } from '@/components/site/HeroInstructor';
@@ -8,12 +8,14 @@ import { SixFeatures } from '@/components/site/SixFeatures';
 import { createClient } from '@/lib/supabase/server';
 import type { TimetableClass } from '@/lib/site/timetable';
 import { LiveTimetable } from '@/components/site/LiveTimetable';
-import { DROP_IN_LABEL, publicBookPath } from '@/lib/live/drop-in';
+import { publicBookPath } from '@/lib/live/drop-in';
 import { sessionId } from '@/lib/live/session';
 import { Icon } from '@/components/site/Graphics';
 import { PlanCard } from '@/components/site/PricingChooser';
 import { recordCompletion } from '@/app/(member)/train/actions';
 import { getI18n } from '@/lib/i18n/server';
+import { annualSaving } from '@/lib/billing/offer-math';
+import { DROP_IN_MINOR, STANDARD_MINOR, currencyForLocale, money } from '@/lib/billing/currency';
 
 // Website sections, shared by the home page and the dedicated pages (Live, Classes, Programmes, Community, Membership, Questions).
 export const PHOTO = {
@@ -33,6 +35,9 @@ const Rule = () => <hr className="border-stone" />;
 const CLUB_ICONS = [Icon.padel, Icon.walk, Icon.coffee, Icon.circle];
 
 export async function LiveSection() {
+  // One class costs £9.99, or €11.99 for visitors reading in a euro language.
+  const { locale } = await getI18n();
+  const singlePrice = money(DROP_IN_MINOR[currencyForLocale(locale)], currencyForLocale(locale), locale);
   const supabase = await createClient();
   const [{ data }, { data: coming }] = await Promise.all([supabase.rpc('public_timetable'), supabase.rpc('public_live_schedule', { p_days: 7 })]);
   const classes = (data ?? []) as TimetableClass[];
@@ -71,9 +76,9 @@ export async function LiveSection() {
             <div id="book-a-class" className="mt-12 scroll-mt-28" data-single-classes>
               <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
                 <h3 className="text-2xl uppercase">Book a single live class</h3>
-                <p className="text-sm text-muted">{SINGLE_CLASS_PRICE} a class · no membership needed</p>
+                <p className="text-sm text-muted">{singlePrice} a class · no membership needed</p>
               </div>
-              <p className="mb-4 max-w-[62ch] text-sm text-muted">Pick a class, pay {SINGLE_CLASS_PRICE} when you book and join it here on the day. Every live class is included with Inner Circle.</p>
+              <p className="mb-4 max-w-[62ch] text-sm text-muted">Pick a class, pay {singlePrice} when you book and join it here on the day. Every live class is included with Inner Circle.</p>
               <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {upcoming.map((c) => (
                   <li key={`${c.class_id}-${c.class_date}`} className="flex flex-col gap-2 border border-stone p-4" data-single-class>
@@ -83,7 +88,7 @@ export async function LiveSection() {
                     <p className="text-xs text-muted">{c.instructors.length > 0 ? `With ${c.instructors.join(' and ')}` : 'With a BAYSE instructor'}</p>
                     {/* A plain link: this address remembers the class, then goes to sign-in or straight to payment. */}
                     {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                    <a href={publicBookPath(sessionId(c.class_id, c.class_date))} rel="nofollow" className="mt-auto inline-flex min-h-[44px] w-full items-center justify-center border border-white px-4 text-center text-xs font-bold uppercase hover:bg-white hover:text-black">{DROP_IN_LABEL}</a>
+                    <a href={publicBookPath(sessionId(c.class_id, c.class_date))} rel="nofollow" className="mt-auto inline-flex min-h-[44px] w-full items-center justify-center border border-white px-4 text-center text-xs font-bold uppercase hover:bg-white hover:text-black">Book this live class · {singlePrice}</a>
                   </li>
                 ))}
               </ul>
@@ -246,8 +251,16 @@ export function MembershipSection() {
   );
 }
 
+// The one answer that quotes prices is written from the visitor's currency. In pounds it reads exactly as in FAQS.
+const PAY_YEARLY = 'Can I pay once a year?';
+
 export async function FaqSection({ limit }: { limit?: number }) {
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
+  const currency = currencyForLocale(locale), P = STANDARD_MINOR[currency];
+  const fmt = (minor: number) => money(minor, currency, locale);
+  const answer = (f: { q: string; a: string }) => f.q !== PAY_YEARLY ? t(f.a)
+    : t('Yes. Foundation is {foundation} a year and Inner Circle is {inner} a year, each paid in one go. Against 13 payments at the every-28-days rate that saves {savingFoundation} and {savingInner}.',
+      { foundation: fmt(P.essential.year), inner: fmt(P.club.year), savingFoundation: fmt(annualSaving(P.essential['28_days'], P.essential.year)), savingInner: fmt(annualSaving(P.club['28_days'], P.club.year)) });
   return (
     <>
         {/* Questions */}
@@ -259,7 +272,7 @@ export async function FaqSection({ limit }: { limit?: number }) {
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
                   {t(f.q)}<span aria-hidden className="text-muted transition-transform group-open:rotate-45">+</span>
                 </summary>
-                <p className="mt-2 text-sm text-muted">{t(f.a)}</p>
+                <p className="mt-2 text-sm text-muted">{answer(f)}</p>
               </details>
             ))}
           </div>

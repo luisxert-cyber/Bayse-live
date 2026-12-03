@@ -8,7 +8,9 @@ import { ensureStripeCustomer } from '@/lib/billing/customer';
 import { hasAccount } from '@/lib/auth/account';
 import { siteOrigin } from '@/lib/supabase/link';
 import { parseSessionId, sessionId } from '@/lib/live/session';
-import { CLASS_COOKIE, DROP_IN_CHECKOUT_MINUTES, DROP_IN_CURRENCY, DROP_IN_PENCE, bookDonePath } from '@/lib/live/drop-in';
+import { CLASS_COOKIE, DROP_IN_CHECKOUT_MINUTES, bookDonePath } from '@/lib/live/drop-in';
+import { DROP_IN_MINOR, currencyForLocale, isCurrency } from '@/lib/billing/currency';
+import { getLocale } from '@/lib/i18n/server';
 
 export type ClassCheckoutStart =
   | { clientSecret: string; error?: undefined }
@@ -46,7 +48,12 @@ export async function createClassCheckout(session: string): Promise<ClassCheckou
   if (entitled === true) return { error: 'class_included' };
 
   const admin = createAdminClient();
-  const { data: started, error: startError } = await admin.rpc('live_class_purchase_start', { p_user: user.id, p_class: parsed.classId, p_date: parsed.date, p_amount: DROP_IN_PENCE });
+  // £9.99, or €11.99 for someone using the Club in a euro language. Pounds are asked for the way they always
+  // were (no currency named), so buying in pounds does not depend on the euro database change being in place.
+  const wanted = currencyForLocale(await getLocale());
+  const { data: started, error: startError } = await admin.rpc('live_class_purchase_start', {
+    p_user: user.id, p_class: parsed.classId, p_date: parsed.date, p_amount: DROP_IN_MINOR[wanted], ...(wanted === 'gbp' ? {} : { p_currency: wanted }),
+  });
   const purchase = (Array.isArray(started) ? started[0] : started) as { id: string | null; status: string | null; stripe_checkout_id: string | null; block: string | null } | null;
   if (startError || !purchase) {
     console.error('[class] could not start a purchase:', startError?.message ?? 'no row');
@@ -71,6 +78,14 @@ export async function createClassCheckout(session: string): Promise<ClassCheckou
       if (existing.status === 'complete') return { error: 'booked' }; // paid or settling: the page shows which
     }
 
+    // Stripe is asked for exactly what the purchase recorded. If this purchase was started earlier in the other
+    // currency (the buyer changed language part-way), the recorded amount and currency are the ones charged, so
+    // the payment always matches the record and is never set aside for a refund by mistake.
+    const { data: recorded } = await admin.from('live_class_purchases').select('amount_pence, currency').eq('id', purchase.id).maybeSingle();
+    const charge = recorded && isCurrency(recorded.currency) && Number.isInteger(recorded.amount_pence) && (recorded.amount_pence as number) > 0
+      ? { currency: recorded.currency, amount: recorded.amount_pence as number }
+      : { currency: wanted, amount: DROP_IN_MINOR[wanted] };
+
     const { data: cls } = await admin.from('live_classes').select('name, starts_at, minutes').eq('id', parsed.classId).maybeSingle();
     const when = cls ? new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${parsed.date}T12:00:00Z`)) + ` · ${String(cls.starts_at).slice(0, 5)} UK time` : parsed.date;
     const base = await siteOrigin();
@@ -85,7 +100,7 @@ export async function createClassCheckout(session: string): Promise<ClassCheckou
       mode: 'payment',
       // Card only, which includes Apple Pay and Google Pay: the payment is confirmed at once.
       payment_method_types: ['card'],
-      line_items: [{ quantity: 1, price_data: { currency: DROP_IN_CURRENCY, unit_amount: DROP_IN_PENCE, product_data: { name: `Live class · ${cls?.name ?? 'BAYSE live class'}`, description: `${when} · ${cls?.minutes ?? 40} minutes · one place` } } }],
+      line_items: [{ quantity: 1, price_data: { currency: charge.currency, unit_amount: charge.amount, product_data: { name: `Live class · ${cls?.name ?? 'BAYSE live class'}`, description: `${when} · ${cls?.minutes ?? 40} minutes · one place` } } }],
       client_reference_id: user.id,
       customer,
       metadata: meta,

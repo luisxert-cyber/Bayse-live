@@ -7,7 +7,8 @@ import { SiteFooter } from '@/components/site/SiteFooter';
 import { buttonClass } from '@/components/ui';
 import { getUser } from '@/lib/auth/session';
 import { hasOnDemand } from '@/lib/auth/access';
-import { LIVE_CLASSES_PLANNED, ON_DEMAND_CLASSES, BUILDER_MOVES, SINGLE_CLASS_PRICE } from '@/lib/site/offer';
+import { LIVE_CLASSES_PLANNED, ON_DEMAND_CLASSES, BUILDER_MOVES } from '@/lib/site/offer';
+import { DROP_IN_MINOR, STANDARD_MINOR, currencyForLocale, money } from '@/lib/billing/currency';
 import { createClient } from '@/lib/supabase/server';
 import { PhoneTour } from '@/components/site/PhoneTour';
 import { FreeClassButton } from '@/components/site/FreeClassButton';
@@ -29,7 +30,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   const user = await getUser().catch(() => null);
   const member = user ? await hasOnDemand() : false;
-  const { t, l } = await getI18n();
+  const { t, l, locale } = await getI18n();
+  // Pounds on the English site, euros in the other languages.
+  const currency = currencyForLocale(locale);
   // The single-class line shows once those sales are switched on (Admin → Feature flags).
   let singleClass = false;
   try { singleClass = (await (await createClient()).rpc('single_class_on_sale')).data === true; } catch { /* left out if it cannot be checked */ }
@@ -48,7 +51,7 @@ export default async function Home() {
             <p className="eyebrow !text-white/80">{t('The BAYSE Club · Pilates, nutrition & personal coaching for women')}</p>
             <h1 className="mt-4 max-w-[14ch] text-[42px] leading-[0.98] sm:text-[68px]">{t('Online Pilates and wellness, wherever you live')}</h1>
             <p className="mt-5 max-w-[40ch] text-[17px] text-white/85 sm:text-lg">{t('Your plan, your classes, your food and your people. All in one app, wherever you live in the UK.')}</p>
-            <p className="mt-4 text-[15px] font-bold uppercase tracking-[0.04em]">{t('From £19.99 every 28 days')}</p>
+            <p className="mt-4 text-[15px] font-bold uppercase tracking-[0.04em]">{t('From {price} every 28 days', { price: money(STANDARD_MINOR[currency].essential['28_days'], currency, locale) })}</p>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
               <Link href="/start/welcome" className="inline-flex min-h-[52px] items-center justify-center bg-white px-7 text-[15px] font-bold uppercase tracking-[0.02em] text-black hover:opacity-90">{t('Start my 7-day free trial')}</Link>
               <FreeClassButton className="inline-flex min-h-[52px] items-center justify-center border border-white/70 px-7 text-[15px] font-bold uppercase tracking-[0.02em] hover:bg-white hover:text-black">▶ {t('Play a free class')}</FreeClassButton>
@@ -105,7 +108,7 @@ export default async function Home() {
             <div>
               <p className="eyebrow">{t('Live · 40 minutes · from anywhere')}</p>
               <p className="mt-2 text-[28px] font-bold uppercase leading-tight sm:text-[36px]">{t('Unlimited live classes: up to {n} a week', { n: LIVE_CLASSES_PLANNED })}</p>
-              <p className="mt-3 max-w-[56ch] text-sm" data-live-offer>{t('Every live class is included with BAYSE Inner Circle, as many as you like.')}{singleClass ? ` ${t('Or book a single class for {price}, no membership needed.', { price: SINGLE_CLASS_PRICE })}` : ''}</p>
+              <p className="mt-3 max-w-[56ch] text-sm" data-live-offer>{t('Every live class is included with BAYSE Inner Circle, as many as you like.')}{singleClass ? ` ${t('Or book a single class for {price}, no membership needed.', { price: money(DROP_IN_MINOR[currency], currency, locale) })}` : ''}</p>
               <p className="mt-3 max-w-[56ch] text-sm text-muted">{t('Early mornings, lunchtimes, afternoons and evenings, with strength, mobility, 50+, prenatal and postnatal classes on the way. The timetable shows which are running now and which are launching soon.')}</p>
             </div>
             <span className="inline-flex min-h-[48px] items-center justify-center bg-white px-6 text-sm font-bold uppercase text-black group-hover:opacity-90">{t('See the timetable')}</span>
