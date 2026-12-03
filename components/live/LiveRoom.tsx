@@ -58,6 +58,15 @@ type Phase = 'ready' | 'checking' | 'loading' | 'connecting' | 'in' | 'problem';
 
 const LEFT_URL = '/live?ok=left';
 
+// Members do not need the list of who else is in the class. Zoom has no setting to remove its People button
+// (its own advice is to hide it with CSS), so these rules hide it in both views. Zoom can rename its buttons
+// in a new SDK version: check this still works whenever SDK_VERSION changes.
+const HIDE_PEOPLE_CSS = `
+  #zmmtg-root button[aria-label*="participants list" i],
+  [data-live-stage] button[title="Participants" i],
+  [data-live-stage] button[aria-label*="participants" i] { display: none !important; }
+`;
+
 /** Adds one script and waits for it. Scripts run in order, each after the one before. */
 function loadScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -243,13 +252,11 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   const bar = (
     <div className="flex h-[52px] shrink-0 items-center gap-3 border-b border-stone px-4 sm:gap-4 sm:px-6" data-live-bar>
       <Wordmark className="h-4 sm:h-5" />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold leading-tight">{name}</p>
-        <p className="truncate text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
-          {time.phase === 'on' && <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-clay align-middle" aria-hidden />}
-          {ended ? 'Finished' : time.phase === 'on' ? 'Live now' : 'Live class'} · {minutes} min
-        </p>
-      </div>
+      {/* No class name here: the member knows which class they joined, and it is on the ready card. */}
+      <p className="min-w-0 flex-1 truncate text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
+        {time.phase === 'on' && <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-clay align-middle" aria-hidden />}
+        {ended ? 'Finished' : time.phase === 'on' ? 'Live now' : 'Live class'}
+      </p>
       {!ended && (
         <div className="shrink-0 text-right" role="timer" aria-label={`${time.label} ${time.value}`} data-live-clock={time.phase}>
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">{time.label}</p>
@@ -274,6 +281,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   if (inClass && !embedded) {
     return (
       <div data-live-room="in" data-live-view="window">
+        <style>{HIDE_PEOPLE_CSS}</style>
         <style>{`
           :root { --live-bar: calc(54px + env(safe-area-inset-top)); }
           #zmmtg-root { top: var(--live-bar) !important; height: calc(100% - var(--live-bar)) !important; transform: translateZ(0); overflow: hidden; }
@@ -288,6 +296,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
 
   return (
     <main className="warm flex h-dvh min-h-dvh flex-col" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }} data-live-room={phase} data-live-view={embedded ? 'page' : 'window'} data-reason={problem?.reason}>
+      <style>{HIDE_PEOPLE_CSS}</style>
       {bar}
       {progress}
 
