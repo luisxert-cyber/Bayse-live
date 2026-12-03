@@ -144,7 +144,8 @@ export function linePath(values: (number | null)[], x: (i: number) => number, y:
 export function niceAxis(series: Series[], unit: Unit, steps = 4): { min: number; max: number; step: number; ticks: number[] } {
   const k = unit === 'money' ? 100 : 1; // money is held in pence; pick round pounds
   const all = series.flatMap((s) => s.values).filter((v): v is number => v !== null && Number.isFinite(v)).map((v) => v / k);
-  let hi = Math.max(0, ...all), lo = Math.min(0, ...all);
+  const lo = Math.min(0, ...all);
+  let hi = Math.max(0, ...all);
   if (hi === lo) hi = unit === 'money' ? 100 : unit === 'count' ? 4 : unit === 'months' ? 4 : unit === 'percent' ? 20 : 4;
   const raw = (hi - lo) / steps;
   const pow = 10 ** Math.floor(Math.log10(raw));
