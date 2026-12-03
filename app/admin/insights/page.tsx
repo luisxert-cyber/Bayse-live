@@ -2,6 +2,8 @@ import { requireStaff } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { money } from '@/lib/teach/format';
 import { DAYS, clock } from '@/lib/site/timetable';
+import { buildKpis, type KpiMonth } from '@/lib/reports/kpis';
+import { KpiCard } from '@/components/staff/KpiCard';
 
 export const metadata = { title: 'Reports' };
 export const dynamic = 'force-dynamic';
@@ -22,9 +24,12 @@ const Tile = ({ label, value, sub }: { label: string; value: string | number; su
 export default async function Insights() {
   await requireStaff('overview');
   const supabase = await createClient();
-  const { data } = await supabase.rpc('admin_reports');
+  const [{ data }, { data: kpiData }] = await Promise.all([supabase.rpc('admin_reports'), supabase.rpc('admin_kpis')]);
   const r = data as R | null;
   if (!r) return <p className="text-sm text-muted">Reports are not available.</p>;
+  const kpiRows = (Array.isArray(kpiData) ? kpiData : []) as KpiMonth[];
+  const kpiMonths = kpiRows.map((k) => k.month);
+  const groups = buildKpis(kpiRows);
   const b = r.black;
   const cost = b.completed * r.instructor_rate_pence;
   const peak = Math.max(1, ...r.attendance_by_hour.map((h) => h.attended));
@@ -32,8 +37,17 @@ export default async function Insights() {
     <div className="space-y-7">
       <div>
         <h1 className="text-xl font-semibold">Reports</h1>
-        <p className="mt-1 text-sm text-muted">Trials, churn, live attendance and Black profitability. Figures fill in as real members join and pay; automatic test accounts are left out.</p>
+        <p className="mt-1 text-sm text-muted">The latest figure for each KPI, its change on the month before and its trend over the last 12 months, then trials, live attendance and Black profitability. Figures fill in as real members join and pay; automatic test accounts are left out.</p>
       </div>
+      {kpiRows.length > 0 && groups.map((g) => (
+        <section key={g.title}>
+          <p className="text-sm font-bold uppercase tracking-[0.08em]">{g.title}</p>
+          <p className="mb-2 text-xs text-muted">{g.about}</p>
+          <div className="grid grid-cols-1 gap-px border border-stone bg-stone sm:grid-cols-2">
+            {g.kpis.map((k) => <KpiCard key={k.key} kpi={k} months={kpiMonths} />)}
+          </div>
+        </section>
+      ))}
       <section>
         <p className="mb-2 text-sm font-bold uppercase tracking-[0.08em]">Trials and churn</p>
         <div className="grid grid-cols-2 gap-px border border-stone bg-stone lg:grid-cols-4">

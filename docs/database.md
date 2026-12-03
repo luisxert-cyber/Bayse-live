@@ -58,3 +58,7 @@ Groups (`global`, `studio`, `programme`, `circle` capped at 10 to 20, `topic`), 
 - Reports always start open; only moderators see and resolve them; the reporter is told the outcome. Only moderators can hide content.
 
 Tests: `supabase/tests/community_test.sql`, 48 checks, all passing on 18 November 2026.
+
+## Exec KPIs (migration `20261203000300_admin_kpis.sql`)
+
+`admin_kpis()` returns one row per calendar month (UK time) for the last 12 months, for Admin → Reports: recurring revenue, estimated revenue, live members, joiners and cancellations, membership length, active members, live class bookings and attendance, and trial outcomes. Admins only; test accounts are left out. The database keeps no payment history, so past months are rebuilt from each subscription's dates and revenue is an estimate from renewal dates (Stripe is the record of what was taken). Live classes have no size limit, so show-up rate and members per class stand in for capacity utilisation and class occupancy. The cards are built in `lib/reports/kpis.ts` (unit tests in `tests/unit/kpis.test.ts`). Until the migration is applied to the live database the Reports screen simply leaves the KPI cards out.
