@@ -139,3 +139,33 @@ export function linePath(values: (number | null)[], x: (i: number) => number, y:
   });
   return d.trim();
 }
+
+/** A y-axis with round steps that always includes zero. With no figures yet it still gives a sensible empty axis. */
+export function niceAxis(series: Series[], unit: Unit, steps = 4): { min: number; max: number; step: number; ticks: number[] } {
+  const k = unit === 'money' ? 100 : 1; // money is held in pence; pick round pounds
+  const all = series.flatMap((s) => s.values).filter((v): v is number => v !== null && Number.isFinite(v)).map((v) => v / k);
+  let hi = Math.max(0, ...all), lo = Math.min(0, ...all);
+  if (hi === lo) hi = unit === 'money' ? 100 : unit === 'count' ? 4 : unit === 'months' ? 4 : unit === 'percent' ? 20 : 4;
+  const raw = (hi - lo) / steps;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const f = raw / pow;
+  let step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * pow;
+  if (unit === 'count' && step < 1) step = 1; // people come in whole numbers
+  const min = Math.floor(lo / step + 1e-9) * step, max = Math.ceil(hi / step - 1e-9) * step;
+  const ticks: number[] = [];
+  for (let v = min; v <= max + step / 2; v += step) ticks.push(Math.round(v * 1e6) / 1e6 * k);
+  return { min: min * k, max: max * k, step: step * k, ticks };
+}
+
+/** Short axis label: whole pounds, whole percents where the step allows. */
+export function formatTick(v: number, unit: Unit, step: number): string {
+  const dp = (n: number) => (Number.isInteger(Math.round(n * 1e6) / 1e6) ? 0 : Number.isInteger(Math.round(n * 1e7) / 1e6) ? 1 : 2);
+  switch (unit) {
+    case 'money': { const d = dp(step / 100); return `£${(v / 100).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d })}`; }
+    case 'percent': return `${v.toFixed(dp(step))}%`;
+    case 'months': return `${v.toFixed(dp(step))} mo`;
+    default: return v.toLocaleString('en-GB', { minimumFractionDigits: dp(step), maximumFractionDigits: dp(step) });
+  }
+}
+
+export const shortMonth = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1] ?? '';

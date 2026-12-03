@@ -43,8 +43,8 @@ export default async function Insights() {
         <section key={g.title}>
           <p className="text-sm font-bold uppercase tracking-[0.08em]">{g.title}</p>
           <p className="mb-2 text-xs text-muted">{g.about}</p>
-          <div className="grid grid-cols-1 gap-px border border-stone bg-stone sm:grid-cols-2">
-            {g.kpis.map((k) => <KpiCard key={k.key} kpi={k} months={kpiMonths} />)}
+          <div className="grid grid-cols-1 gap-px border border-stone bg-stone lg:grid-cols-2">
+            {g.kpis.map((k, i) => <KpiCard key={k.key} kpi={k} months={kpiMonths} wide={g.kpis.length % 2 === 1 && i === g.kpis.length - 1} />)}
           </div>
         </section>
       ))}
