@@ -30,10 +30,14 @@ export async function myClasses(instructorId: string) {
   const isoDow = ((ukToday.getDay() + 6) % 7) + 1;
   const todayIso = `${ukToday.getFullYear()}-${String(ukToday.getMonth() + 1).padStart(2, '0')}-${String(ukToday.getDate()).padStart(2, '0')}`;
   type C = { id: string; name: string; weekday: number; starts_at: string; minutes: number; active: boolean; one_off_date: string | null };
-  // Only classes still running: not removed, and a one-off only until its date has passed.
-  return (data ?? []).filter((row) => { const c = row.live_classes as unknown as C | null; return !!c && c.active && (!c.one_off_date || c.one_off_date >= todayIso); }).map((row) => {
+  const nowMin = ukToday.getHours() * 60 + ukToday.getMinutes();
+  // A class is over for today once its start time plus its length has passed (UK time).
+  const overToday = (c: C) => Number(c.starts_at.slice(0, 2)) * 60 + Number(c.starts_at.slice(3, 5)) + c.minutes <= nowMin;
+  // Only classes still to come: not removed, and a one-off only until it has finished.
+  return (data ?? []).filter((row) => { const c = row.live_classes as unknown as C | null; return !!c && c.active && (!c.one_off_date || c.one_off_date > todayIso || (c.one_off_date === todayIso && !overToday(c))); }).map((row) => {
     const c = row.live_classes as unknown as C;
-    const ahead = c.one_off_date ? Math.round((Date.parse(`${c.one_off_date}T00:00:00Z`) - Date.parse(`${todayIso}T00:00:00Z`)) / 864e5) : (c.weekday - isoDow + 7) % 7;
+    // A weekly class that has already finished today next runs in a week.
+    const ahead = c.one_off_date ? Math.round((Date.parse(`${c.one_off_date}T00:00:00Z`) - Date.parse(`${todayIso}T00:00:00Z`)) / 864e5) : ((c.weekday - isoDow + 7) % 7) || (overToday(c) ? 7 : 0);
     const next = new Date(ukToday); next.setDate(ukToday.getDate() + ahead);
     const nextIso = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
     return { ...c, lead: row.lead, nextIso, nextDate: next.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), daysAhead: ahead, joinUrl: links?.find((l) => l.class_id === c.id)?.join_url ?? null };
