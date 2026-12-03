@@ -5,7 +5,7 @@ import { Wordmark } from '@/components/ui/Wordmark';
 import { ClassChat } from '@/components/live/ClassChat';
 import { REFUSAL_TEXT, HOST_REFUSAL_TEXT, donePath, type JoinRefusal, type HostRefusal } from '@/lib/live/session';
 import { joiningLines, lineAt } from '@/lib/live/joining-lines';
-import { holdingText, isHoldingScreen, roomClock, stageSize, wantsEmbeddedView } from '@/lib/live/room';
+import { holdingText, isHoldingScreen, roomClock, stageSize, wantsEmbeddedView, zoomFailure } from '@/lib/live/room';
 
 /**
  * The live class room, in three parts:
@@ -104,16 +104,40 @@ function loadScript(src: string): Promise<void> {
 const zoomRoot = () => document.getElementById('zmmtg-root');
 const showZoom = (on: boolean) => { const r = zoomRoot(); if (r) r.style.display = on ? 'block' : 'none'; };
 
-/** Zoom's own reason, in plain words, for the failures members are most likely to meet. */
-function zoomProblem(e: ZoomError): Problem {
-  const code = e?.errorCode;
-  const detail = code ? ` (code ${code})` : '';
-  if (code === 3008) return { title: 'Your instructor has not opened the room yet', body: 'Give it a moment, then tap Try again.', retry: true, app: false, reason: `zoom-${code}` };
+// Zoom draws its own error pop-ups at the top of the page, outside #zmmtg-root, so hiding the root does not hide
+// them. When a join fails the BAYSE screen explains it instead. Zoom can rename these in a new SDK version:
+// check this still works whenever SDK_VERSION changes.
+const ZOOM_DIALOGS = '.ReactModal__Overlay, .zm-modal, .zm-modal-legacy, .zmwebsdk-MuiDialog-root';
+const HIDE_ZOOM_DIALOGS_CSS = `${ZOOM_DIALOGS} { display: none !important; }`;
+const hideZoomDialogs = () => { document.querySelectorAll<HTMLElement>(ZOOM_DIALOGS).forEach((el) => { el.style.display = 'none'; }); };
+
+/** Zoom's own reason, in plain words, for the failures people are most likely to meet. */
+function zoomProblem(e: ZoomError, host: boolean): Problem {
+  const f = zoomFailure(e);
+  const detail = f.code !== 'unknown' ? ` (code ${f.code})` : '';
+  if (f.code === '3008') return { title: 'Your instructor has not opened the room yet', body: 'Give it a moment, then tap Try again.', retry: true, app: false, reason: 'zoom-3008' };
+  if (host && f.token) {
+    return {
+      title: 'The class could not be started from here',
+      body: `This is a set-up problem on the BAYSE side, not your phone or your connection. Open the class in Zoom instead to start it now, and let BAYSE know.${detail}`,
+      retry: true, app: true, reason: `zoom-token-${f.code}`,
+    };
+  }
   return {
     title: 'We could not connect you to the class',
     body: `Check your connection and tap Try again. If it keeps happening, open the class another way.${detail}`,
-    retry: true, app: true, reason: `zoom-${code ?? 'unknown'}`,
+    retry: true, app: true, reason: `zoom-${f.code}`,
   };
+}
+
+/** Tell the Club what Zoom said, so a failed join can be traced in the site log. Never holds anything secret. */
+function reportZoomFailure(session: string, host: boolean, view: 'page' | 'window', e: ZoomError) {
+  try {
+    void fetch('/api/live/problem', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', keepalive: true,
+      body: JSON.stringify({ session, host, view, ...zoomFailure(e) }),
+    }).catch(() => undefined);
+  } catch { /* reporting must never get in the way */ }
 }
 
 const REFUSAL_LINK: Partial<Record<JoinRefusal, { href: string; label: string }>> = {
@@ -215,6 +239,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
 
   const fail = useCallback((p: Problem) => {
     showZoom(false);
+    hideZoomDialogs();
     busy.current = false;
     setVeil(false);
     setWatching(false);
@@ -330,7 +355,8 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
         setPhase('in');
       } catch (e) {
         const known = typeof e === 'object' && e !== null && 'errorCode' in e;
-        fail(known ? zoomProblem(e as ZoomError) : { title: 'This browser could not open the class', body: 'Try the latest Chrome, Edge or Safari, or open the class another way.', retry: true, app: true, reason: 'sdk-init' });
+        if (known) reportZoomFailure(session, !!host, 'page', e as ZoomError);
+        fail(known ? zoomProblem(e as ZoomError, !!host) : { title: 'This browser could not open the class', body: 'Try the latest Chrome, Edge or Safari, or open the class another way.', retry: true, app: true, reason: 'sdk-init' });
       }
       return;
     }
@@ -344,7 +370,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
       const reveal = () => { if (shown) return; shown = true; busy.current = false; setHolding(isHoldingScreen(zoomRoot()?.textContent)); showZoom(true); setPhase('in'); };
       // Zoom may be waiting on the member (a permission prompt, or the instructor letting people in): do not hide that for long.
       const fallback = setTimeout(reveal, REVEAL_AFTER_MS);
-      const stop = (e: ZoomError) => { clearTimeout(fallback); if (!shown) fail(zoomProblem(e)); };
+      const stop = (e: ZoomError) => { clearTimeout(fallback); if (shown) return; reportZoomFailure(session, !!host, 'window', e); fail(zoomProblem(e, !!host)); };
       ZoomMtg.setZoomJSLib(SDK_BASE, '/av');
       ZoomMtg.preLoadWasm();
       ZoomMtg.prepareWebSDK();
@@ -590,6 +616,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   return (
     <main className="live-room flex h-dvh min-h-dvh flex-col" style={{ paddingTop: 'env(safe-area-inset-top)' }} data-live-room={phase} data-live-view={embedded ? 'page' : 'window'} data-reason={problem?.reason}>
       {!host && <style>{HIDE_PEOPLE_CSS}</style>}
+      {phase === 'problem' && <style>{HIDE_ZOOM_DIALOGS_CSS}</style>}
       {bar}
       {progress}
 
