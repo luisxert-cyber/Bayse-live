@@ -98,7 +98,7 @@ export default async function Membership({ searchParams }: { searchParams: Promi
     const from = bill.prices;
     if (from && from.audience !== 'studio' && bill.plan_id && isSellablePlan(bill.plans?.key, bill.plans?.sellable) && (from.billing_interval === 'year' || from.billing_interval === '28_days')) {
       const other = from.billing_interval === 'year' ? '28_days' : 'year';
-      const { data: sibling } = await admin.from('prices').select('amount_pence').eq('plan_id', bill.plan_id).eq('audience', 'standard').eq('billing_interval', other).eq('active', true).not('stripe_price_id', 'is', null).limit(1).maybeSingle();
+      const { data: sibling } = await admin.from('prices').select('amount_pence').eq('plan_id', bill.plan_id).eq('audience', 'standard').eq('currency', from.currency ?? 'gbp').eq('billing_interval', other).eq('active', true).not('stripe_price_id', 'is', null).limit(1).maybeSingle();
       if (sibling) switchTo = { interval: other, amount_pence: sibling.amount_pence as number };
     }
   }

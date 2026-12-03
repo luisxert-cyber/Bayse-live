@@ -14,7 +14,6 @@ export const nl: Dictionary = {
   "A BAYSE instructor coaching a bird dog in the studio": "Een BAYSE instructeur begeleidt een bird dog in de studio",
   "Online Pilates and wellness, wherever you live": "Online Pilates en wellness, waar je ook woont",
   "Your plan, your classes, your food and your people. All in one app, wherever you live in the UK.": "Jouw plan, jouw lessen, jouw voeding en jouw mensen. Alles in één app, waar je ook woont.",
-  "From £19.99 every 28 days": "Vanaf £19.99 per 28 dagen",
   "Play a free class": "Speel een gratis les af",
   "100% free for 7 days · Cancel any time · No reformer needed": "7 dagen 100% gratis · Altijd opzegbaar · Geen reformer nodig",
   "Live coached classes": "Begeleide live lessen",
@@ -297,4 +296,9 @@ export const nl: Dictionary = {
   "Book your place, see who else is coming and be coached live.": "Boek je plek, zie wie er nog meer komt en word live gecoacht.",
   "Showing up adds up": "Elke les telt",
   "Unlock member rewards as your classes add up.": "Speel beloningen vrij naarmate je meer lessen volgt.",
+  "From {price} every 28 days": "Vanaf {price} per 28 dagen",
+  "The full BAYSE Club for {price} a day": "De hele BAYSE Club voor {price} per dag",
+  "{n} single classes come to {total}. Inner Circle is {price} every 28 days, with unlimited live classes.": "{n} losse lessen kosten samen {total}. Inner Circle kost {price} per 28 dagen, met onbeperkt live lessen.",
+  "Take three live classes a week and each one works out at {price}.": "Volg je drie live lessen per week, dan kost elke les {price}.",
+  "Yes. Foundation is {foundation} a year and Inner Circle is {inner} a year, each paid in one go. Against 13 payments at the every-28-days rate that saves {savingFoundation} and {savingInner}.": "Ja. Foundation kost {foundation} per jaar en Inner Circle {inner} per jaar, elk in één keer betaald. Vergeleken met 13 betalingen tegen het tarief per 28 dagen bespaar je {savingFoundation} en {savingInner}.",
 };

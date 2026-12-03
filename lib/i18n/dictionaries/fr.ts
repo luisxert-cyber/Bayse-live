@@ -14,7 +14,6 @@ export const fr: Dictionary = {
   "A BAYSE instructor coaching a bird dog in the studio": "Une instructrice BAYSE guidant un exercice de bird dog au studio",
   "Online Pilates and wellness, wherever you live": "Pilates et bien-être en ligne, où que tu vives",
   "Your plan, your classes, your food and your people. All in one app, wherever you live in the UK.": "Ton programme, tes cours, ton alimentation et ta communauté. Tout dans une seule appli, où que tu vives.",
-  "From £19.99 every 28 days": "À partir de £19.99 tous les 28 jours",
   "Play a free class": "Voir un cours gratuit",
   "100% free for 7 days · Cancel any time · No reformer needed": "100% gratuit pendant 7 jours · Résiliable à tout moment · Pas besoin de reformer",
   "Live coached classes": "Cours guidés en direct",
@@ -297,4 +296,9 @@ export const fr: Dictionary = {
   "Book your place, see who else is coming and be coached live.": "Réserve ta place, vois qui d’autre vient et profite d’un coaching en direct.",
   "Showing up adds up": "Chaque séance compte",
   "Unlock member rewards as your classes add up.": "Débloque des récompenses à mesure que tes cours s’additionnent.",
+  "From {price} every 28 days": "À partir de {price} tous les 28 jours",
+  "The full BAYSE Club for {price} a day": "Tout The BAYSE Club pour {price} par jour",
+  "{n} single classes come to {total}. Inner Circle is {price} every 28 days, with unlimited live classes.": "{n} cours à l’unité reviennent à {total}. Inner Circle coûte {price} tous les 28 jours, avec cours en direct illimités.",
+  "Take three live classes a week and each one works out at {price}.": "Avec trois cours en direct par semaine, chacun te revient à {price}.",
+  "Yes. Foundation is {foundation} a year and Inner Circle is {inner} a year, each paid in one go. Against 13 payments at the every-28-days rate that saves {savingFoundation} and {savingInner}.": "Oui. Foundation coûte {foundation} par an et Inner Circle {inner} par an, chacun en un seul paiement. Par rapport à 13 paiements au tarif de tous les 28 jours, tu économises {savingFoundation} et {savingInner}.",
 };

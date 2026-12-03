@@ -37,4 +37,39 @@ Live classes stay in English.
 | 5 | Content held in the database (programmes, class names, recipes), emails, legal pages | Not started |
 | 6 | Search: sitemap and language links for each page, translated page titles; then switch `LANGUAGES_LIVE` on | Not started |
 
-Not decided yet: prices are shown in pounds in every language. The staff back office stays in English.
+The staff back office stays in English.
+
+## Euro prices
+
+English is priced in pounds. Spanish, German, French, Italian and Dutch are priced in euros (decided 4 Dec 2026:
+£1 = €1.20, rounded to tidy prices).
+
+| | Pounds | Euros |
+| --- | --- | --- |
+| Foundation, every 28 days | £19.99 | €23.99 |
+| Foundation, a year | £169 | €199 |
+| Inner Circle, every 28 days | £39.99 | €47.99 |
+| Inner Circle, a year | £339 | €399 |
+| Single live class | £9.99 | €11.99 |
+
+- The amounts live in `lib/billing/currency.ts`. `money()` writes an amount the way each language does ("47,99 €").
+- The payment step only offers prices in the member's own currency, so nobody is shown the same membership twice.
+- Studio member prices are pounds only, so a verified studio member always sees pounds.
+- What is charged is always the Stripe price mapped to the row in `public.prices`, checked for amount and currency.
+
+### To switch euro payments on (needs the owner's go-ahead, in this order)
+
+1. Publish the code (safe by itself: with no euro rows in the database nothing changes).
+2. Apply `supabase/migrations/20261204000400_euro_prices.sql` to the live database.
+3. Create four euro prices in the live BAYSE Club Stripe account (the "Bayse Education & Hot Mat" account only) and
+   map each one in Admin → Plans and prices. A price whose amount, currency or interval does not match is refused.
+4. Buy one euro membership and one euro single class with a real card, then cancel and refund them.
+
+### Still showing pounds to euro visitors (to fix as each page is translated, before the languages are switched on)
+
+- Pricing page (`app/pricing/page.tsx`): page title, the comparison table and its own questions.
+- Member Live tab and the live class room: the "Book this live class · £9.99" button.
+- "Inner Circle" prompts shown to single-class buyers (`components/live/InnerCirclePitch.tsx`, `ClassComplete.tsx`).
+- Private 1-to-1 sessions are charged in pounds only (`lib/billing/sessions.ts`).
+- Back office reports add up pence and cents as if they were one currency.
+

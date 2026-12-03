@@ -72,11 +72,12 @@ export function parseInterval(v: unknown): BillingInterval | null {
  * The button and the line beside it on a plan card.
  * - Eligible for the free trial: "Start 7 days free" · "7 days free, then £339 billed yearly".
  * - Not eligible (has had a membership before): "Join Inner Circle" · "£339 due today, then billed yearly".
+ * `format` writes the amount; it is pounds unless the member pays in euros (lib/billing/currency.ts).
  */
-export function planCta(planName: string, amountPence: number, interval: string, trialDays: number): { button: string; line: string } {
+export function planCta(planName: string, amountPence: number, interval: string, trialDays: number, format: (minor: number) => string = gbp): { button: string; line: string } {
   const short = planName.replace(/^BAYSE /, '');
-  if (trialDays > 0) return { button: `Start ${trialDays} days free`, line: `${trialDays} days free, then ${gbp(amountPence)} ${billedText(interval)}` };
-  return { button: `Join ${short}`, line: `${gbp(amountPence)} due today, then ${billedText(interval)}` };
+  if (trialDays > 0) return { button: `Start ${trialDays} days free`, line: `${trialDays} days free, then ${format(amountPence)} ${billedText(interval)}` };
+  return { button: `Join ${short}`, line: `${format(amountPence)} due today, then ${billedText(interval)}` };
 }
 
 // The plan a visitor picked on the pricing page, carried through sign-up in a cookie until the payment step.

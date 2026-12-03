@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { TIERS, BILLING, STUDIO_NOTE, SINGLE_CLASS_PRICE, type Tier } from '@/lib/site/offer';
-import { PITCH } from '@/lib/live/membership-pitch';
-import { ANNUAL_OFFER, ANNUAL_SAVING_NOTE, INTERVAL_LABEL, PLAN_COOKIE, PLAN_COOKIE_MINUTES, STANDARD_PENCE, planChoiceValue, type BillingInterval } from '@/lib/billing/offer-math';
+import { TIERS, BILLING, STUDIO_NOTE, type Tier } from '@/lib/site/offer';
+import { ANNUAL_OFFER, ANNUAL_SAVING_NOTE, INTERVAL_LABEL, PLAN_COOKIE, PLAN_COOKIE_MINUTES, annualSaving, monthlyEquivalent, planChoiceValue, yearAt28DayRate, type BillingInterval } from '@/lib/billing/offer-math';
+import { DROP_IN_MINOR, STANDARD_MINOR, currencyForLocale, money } from '@/lib/billing/currency';
 import { useI18n } from '@/lib/i18n/client';
 import { planCtaText } from '@/lib/billing/offer-text';
 
@@ -40,12 +40,19 @@ type CardProps = {
 // The translator is called `tr` in this file because `t` is already the plan (tier) on a card.
 /** One plan, with its full price and billing interval beside the button. */
 export function PlanCard({ t, studio = false, interval = '28_days', trialEligible = true, signedIn = false }: CardProps) {
-  const { t: tr } = useI18n();
+  const { t: tr, locale } = useI18n();
   const featured = t.key === 'club', free = studio && t.key === 'essential';
   const annual = !studio && interval === 'year';
-  const pence = STANDARD_PENCE[t.key][annual ? 'year' : '28_days'];
-  const highlight = studio ? tr(t.studioHighlight) : annual ? tr('Save {amount} a year', { amount: t.annualSaving }) : tr(t.highlight);
-  const cta = planCtaText(tr, t.name, pence, annual ? 'year' : '28_days', trialEligible ? 7 : 0);
+  // Pounds on the English site, euros in the other languages. Studio member prices are pounds only.
+  const currency = studio ? 'gbp' : currencyForLocale(locale);
+  const fmt = (minor: number) => money(minor, currency, locale);
+  const every28 = STANDARD_MINOR[currency][t.key]['28_days'], yearly = STANDARD_MINOR[currency][t.key].year;
+  const pence = annual ? yearly : every28;
+  // The same figures the pound cards have always shown, worked out from this currency's prices.
+  const price = studio ? t.price : fmt(every28), yearPrice = fmt(yearly);
+  const highlight = studio ? tr(t.studioHighlight) : annual ? tr('Save {amount} a year', { amount: fmt(annualSaving(every28, yearly)) })
+    : t.highlight ? tr('The full BAYSE Club for {price} a day', { price: fmt(Math.round(every28 / 28)) }) : '';
+  const cta = planCtaText(tr, t.name, pence, annual ? 'year' : '28_days', trialEligible ? 7 : 0, fmt);
   const href = signedIn ? `/join?plan=${t.key}&billing=${annual ? 'year' : '28_days'}` : '/start/welcome';
   return (
     <div className={`relative flex min-w-0 flex-col gap-3 p-6 ${featured ? 'border-2 border-white bg-surface md:-my-3 md:py-9' : 'border border-stone'}`}
@@ -54,14 +61,14 @@ export function PlanCard({ t, studio = false, interval = '28_days', trialEligibl
         : <p className="text-xs font-bold uppercase text-muted">{tr(t.tagline)}</p>}
       <p className="text-2xl font-bold uppercase">{t.name}</p>
       <p data-price>
-        <span className="text-[40px] font-bold leading-none">{studio ? tr(t.studioPrice) : annual ? t.annual : t.price}</span>{' '}
-        {free ? <span className="text-sm text-muted">{tr('usually')} <span className="line-through">{t.price}</span></span>
+        <span className="text-[40px] font-bold leading-none">{studio ? tr(t.studioPrice) : annual ? yearPrice : price}</span>{' '}
+        {free ? <span className="text-sm text-muted">{tr('usually')} <span className="line-through">{price}</span></span>
           : annual ? <span className="text-sm text-muted">{tr('a year · billed yearly')}</span>
-          : <span className="text-sm text-muted">{tr(BILLING)}{studio ? <> · {tr('usually')} <span className="line-through">{t.price}</span></> : null}</span>}
+          : <span className="text-sm text-muted">{tr(BILLING)}{studio ? <> · {tr('usually')} <span className="line-through">{price}</span></> : null}</span>}
       </p>
-      {annual && <p className="-mt-1 text-sm text-muted">{tr('Works out at {monthly} a calendar month. The full {annual} is billed once a year.', { monthly: t.annualMonthly, annual: t.annual })}</p>}
+      {annual && <p className="-mt-1 text-sm text-muted">{tr('Works out at {monthly} a calendar month. The full {annual} is billed once a year.', { monthly: fmt(monthlyEquivalent(yearly)), annual: yearPrice })}</p>}
       {highlight && <p className={`px-3 py-2 text-sm font-bold ${featured ? 'bg-white text-black' : 'border border-stone'}`}>{highlight}</p>}
-      {annual && <p className="-mt-1 text-xs text-muted">{tr('{annual} against {total} for 13 payments of {price}.', { annual: t.annual, total: t.yearAt28, price: t.price })}</p>}
+      {annual && <p className="-mt-1 text-xs text-muted">{tr('{annual} against {total} for 13 payments of {price}.', { annual: yearPrice, total: fmt(yearAt28DayRate(every28)), price })}</p>}
       <p className="text-sm text-muted">{tr(t.bestFor)}</p>
       <ul className="flex-1 space-y-2 text-[15px]">
         {(t.items as readonly string[]).map((i) => <li key={i} className="flex gap-3"><Tick />{tr(i)}</li>)}
@@ -105,7 +112,12 @@ function BillingToggle({ interval, onChange }: { interval: BillingInterval; onCh
 /** `studio` is kept for older callers; both pages show the same question. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function PricingChooser({ studio: _layout = 'full', trialEligible = true, signedIn = false, singleClass = false }: { studio?: 'full' | 'summary'; trialEligible?: boolean; signedIn?: boolean; singleClass?: boolean }) {
-  const { t: tr, l } = useI18n();
+  const { t: tr, l, locale } = useI18n();
+  // Pay as you go, in the visitor's currency: what one class costs, and how that compares with Inner Circle.
+  const currency = currencyForLocale(locale);
+  const fmt = (minor: number) => money(minor, currency, locale);
+  const oneClass = DROP_IN_MINOR[currency], innerCircle = STANDARD_MINOR[currency].club['28_days'];
+  const classesForOne = Math.floor(innerCircle / oneClass);
   const [answer, setAnswer] = useState<Answer>(null);
   const [interval, setBilling] = useState<BillingInterval>('28_days');
 
@@ -177,13 +189,13 @@ export function PricingChooser({ studio: _layout = 'full', trialEligible = true,
             <h2 className="mt-2 text-[30px] sm:text-[40px]">{tr('Single live class')}</h2>
             <p className="mt-3 max-w-[60ch] text-muted">{tr('No membership and nothing renews. Pick a class on the timetable, pay when you book and join it live on the day.')}</p>
             <div className="mt-6 border border-stone p-5 sm:max-w-xl sm:p-6">
-              <p><span className="text-[40px] font-bold leading-none">{SINGLE_CLASS_PRICE}</span> <span className="text-sm text-muted">{tr('a class · paid when you book')}</span></p>
+              <p><span className="text-[40px] font-bold leading-none">{fmt(oneClass)}</span> <span className="text-sm text-muted">{tr('a class · paid when you book')}</span></p>
               <ul className="mt-4 space-y-2 text-sm">
                 <li className="flex gap-2"><Tick /><span>{tr('One place in one live class with a BAYSE instructor')}</span></li>
                 <li className="flex gap-2"><Tick /><span>{tr('Live classes only: on-demand, your plan, nutrition, progress and the community come with a membership')}</span></li>
               </ul>
-              <Link href={l('/live-classes#book-a-class')} className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center border border-white px-6 text-sm font-bold uppercase hover:bg-white hover:text-black" data-single-class-link>{tr('Book a single live class')} · {SINGLE_CLASS_PRICE}</Link>
-              <p className="mt-4 text-xs text-muted" data-payg-compare>{tr(PITCH.maths)} {tr(PITCH.perClass)}</p>
+              <Link href={l('/live-classes#book-a-class')} className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center border border-white px-6 text-sm font-bold uppercase hover:bg-white hover:text-black" data-single-class-link>{tr('Book a single live class')} · {fmt(oneClass)}</Link>
+              <p className="mt-4 text-xs text-muted" data-payg-compare>{tr('{n} single classes come to {total}. Inner Circle is {price} every 28 days, with unlimited live classes.', { n: classesForOne, total: fmt(classesForOne * oneClass), price: fmt(innerCircle) })} {tr('Take three live classes a week and each one works out at {price}.', { price: fmt(Math.round(innerCircle / 12)) })}</p>
             </div>
           </div>
         )}

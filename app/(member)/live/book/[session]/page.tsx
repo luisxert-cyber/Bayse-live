@@ -15,8 +15,9 @@ import { InnerCirclePitch } from '@/components/live/InnerCirclePitch';
 import { PITCH } from '@/lib/live/membership-pitch';
 import { parseSessionId, roomPath } from '@/lib/live/session';
 import { settleClassCheckout } from '@/lib/live/drop-in-server';
-import { BLOCK_TEXT, DROP_IN_LABEL, DROP_IN_PENCE, bookPath, innerCircleUpsell, type Block, type CheckoutLike } from '@/lib/live/drop-in';
-import { gbp } from '@/lib/billing/offer-math';
+import { BLOCK_TEXT, bookPath, innerCircleUpsell, type Block, type CheckoutLike } from '@/lib/live/drop-in';
+import { DROP_IN_MINOR, STANDARD_MINOR, currencyForLocale, money } from '@/lib/billing/currency';
+import { getI18n } from '@/lib/i18n/server';
 import { bookClass } from '../../actions';
 
 export const metadata = { title: 'Book a live class', robots: { index: false, follow: false } };
@@ -37,6 +38,13 @@ export default async function BookClass({ params, searchParams }: { params: Prom
   const sp = await searchParams;
   const path = bookPath(raw);
   const user = await requireUser(path);
+  // £9.99, or €11.99 for someone using the Club in a euro language (the server charges the same).
+  const { locale } = await getI18n();
+  const currency = currencyForLocale(locale);
+  const fmt = (minor: number) => money(minor, currency, locale);
+  const classPrice = fmt(DROP_IN_MINOR[currency]), innerCircle = STANDARD_MINOR[currency].club['28_days'];
+  const classesForOne = Math.floor(innerCircle / DROP_IN_MINOR[currency]);
+  const maths = currency === 'gbp' ? PITCH.maths : `${classesForOne} single classes come to ${fmt(classesForOne * DROP_IN_MINOR[currency])}. Inner Circle is ${fmt(innerCircle)} every 28 days, with unlimited live classes.`;
   if (!hasAccount(user)) redirect('/start/account');
   const session = parseSessionId(raw);
   if (!session) redirect('/live');
@@ -141,15 +149,15 @@ export default async function BookClass({ params, searchParams }: { params: Prom
           <Card>
             <div className="flex items-baseline justify-between gap-3">
               <p className="font-semibold">One place in this class</p>
-              <p className="text-sm"><span className="font-serif text-xl">{gbp(DROP_IN_PENCE)}</span> <span className="text-muted">once</span></p>
+              <p className="text-sm"><span className="font-serif text-xl">{classPrice}</span> <span className="text-muted">once</span></p>
             </div>
-            <p className="mt-2 text-sm text-muted"><strong className="text-ink">{gbp(DROP_IN_PENCE)} is taken today</strong>, once. It is not a membership and nothing renews. It buys your place in this class only.</p>
-            {upsell && <p className="mt-2 border-t border-stone pt-2 text-sm" data-pitch-maths>{PITCH.maths} <Link href={upsell.href} className="font-bold underline">{upsell.cta}</Link></p>}
+            <p className="mt-2 text-sm text-muted"><strong className="text-ink">{classPrice} is taken today</strong>, once. It is not a membership and nothing renews. It buys your place in this class only.</p>
+            {upsell && <p className="mt-2 border-t border-stone pt-2 text-sm" data-pitch-maths>{maths} <Link href={upsell.href} className="font-bold underline">{upsell.cta}</Link></p>}
           </Card>
           {sp.checkout === 'open' && <Notice title="Payment not finished">Nothing was charged. You can carry on below.</Notice>}
           {publishableKey ? (
             <>
-              <p className="text-sm font-bold uppercase tracking-[0.06em]">{DROP_IN_LABEL}</p>
+              <p className="text-sm font-bold uppercase tracking-[0.06em]">Book this live class · {classPrice}</p>
               <EmbeddedCheckout classSession={raw} publishableKey={publishableKey} />
               <p className="text-xs text-muted">Pay with Apple Pay, Google Pay or a card. Payments are handled securely by Stripe; BAYSE never sees your card number. Your place is booked as soon as your payment is confirmed.</p>
             </>

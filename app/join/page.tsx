@@ -17,8 +17,9 @@ import { enterTestMode } from './actions';
 import { redeemStudioCode } from '@/app/(member)/you/membership/actions';
 import { pricesFor, INCLUDED_PLAN_KEY } from '@/lib/billing/studio-pricing';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { ANNUAL_OFFER, ANNUAL_SAVING_NOTE, INTERVAL_LABEL, PLAN_COOKIE, RETIRED_PLAN_KEYS, annualSaving, gbp, isSellablePlan, monthlyEquivalent, parseInterval, parsePlanChoice, perText, planCta } from '@/lib/billing/offer-math';
-import { SINGLE_CLASS_LINK } from '@/lib/site/offer';
+import { ANNUAL_OFFER, ANNUAL_SAVING_NOTE, INTERVAL_LABEL, PLAN_COOKIE, RETIRED_PLAN_KEYS, annualSaving, isSellablePlan, monthlyEquivalent, parseInterval, parsePlanChoice, perText, planCta } from '@/lib/billing/offer-math';
+import { DROP_IN_MINOR, currencyForLocale, money } from '@/lib/billing/currency';
+import { getI18n } from '@/lib/i18n/server';
 
 export const metadata = { title: 'Choose your membership' };
 export const dynamic = 'force-dynamic';
@@ -76,8 +77,14 @@ export default async function Join({ searchParams }: { searchParams: Promise<Rec
   // Only memberships that are on sale are offered. BAYSE Black is no longer sold.
   const plans = ((planRows ?? []) as (Plan & { sellable?: boolean | null })[]).filter((p) => isSellablePlan(p.key, p.sellable));
   const studioMember = eligibleRaw === true;
+  // Pounds on the English site, euros in the other languages. Studio member prices are pounds only, so a
+  // studio member is always shown pounds. Only prices in that one currency are offered, so a member can
+  // never be shown or sold the same membership twice.
+  const { locale } = await getI18n();
+  const currency = studioMember ? 'gbp' : currencyForLocale(locale);
+  const fmt = (minor: number) => money(minor, currency, locale);
   const planIds = new Set(plans.map((p) => p.id));
-  const allPrices = ((priceRows ?? []) as Price[]).filter((p) => planIds.has(p.plan_id));
+  const allPrices = ((priceRows ?? []) as Price[]).filter((p) => planIds.has(p.plan_id) && (p.currency ?? 'gbp').toLowerCase() === currency);
   const includedPlanId = plans.find((p) => p.key === INCLUDED_PLAN_KEY)?.id ?? null;
   // Studio members see their member prices (every 28 days) and are never offered Foundation to buy (it is
   // included). The annual prices are standard prices, so they are not offered to them.
@@ -114,14 +121,14 @@ export default async function Join({ searchParams }: { searchParams: Promise<Rec
             <Card>
               <div className="flex items-baseline justify-between gap-3">
                 <p className="font-semibold">{chosenPlan.name}</p>
-                <p className="text-sm" data-chosen-price><span className="font-serif text-xl">{gbp(chosen.amount_pence)}</span> <span className="text-muted">{per(chosen)}</span></p>
+                <p className="text-sm" data-chosen-price><span className="font-serif text-xl">{fmt(chosen.amount_pence)}</span> <span className="text-muted">{per(chosen)}</span></p>
               </div>
-              <p className="mt-2 text-sm font-medium" data-chosen-terms>{planCta(chosenPlan.name, chosen.amount_pence, chosen.billing_interval, chosenTrialDays).line}</p>
-              {chosen.billing_interval === 'year' && <p className="mt-1 text-sm text-muted">An annual membership is paid in one charge of {gbp(chosen.amount_pence)} and renews each year. That is {gbp(monthlyEquivalent(chosen.amount_pence))} a calendar month.</p>}
+              <p className="mt-2 text-sm font-medium" data-chosen-terms>{planCta(chosenPlan.name, chosen.amount_pence, chosen.billing_interval, chosenTrialDays, fmt).line}</p>
+              {chosen.billing_interval === 'year' && <p className="mt-1 text-sm text-muted">An annual membership is paid in one charge of {fmt(chosen.amount_pence)} and renews each year. That is {fmt(monthlyEquivalent(chosen.amount_pence))} a calendar month.</p>}
               <p className="mt-2 text-sm text-muted">
                 {firstPayment
-                  ? <><strong className="text-ink">Nothing to pay today.</strong> Add your card to start your free trial. Your first payment of <strong className="text-ink">{gbp(chosen.amount_pence)}</strong> is taken on <strong className="text-ink">{day(firstPayment)}</strong>, and not at all if you cancel before then.</>
-                  : <><strong className="text-ink">{gbp(chosen.amount_pence)} is due today</strong> and your membership starts straight away. It then renews {per(chosen)}.</>}
+                  ? <><strong className="text-ink">Nothing to pay today.</strong> Add your card to start your free trial. Your first payment of <strong className="text-ink">{fmt(chosen.amount_pence)}</strong> is taken on <strong className="text-ink">{day(firstPayment)}</strong>, and not at all if you cancel before then.</>
+                  : <><strong className="text-ink">{fmt(chosen.amount_pence)} is due today</strong> and your membership starts straight away. It then renews {per(chosen)}.</>}
                 {chosen.audience === 'studio' && <> This is your BAYSE studio member price, half the standard price, for as long as your studio membership is active.</>}
                 {' '}Manage or cancel from You → Membership.
               </p>
@@ -200,16 +207,16 @@ export default async function Join({ searchParams }: { searchParams: Promise<Rec
               const tier = TIERS.find((t) => t.key === plan.key);
               const featured = plan.key === 'club';
               const trialDays = trialDaysFor(billing.hadMembership, p.trial_days);
-              const cta = planCta(plan.name, p.amount_pence, p.billing_interval, trialDays);
-              const highlight = studioMember ? tier?.studioHighlight : annual && every28 ? `Save ${gbp(annualSaving(every28.amount_pence, p.amount_pence))} a year` : tier?.highlight;
+              const cta = planCta(plan.name, p.amount_pence, p.billing_interval, trialDays, fmt);
+              const highlight = studioMember ? tier?.studioHighlight : annual && every28 ? `Save ${fmt(annualSaving(every28.amount_pence, p.amount_pence))} a year` : tier?.highlight ? `The full BAYSE Club for ${fmt(Math.round(p.amount_pence / 28))} a day` : '';
               return (
                 <Card key={plan.id} className={featured ? 'border-ink' : undefined} data-plan-card={plan.key} data-interval={p.billing_interval}>
                   {featured && <p className="eyebrow mb-2">{annual ? 'Most popular · best value' : 'Most popular'}</p>}
                   <div className="flex items-baseline justify-between gap-3">
                     <h2 className="text-lg font-semibold">{plan.name}</h2>
-                    <p className="text-sm"><span className="font-serif text-xl">{gbp(p.amount_pence)}</span> <span className="text-muted">{per(p)}</span></p>
+                    <p className="text-sm"><span className="font-serif text-xl">{fmt(p.amount_pence)}</span> <span className="text-muted">{per(p)}</span></p>
                   </div>
-                  {annual && <p className="mt-1 text-sm text-muted">Works out at {gbp(monthlyEquivalent(p.amount_pence))} a calendar month. The full {gbp(p.amount_pence)} is billed once a year.</p>}
+                  {annual && <p className="mt-1 text-sm text-muted">Works out at {fmt(monthlyEquivalent(p.amount_pence))} a calendar month. The full {fmt(p.amount_pence)} is billed once a year.</p>}
                   {was && <p className="mt-1 text-sm"><strong>50% studio member discount.</strong> <span className="text-muted">Standard price <span className="line-through">{formatPence(was.amount_pence, was.currency)}</span>.</span></p>}
                   <p className="mt-1 text-sm text-muted">{tier?.bestFor ?? plan.description}</p>
                   {highlight && <p className="mt-3 border border-stone px-3 py-2 text-sm font-bold">{highlight}</p>}
@@ -227,7 +234,7 @@ export default async function Join({ searchParams }: { searchParams: Promise<Rec
               );
             })}
             {intervals.includes('year') && interval === 'year' && <p className="text-xs text-muted">{ANNUAL_SAVING_NOTE}</p>}
-            {!studioMember && singleOnSale === true && <p className="text-center text-sm"><Link href="/live" className="font-medium underline" data-single-class-link>{SINGLE_CLASS_LINK}</Link></p>}
+            {!studioMember && singleOnSale === true && <p className="text-center text-sm"><Link href="/live" className="font-medium underline" data-single-class-link>Book a single live class · {fmt(DROP_IN_MINOR[currency])}</Link></p>}
             <p className="text-xs text-muted">Pay in the app with Apple Pay, Google Pay or a card. {studioMember ? 'Your member price applies while your studio membership is active. If it ends we tell you at least 28 days ahead and never raise your payment without your agreement.' : <>Have a BAYSE code? Choose a membership, then tap <strong>Add promotion code</strong> on the payment step. </>} Manage or cancel from your account.</p>
             {testFlag?.enabled === true && (
               // TEMPORARY: skip payment while the platform is being tested. Switch off the test_mode flag in Admin → Feature flags.
