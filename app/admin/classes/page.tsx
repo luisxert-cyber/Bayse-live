@@ -30,7 +30,7 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
     supabase.from('live_class_links').select('class_id, join_url'),
     supabase.rpc('live_schedule', { p_days: 14 }),
     supabase.rpc('class_interest_report'),
-    // Single live classes (£14.99, paid at booking): payments waiting for a refund, and how many places are sold.
+    // Single live classes (£9.99, paid at booking): payments waiting for a refund, and how many places are sold.
     supabase.from('live_class_purchases').select('id, class_date, amount_pence, note, stripe_payment_intent, live_classes(name), profiles(email)').eq('status', 'refund_due').order('class_date'),
     supabase.from('live_class_purchases').select('id', { count: 'exact', head: true }).eq('status', 'paid').gte('class_date', today),
   ]);

@@ -8,6 +8,7 @@ import { roomPath, sessionId } from '@/lib/live/session';
 import { DROP_IN_LABEL, DROP_IN_PENCE, bookPath, innerCircleUpsell } from '@/lib/live/drop-in';
 import { gbp } from '@/lib/billing/offer-math';
 import { loadBilling } from '@/lib/billing/trial';
+import { InnerCirclePitch } from '@/components/live/InnerCirclePitch';
 import { DAYS, equipmentText, clock, type TimetableClass } from '@/lib/site/timetable';
 
 export const metadata = { title: 'Live' };
@@ -33,7 +34,7 @@ function JoinLink({ s, size = '!min-h-[38px] !px-4 text-sm' }: { s: Slot; size?:
   return <a href={roomPath(s.class_id, s.class_date)} data-join-live className={`${buttonClass('solid')} ${size} whitespace-nowrap`}>Join live class</a>;
 }
 
-/** "Book this live class · £14.99": the payment step for one place in this class. */
+/** "Book this live class · £9.99": the payment step for one place in this class. */
 function BuyLink({ s, size = '!min-h-[38px] !px-4 text-sm' }: { s: Slot; size?: string }) {
   return <Link href={bookPath(sessionId(s.class_id, s.class_date))} data-book-single className={`${buttonClass('secondary')} ${size} w-full text-center sm:w-auto`}>{DROP_IN_LABEL}</Link>;
 }
@@ -102,8 +103,8 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
       {sp.ok === 'unnotify' && <Notice tone="success">Removed. We won’t notify you about that class.</Notice>}
 
       {!canJoin && (
-        <Notice title="Live classes come with BAYSE Inner Circle">
-          Every live class is included with Inner Circle. <Link href="/join?plan=club&billing=year" className="underline">{billing.hadMembership ? 'See Inner Circle' : 'Try it free for 7 days'}</Link>{onSale ? <>. Or book one class on its own for {gbp(DROP_IN_PENCE)}: tap the button on any class below and pay when you book.</> : '.'}
+        <Notice title="Unlimited live classes come with BAYSE Inner Circle">
+          Every live class is included with Inner Circle, as many as you like. <Link href="/join?plan=club&billing=year" className="underline">{billing.hadMembership ? 'See Inner Circle' : 'Try it free for 7 days'}</Link>{onSale ? <>. Or book one class on its own for {gbp(DROP_IN_PENCE)}: tap the button on any class below and pay when you book.</> : '.'}
         </Notice>
       )}
 
@@ -152,6 +153,9 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
           </ul>
         </section>
       )}
+
+      {/* Booking single classes: what Inner Circle adds and how the prices compare. Never shown to members. */}
+      {!canJoin && onSale && <InnerCirclePitch upsell={upsell} when={past.some((p) => p.status === 'paid') ? 'after' : 'before'} />}
 
       {days.map((d, i) => (
         <section key={d}>

@@ -1,14 +1,14 @@
 # Online membership, annual billing and single live classes
 
-Owner brief, 3 December 2026. This replaces the three-plan offer.
+Owner brief, 3 December 2026. This replaces the three-plan offer. Later the same day the single class was set at £9.99 (first built at £14.99) and Inner Circle's live classes are described as unlimited.
 
 ## The offer
 
 | Offer | Every 28 days | Annual | Access |
 | --- | --- | --- | --- |
 | BAYSE Foundation | £19.99 | £169 | Workout builder and The BAYSE Club community |
-| BAYSE Inner Circle | £39.99 | £339 | Everything in Foundation, plus live and on-demand classes, home Reformer, a personal plan, programmes, nutrition and progress |
-| Single online live class | £14.99 once | – | One place in the selected class |
+| BAYSE Inner Circle | £39.99 | £339 | Everything in Foundation, plus unlimited live classes, on-demand classes, home Reformer, a personal plan, programmes, nutrition and progress |
+| Single online live class | £9.99 once | – | One place in the selected class |
 
 - **Annual** is a yearly subscription paid in one charge. 13 payments at the every-28-days rate come to £259.87 and £519.87, so annual saves £90.87 and £180.87 (about 4.2 months). The calendar-month equivalents are £14.08 and £28.25, with the full price billed yearly. The sums live in `lib/billing/offer-math.ts` and are unit-tested.
 - **Free trial.** 7 days, once per account, across both tiers and both intervals. A single class is charged up front and does not use the trial (trial history is counted from subscriptions only).
@@ -33,11 +33,11 @@ Owner brief, 3 December 2026. This replaces the three-plan offer.
 
 Sales are behind the `single_class_sales` feature flag (off until BAYSE switches it on).
 
-1. **Choose.** The website timetable (`/live-classes#book-a-class`) and the Live tab list classes by date with **Book this live class · £14.99**. Members whose plan includes live classes see their normal Book button instead.
-2. **Pay.** `/book/<session>` remembers the class through sign-in or account creation, then `/live/book/<session>` opens a one-time £14.99 GBP Stripe Checkout inside the app. The server creates a `live_class_purchases` row for that account, class and date (`live_class_purchase_start`), using the same booking rules as member bookings (`live_class_booking_block`: running that day, inside the two-week window, not finished). A returning buyer gets their booking, or the same open checkout back.
+1. **Choose.** The website timetable (`/live-classes#book-a-class`) and the Live tab list classes by date with **Book this live class · £9.99**. Members whose plan includes live classes see their normal Book button instead.
+2. **Pay.** `/book/<session>` remembers the class through sign-in or account creation, then `/live/book/<session>` opens a one-time £9.99 GBP Stripe Checkout inside the app. The server creates a `live_class_purchases` row for that account, class and date (`live_class_purchase_start`), using the same booking rules as member bookings (`live_class_booking_block`: running that day, inside the two-week window, not finished). A returning buyer gets their booking, or the same open checkout back.
 3. **Confirm.** Only Stripe confirms payment: `checkout.session.completed` and `checkout.session.async_payment_succeeded` (signed), plus the return page asking Stripe directly. All of them call `live_class_purchase_fulfil`, which locks the purchase, checks the amount and currency against the server's record, and is safe to repeat. `checkout.session.expired` and `…async_payment_failed` close an unpaid purchase.
 4. **Join.** A paid purchase creates a normal booking marked `drop_in`. `live_class_access(class, date)` lets the buyer into that class on that date only (room, chat, rating), with the existing 15-minute join window. Access ends when the class finishes.
-5. **After class.** The finish screen and the buyer's class history show **Enjoyed your class? Try Inner Circle free for 7 days** (never had a membership) or **Explore Inner Circle** (trial used), linking to `/join?plan=club&billing=year`.
+5. **Membership prompt.** Someone booking single classes (never a member) is shown what Inner Circle adds and how the prices compare, from `lib/live/membership-pitch.ts`: on the payment page, on their booking before and after the class, on the Live tab and on the finish screen. The sums follow the prices (4 single classes are £39.96; Inner Circle is £39.99 every 28 days with unlimited live classes; three a week is £3.33 a class). The button is **Try Inner Circle free for 7 days** (never had a membership) or **Explore Inner Circle** (trial used), linking to `/join?plan=club&billing=year`.
 
 Refunds use the existing manual process: a payment that cannot be given a place (class cancelled by BAYSE, payment settled after the class was over, wrong amount, paid twice) is marked `refund_due` and listed on Admin → Live classes. Refund it in Stripe; `charge.refunded` marks it refunded and gives up the place.
 

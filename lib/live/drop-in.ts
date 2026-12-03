@@ -1,14 +1,15 @@
 // A single live class ("drop-in"): one place in one scheduled online live class, paid once at booking.
 // Pure rules only (no React, no database), so they can be unit-tested and used in the browser and on the server.
 // The payment record is public.live_class_purchases; see supabase/migrations/20261204000200_single_live_class.sql.
+import { gbp } from '../billing/offer-math';
 
 /** What one class costs, in pence, and the currency. The server sets this; nothing from the browser is trusted. */
-export const DROP_IN_PENCE = 1499;
+export const DROP_IN_PENCE = 999;
 export const DROP_IN_CURRENCY = 'gbp';
 /** How long an unpaid checkout stays open. Stripe's minimum is 30 minutes. */
 export const DROP_IN_CHECKOUT_MINUTES = 30;
 
-export const DROP_IN_LABEL = 'Book this live class · £14.99';
+export const DROP_IN_LABEL = `Book this live class · ${gbp(DROP_IN_PENCE)}`;
 
 export const bookPath = (session: string) => `/live/book/${session}`;
 export const bookDonePath = (session: string) => `/live/book/${session}/done`;
@@ -29,7 +30,7 @@ export const BLOCK_TEXT: Record<Block, { title: string; body: string }> = {
   not_running: { title: 'This class is not running', body: 'It has been cancelled or is not on the timetable for that day. Nothing has been charged.' },
   too_far: { title: 'This class is not open for booking', body: 'Classes can be booked up to two weeks ahead. Nothing has been charged.' },
   finished: { title: 'This class has finished', body: 'Booking has closed for this class. Pick another class on the timetable.' },
-  not_on_sale: { title: 'Single classes are not on sale yet', body: 'Booking a class on its own opens soon. Every live class is included with BAYSE Inner Circle.' },
+  not_on_sale: { title: 'Single classes are not on sale yet', body: 'Booking a class on its own opens soon. BAYSE Inner Circle includes unlimited live classes.' },
 };
 
 /** What a Stripe Checkout Session tells us about a single-class payment. */

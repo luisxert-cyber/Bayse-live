@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { shareText } from '@/lib/live/extras';
+import { PITCH } from '@/lib/live/membership-pitch';
 
 /** What the member earned by coming, for the finish screen. Any part can be missing. */
 export type ClassStats = { points: number | null; weekCount: number; total: number; level: { number: number; name: string } | null };
@@ -86,7 +87,10 @@ export function ClassComplete({ session, name, next, rejoinHref, stats = null, s
           // After a single class: the way into Inner Circle (the free trial, for anyone who has not had one).
           <div className="mt-8 border border-stone p-5" data-upsell>
             <p className="text-lg font-semibold">{upsell.text}</p>
-            <p className="mt-1 text-sm text-muted">Inner Circle includes every live class, on-demand Pilates and a personal plan.</p>
+            <p className="mt-1 text-sm text-muted">{PITCH.maths} {PITCH.perClass}</p>
+            <ul className="mt-3 space-y-1 text-sm" data-membership-pitch>
+              {PITCH.benefits.map((b) => <li key={b} className="flex gap-2"><span aria-hidden>✓</span><span>{b}</span></li>)}
+            </ul>
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a href={upsell.href} className="mt-4 inline-flex min-h-[52px] w-full items-center justify-center bg-[rgb(var(--blush))] px-6 text-sm font-bold uppercase tracking-[0.04em] text-[rgb(var(--bg))]">{upsell.cta}</a>
           </div>

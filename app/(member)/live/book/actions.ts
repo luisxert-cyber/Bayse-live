@@ -15,7 +15,7 @@ export type ClassCheckoutStart =
   | { clientSecret?: undefined; error: 'signin' | 'price' | 'not_connected' | 'failed' | 'closed' | 'booked' | 'class_included' };
 
 /**
- * Starts the in-app payment form for ONE place in ONE live class: a one-time £14.99 payment.
+ * Starts the in-app payment form for ONE place in ONE live class: a one-time £9.99 payment.
  * Everything that matters is decided here on the server:
  * - who is paying (the signed-in account) and for which class and date (checked against the timetable with the
  *   same booking rules members' bookings use: running that day, inside the booking window, not finished);
