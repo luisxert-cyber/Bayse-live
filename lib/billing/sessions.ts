@@ -20,7 +20,7 @@ export async function sessionCheckoutUrl(sessionId: string, userId: string, emai
   const when = new Date(s.starts_at).toLocaleString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const checkout = await stripe.checkout.sessions.create({
     mode: 'payment',
-    line_items: [{ quantity: 1, price_data: { currency: 'gbp', unit_amount: s.price_pence, product_data: { name: `BAYSE 1-to-1 Zoom session · 45 min`, description: `${who} · ${when}` } } }],
+    line_items: [{ quantity: 1, price_data: { currency: 'gbp', unit_amount: s.price_pence, product_data: { name: `BAYSE 1-to-1 session · 45 min`, description: `${who} · ${when}` } } }],
     client_reference_id: userId,
     ...(cust ? { customer: cust.stripe_customer_id } : { customer_email: email, customer_creation: 'always' as const }),
     metadata: { bayse_user_id: userId, private_session_id: s.id },

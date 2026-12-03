@@ -23,7 +23,7 @@ export default async function MyCoach({ searchParams }: { searchParams: Promise<
         <h1 className="text-[30px] leading-none">My coach</h1>
         <div className="space-y-3 border border-ink p-5">
           <p className="eyebrow">Comes with BAYSE Black</p>
-          <p>Your own BAYSE instructor: a private 40-minute Zoom session every paid 28 days, priority questions answered {COACH_REPLY_TARGET}, and a progress review each period with your focus for the next one.</p>
+          <p>Your own BAYSE instructor: a private 40-minute video session every paid 28 days, priority questions answered {COACH_REPLY_TARGET}, and a progress review each period with your focus for the next one.</p>
           <Link href="/you/membership" className={buttonClass('solid')}>See BAYSE Black</Link>
         </div>
       </main>
@@ -61,7 +61,7 @@ export default async function MyCoach({ searchParams }: { searchParams: Promise<
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Link href="/you/sessions" className="border border-stone p-4 hover:border-ink"><p className="font-bold uppercase">Private session</p><p className="text-sm text-muted">One 40-minute Zoom session each paid 28 days. Book it with your instructor.</p></Link>
+        <Link href="/you/sessions" className="border border-stone p-4 hover:border-ink"><p className="font-bold uppercase">Private session</p><p className="text-sm text-muted">One 40-minute video session each paid 28 days. Book it with your instructor.</p></Link>
         <a href="#ask" className="border border-stone p-4 hover:border-ink"><p className="font-bold uppercase">Ask your coach</p><p className="text-sm text-muted">Priority answers {COACH_REPLY_TARGET}.</p></a>
       </div>
 

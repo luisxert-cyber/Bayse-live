@@ -4,8 +4,10 @@ import { hasAccount } from '@/lib/auth/account';
 import { checkDevice } from '@/lib/devices';
 import { requireHealthCheck } from '@/lib/health/gate';
 import { createClient } from '@/lib/supabase/server';
-import { parseSessionId, REFUSAL_TEXT, type JoinRefusal } from '@/lib/live/session';
+import { parseSessionId, roomPath, REFUSAL_TEXT, type JoinRefusal } from '@/lib/live/session';
 import { LiveRoom } from '@/components/live/LiveRoom';
+import { ClassComplete } from '@/components/live/ClassComplete';
+import { photoUrl } from '@/lib/teach/format';
 
 export const metadata = { title: 'Live class', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -18,8 +20,9 @@ type Slot = { class_id: string; class_date: string; starts_at: string; name: str
  * brings its own styles, so it gets a page to itself and every way out is a full page load.
  * Nothing secret is rendered here: the join token is only handed out by /api/live/join when the member taps Join.
  */
-export default async function Room({ params }: { params: Promise<{ session: string }> }) {
+export default async function Room({ params, searchParams }: { params: Promise<{ session: string }>; searchParams: Promise<{ done?: string }> }) {
   const { session: raw } = await params;
+  const { done } = await searchParams;
   const path = `/live/room/${encodeURIComponent(raw)}`;
   const user = await requireUser(path);
   if (!hasAccount(user)) redirect('/start/account');
@@ -36,6 +39,26 @@ export default async function Room({ params }: { params: Promise<{ session: stri
   const slot = session ? ((schedule ?? []) as Slot[]).find((s) => s.class_id === session.classId && s.class_date === session.date) : undefined;
   const allowed = entitled === true || (roles ?? []).some((r) => ['admin', 'super_admin', 'virtual_assistant'].includes(r.role as string));
 
+  // After class (it has finished, or the member has just left one that had started): the finish screen, with a
+  // rating and the next live class. Only for a member who was booked on it.
+  if (session && slot && slot.mine && allowed && slot.state !== 'cancelled') {
+    const started = Date.now() >= Date.parse(slot.starts_ts);
+    if (slot.state === 'finished' || (done === '1' && started)) {
+      const upcoming = ((schedule ?? []) as Slot[])
+        .filter((s) => (s.state === 'upcoming' || s.state === 'open') && Date.parse(s.starts_ts) > Date.parse(slot.starts_ts))
+        .sort((a, b) => Date.parse(a.starts_ts) - Date.parse(b.starts_ts))[0];
+      const when = upcoming ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(upcoming.starts_ts)) : '';
+      return (
+        <ClassComplete
+          session={`${session.classId}_${session.date}`}
+          name={slot.name}
+          next={upcoming ? { name: upcoming.name, when } : null}
+          rejoinHref={slot.state === 'open' ? roomPath(session.classId, session.date) : null}
+        />
+      );
+    }
+  }
+
   // Work out up front whether this member can join, so the page can say why not without loading Zoom at all.
   // The server route checks every one of these again before it signs anything.
   const blocked: JoinRefusal | null = !session || !slot ? 'bad_request'
@@ -50,7 +73,7 @@ export default async function Room({ params }: { params: Promise<{ session: stri
     const reason = blocked ?? 'bad_request';
     const text = REFUSAL_TEXT[reason];
     return (
-      <main className="warm flex min-h-dvh items-center justify-center p-5" data-live-room="blocked" data-reason={reason}>
+      <main className="live-room flex min-h-dvh items-center justify-center p-5" data-live-room="blocked" data-reason={reason}>
         <div className="w-full max-w-md border border-stone bg-surface p-6 text-center">
           <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">{slot ? slot.name : 'Live class'}</p>
           <h1 className="mt-2 text-2xl leading-tight">{text.title}</h1>
@@ -65,8 +88,15 @@ export default async function Room({ params }: { params: Promise<{ session: stri
     );
   }
 
+  // Who is teaching, for the lobby. Only instructors with a public profile are shown to members.
+  const { data: teaching } = await supabase.from('live_class_instructors').select('lead, instructors(display_name, photos)').eq('class_id', session.classId);
+  type Teaching = { lead: boolean; instructors: { display_name: string; photos: string[] | null } | null };
+  const lead = ((teaching ?? []) as unknown as Teaching[]).filter((t) => t.instructors).sort((a, b) => Number(b.lead) - Number(a.lead))[0]?.instructors ?? null;
+  const instructor = lead ? { name: lead.display_name, photo: lead.photos?.[0] ? photoUrl(lead.photos[0]) : null } : null;
+
   return (
     <LiveRoom
+      instructor={instructor}
       session={`${session.classId}_${session.date}`}
       classId={session.classId}
       classDate={session.date}

@@ -1,5 +1,6 @@
 import { requireInstructor } from '@/lib/auth/session';
 import { myClasses } from '@/lib/teach/data';
+import { hostPath } from '@/lib/live/session';
 
 export const metadata = { title: 'My classes' };
 
@@ -17,6 +18,7 @@ export default async function TeachClasses() {
         {classes.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
             <div><p className="font-bold">Next: {c.nextDate} at {c.starts_at.slice(0, 5)}</p><p>{c.name} · {c.minutes} min</p></div>
+            <a href={hostPath(c.id, c.nextIso)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[40px] items-center border border-stone px-4 text-xs font-bold uppercase">Class chat</a>
             {c.joinUrl ? <a href={c.joinUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[40px] items-center bg-white px-4 text-xs font-bold uppercase text-black">Open Zoom</a> : <span className="text-xs text-muted">Zoom link not set yet</span>}
           </li>
         ))}

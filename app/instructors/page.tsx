@@ -4,7 +4,7 @@ import { SitePage } from '@/components/site/SitePage';
 import { wrap } from '@/components/site/sections';
 import { photoUrl, money } from '@/lib/teach/format';
 
-export const metadata = { title: 'Our instructors', description: 'Meet the BAYSE instructors and book a 40-minute 1-to-1 on Zoom.' };
+export const metadata = { title: 'Our instructors', description: 'Meet the BAYSE instructors and book a 40-minute 1-to-1 by live video.' };
 export const dynamic = 'force-dynamic';
 
 export default async function Instructors() {
@@ -18,7 +18,7 @@ export default async function Instructors() {
       <section className={`${wrap} py-10`}>
         <p className="eyebrow">The BAYSE Club</p>
         <h1 className="mt-3 text-[40px] leading-none sm:text-[56px]">Our instructors</h1>
-        <p className="mt-4 max-w-[52ch] text-lg text-muted">The same team that teaches in our studios. Join their live classes, or book a {settings?.session_minutes ?? 40}-minute 1-to-1 on Zoom for {money(settings?.price_pence ?? 4499)}. One every 28 days is included with BAYSE Black.</p>
+        <p className="mt-4 max-w-[52ch] text-lg text-muted">The same team that teaches in our studios. Join their live classes, or book a {settings?.session_minutes ?? 40}-minute 1-to-1 by live video for {money(settings?.price_pence ?? 4499)}. One every 28 days is included with BAYSE Black.</p>
         <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {(team ?? []).map((t) => (
             <li key={t.slug}>

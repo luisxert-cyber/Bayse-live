@@ -35,6 +35,7 @@ export async function myClasses(instructorId: string) {
     const c = row.live_classes as unknown as C;
     const ahead = c.one_off_date ? Math.round((Date.parse(`${c.one_off_date}T00:00:00Z`) - Date.parse(`${todayIso}T00:00:00Z`)) / 864e5) : (c.weekday - isoDow + 7) % 7;
     const next = new Date(ukToday); next.setDate(ukToday.getDate() + ahead);
-    return { ...c, lead: row.lead, nextDate: next.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), daysAhead: ahead, joinUrl: links?.find((l) => l.class_id === c.id)?.join_url ?? null };
+    const nextIso = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+    return { ...c, lead: row.lead, nextIso, nextDate: next.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), daysAhead: ahead, joinUrl: links?.find((l) => l.class_id === c.id)?.join_url ?? null };
   }).sort((a, b) => a.daysAhead - b.daysAhead || a.starts_at.localeCompare(b.starts_at));
 }

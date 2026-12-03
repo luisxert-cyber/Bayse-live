@@ -65,7 +65,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<Re
           <div className="relative px-4 pb-4 pt-10">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/75">BAYSE Daily · your next best move</p>
             <p className="mt-1 text-2xl font-bold uppercase leading-tight text-white">{next.title}</p>
-            {next.minutes > 0 && <p className="text-sm text-white/80">{next.minutes} min{next.kind === 'live' ? ' · live on Zoom' : ''}</p>}
+            {next.minutes > 0 && <p className="text-sm text-white/80">{next.minutes} min{next.kind === 'live' ? ' · live' : ''}</p>}
           </div>
         </div>
         <div className="flex items-center justify-between gap-3 p-4">

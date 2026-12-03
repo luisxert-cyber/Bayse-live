@@ -62,7 +62,7 @@ This is how [BAYSE Begin](/programmes) works: three short classes a week that bu
 
 ## When to try a live class
 
-Once you know the basic moves, a live class is the quickest way to improve, because an instructor can see you and correct your form. BAYSE [live classes](/live-classes) run on Zoom for 40 minutes, with beginner options in every one. You can keep your camera off if you prefer.`,
+Once you know the basic moves, a live class is the quickest way to improve, because an instructor can see you and correct your form. BAYSE [live classes](/live-classes) run for 40 minutes, with beginner options in every one. You can keep your camera off if you prefer.`,
     faq: [
       { q: 'Can I teach myself Pilates at home?', a: 'Yes. Start with short guided classes that explain each move and give an easier option. A live class with an instructor now and then helps you check your form.' },
       { q: 'How long does it take to see results from Pilates?', a: 'Most people feel a difference in posture and core strength within three to four weeks of practising three times a week. Visible changes usually take a couple of months.' },
