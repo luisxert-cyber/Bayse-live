@@ -15,8 +15,8 @@ import { recordCompletion } from '@/app/(member)/train/actions';
 // Website sections, shared by the home page and the dedicated pages (Live, Classes, Programmes, Community, Membership, Questions).
 export const PHOTO = {
   hero: '/images/studio-bird-dog.webp',
-  plank: '/images/studio-side-plank.webp',
-  core: '/images/studio-mat-core.webp',
+  plank: '/images/studio-plank.webp',
+  core: '/images/studio-core.webp',
   selfie: '/images/community-selfie.webp',
   sign: '/images/community-studio-sign.webp',
   friends: '/images/community-friends.webp',
@@ -49,7 +49,7 @@ export async function LiveSection() {
               </ul>
             </div>
             <figure className="border border-stone">
-              <img src={PHOTO.plank} alt="A BAYSE instructor teaching a side plank" className="aspect-[4/3] w-full object-cover" style={{ objectPosition: '50% 40%' }} />
+              <img src={PHOTO.plank} alt="A BAYSE instructor holding a plank" className="aspect-[4/3] w-full object-cover" style={{ objectPosition: '50% 40%' }} />
               <figcaption className="flex items-center justify-between gap-3 px-3 py-2 text-xs text-muted"><span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-white" />Live on Zoom, inside BAYSE</span><span>{LIVE_CLASS_MINUTES} min</span></figcaption>
             </figure>
           </div>

@@ -44,10 +44,10 @@ export function AnywhereSection({ photos }: { photos: { a: string; b: string; c:
             <div className="mx-[-7%] h-[10px] rounded-b-[10px] bg-[#2a2a2a] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]" />
           </div>
           <div className="absolute bottom-0 left-0 w-[40%] rounded-[14px] bg-[#1b1b1b] p-[1.6%] shadow-[0_24px_48px_rgba(0,0,0,0.7),inset_0_0_0_1px_rgba(255,255,255,0.14)]">
-            <div className="aspect-[3/4] overflow-hidden rounded-[9px]"><Screen photo={photos.b} eyebrow="Your plan" title="Core & Posture" meta="Week 2 of 6" /></div>
+            <div className="aspect-[3/4] overflow-hidden rounded-[9px]"><Screen photo={photos.b} eyebrow="Your plan" title="Core & Posture" meta="Week 2 of 6" position="80% 50%" /></div>
           </div>
           <div className="absolute bottom-0 right-[2%] w-[21%] rounded-[16px] bg-[#1b1b1b] p-[1.2%] shadow-[0_24px_48px_rgba(0,0,0,0.7),inset_0_0_0_1px_rgba(255,255,255,0.14)]">
-            <div className="aspect-[9/19] overflow-hidden rounded-[12px]"><Screen photo={photos.c} eyebrow="Today" title="Core Control" meta="15 min · Mat" /></div>
+            <div className="aspect-[9/19] overflow-hidden rounded-[12px]"><Screen photo={photos.c} eyebrow="Today" title="Core Control" meta="15 min · Mat" position="80% 50%" /></div>
           </div>
         </div>
       </div>

@@ -46,7 +46,7 @@ Start on the mat with short beginner classes, three times a week. Our guide to [
     title: 'How often should you do Pilates to see results?',
     description: 'How many Pilates sessions a week you need, how long each should be, and what results to expect after two, four and eight weeks.',
     keyword: 'how often should you do pilates', publishAt: '2026-11-20T07:00:00Z', minutes: 3,
-    image: '/images/studio-side-plank.webp', imageAlt: 'A side plank on the mat', cta: TRIAL,
+    image: '/images/studio-plank.webp', imageAlt: 'A plank on the mat', cta: TRIAL,
     body: `For most people the answer is three times a week. That is often enough for your body to adapt and little enough to fit into a normal life.
 
 ## The short version
@@ -130,7 +130,7 @@ Get medical advice if your pain does not improve after a few weeks, is getting w
     title: 'A 15-minute Pilates workout you can do at home',
     description: 'A full-body 15-minute mat Pilates routine with no equipment: warm-up, six main moves and a cool-down, with an easier option for each.',
     keyword: '15 minute pilates workout', publishAt: '2026-11-23T07:00:00Z', minutes: 4,
-    image: '/images/studio-mat-core.webp', imageAlt: 'Core work on a Pilates mat', cta: { label: 'Build your own workout', href: '/try' },
+    image: '/images/studio-core.webp', imageAlt: 'Core work on a Pilates mat', cta: { label: 'Build your own workout', href: '/try' },
     body: `Fifteen minutes is enough for a proper Pilates session if you keep moving and choose your moves well. This routine works your whole body and needs only a mat.
 
 ## How it works

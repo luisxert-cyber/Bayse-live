@@ -51,7 +51,7 @@ Speak to your doctor or physiotherapist before starting if you have osteoporosis
     title: 'Pilates vs yoga: what is the difference?',
     description: 'How Pilates and yoga differ in focus, feel and results, and how to decide which one suits you (or whether to do both).',
     keyword: 'pilates vs yoga', publishAt: '2026-12-02T07:00:00Z', minutes: 3,
-    image: '/images/studio-side-plank.webp', imageAlt: 'A side plank in a Pilates class', cta: TRIAL,
+    image: '/images/studio-plank.webp', imageAlt: 'A plank in a BAYSE studio', cta: TRIAL,
     body: `Pilates and yoga look similar from a distance: a mat, slow movement, attention to breathing. They come from different places and train your body in different ways.
 
 ## Where they come from
@@ -156,7 +156,7 @@ Work at a level where you can still hold a conversation, drink water and take lo
     title: 'Does Pilates help you lose weight? An honest answer',
     description: 'What Pilates can and cannot do for weight loss, why it still changes your shape, and how to combine it with food and walking.',
     keyword: 'does pilates help you lose weight', publishAt: '2026-12-07T07:00:00Z', minutes: 3,
-    image: '/images/studio-mat-core.webp', imageAlt: 'Mat Pilates core exercise', cta: TRIAL,
+    image: '/images/studio-core.webp', imageAlt: 'Mat Pilates core exercise', cta: TRIAL,
     body: `Pilates can help, but not in the way most adverts suggest. Here is what it does and what it does not.
 
 ## What Pilates does not do
@@ -247,7 +247,7 @@ Everyone stops sometimes. Start again with something short and easy, without try
     title: 'The best Pilates exercises for core strength',
     description: 'Seven Pilates exercises that build a strong core, in order from beginner to advanced, with the mistakes to avoid in each.',
     keyword: 'pilates exercises for core strength', publishAt: '2026-12-11T07:00:00Z', minutes: 4,
-    image: '/images/studio-mat-core.webp', imageAlt: 'Core exercise on a Pilates mat', cta: { label: 'Build a core workout', href: '/try' },
+    image: '/images/studio-core.webp', imageAlt: 'Core exercise on a Pilates mat', cta: { label: 'Build a core workout', href: '/try' },
     body: `Your core is more than your abs. It is the ring of muscle around your middle: front, sides, back and pelvic floor. A strong core supports your spine, improves your posture and makes every other movement easier.
 
 These seven exercises are in order, from gentlest to hardest. Get each one right before moving on.
@@ -496,7 +496,7 @@ You will. Everyone does. Missing a week does not undo your progress, and it does
     title: 'Wall Pilates for beginners: 8 exercises to try at home',
     description: 'What wall Pilates is, what it can and cannot do, and eight beginner exercises with a ten-minute routine you can do at home with no equipment.',
     keyword: 'wall pilates for beginners', publishAt: '2026-12-21T07:00:00Z', minutes: 4,
-    image: '/images/studio-mat-core.webp', imageAlt: 'Lying on a mat for Pilates core work',
+    image: '/images/studio-core.webp', imageAlt: 'Lying on a mat for Pilates core work',
     healthNote: GENERAL_NOTE, cta: { label: 'Build your own workout', href: '/try' },
     body: `Wall Pilates is mat Pilates with a wall added. You press your feet, hands or back against it for support or for resistance. That is all it is. There is no equipment to buy, and you need about as much floor as a mat takes up.
 
