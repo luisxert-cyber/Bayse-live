@@ -43,12 +43,13 @@ const SDK_CLIENT_VIEW = `https://source.zoom.us/zoom-meeting-${SDK_VERSION}.min.
 const SDK_COMPONENT_VIEW = `https://source.zoom.us/zoom-meeting-embedded-${SDK_VERSION}.min.js`;
 
 type ZoomError = { errorCode?: number; errorMessage?: string; method?: string; result?: unknown; reason?: string; type?: string } | undefined;
+type JoinData = { signature: string; sdkKey: string; meetingNumber: string; passWord: string; userName: string; zak?: string };
 type ZoomMtgApi = {
   setZoomJSLib: (path: string, dir: string) => void;
   preLoadWasm: () => void;
   prepareWebSDK: () => void;
   init: (o: { leaveUrl: string; isSupportChat?: boolean; patchJsMedia?: boolean; leaveOnPageUnload?: boolean; disableInvite?: boolean; disableRecord?: boolean; success: () => void; error: (e: ZoomError) => void }) => void;
-  join: (o: { signature: string; sdkKey: string; meetingNumber: string; passWord: string; userName: string; success: () => void; error: (e: ZoomError) => void }) => void;
+  join: (o: JoinData & { success: () => void; error: (e: ZoomError) => void }) => void;
   endMeeting?: (o: Record<string, never>) => void;
 };
 // Component View: the meeting renders inside an element of ours. Promise-based, and the passcode is `password`.
@@ -57,14 +58,13 @@ type ZoomEmbeddedClient = {
     zoomAppRoot: HTMLElement; language: string; patchJsMedia?: boolean; leaveOnPageUnload?: boolean; isSupportChat?: boolean;
     customize?: { video?: { isResizable?: boolean; viewSizes?: { default?: { width: number; height: number } }; popper?: { disableDraggable?: boolean } } };
   }) => Promise<unknown>;
-  join: (o: { signature: string; sdkKey: string; meetingNumber: string; password: string; userName: string }) => Promise<unknown>;
+  join: (o: Omit<JoinData, 'passWord'> & { password: string }) => Promise<unknown>;
   leaveMeeting: () => Promise<unknown> | void;
   endMeeting?: () => Promise<unknown> | void;
   on: (event: string, handler: (payload: { state?: string } | undefined) => void) => void;
 };
 declare global { interface Window { ZoomMtg?: ZoomMtgApi; ZoomMtgEmbedded?: { createClient: () => ZoomEmbeddedClient } } }
 
-type JoinData = { signature: string; sdkKey: string; meetingNumber: string; passWord: string; userName: string };
 type Problem = { title: string; body: string; retry: boolean; reason: string; app: boolean; href?: string; hrefLabel?: string };
 type Phase = 'ready' | 'checking' | 'loading' | 'connecting' | 'in' | 'problem';
 
@@ -242,7 +242,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
         credentials: 'same-origin',
       });
       const json = (await res.json().catch(() => null)) as ({ ok?: boolean; reason?: JoinRefusal } & Partial<JoinData>) | null;
-      if (host && (!res.ok || !json?.ok || !json.signature || !json.meetingNumber || !json.sdkKey)) {
+      if (host && (!res.ok || !json?.ok || !json.signature || !json.meetingNumber || !json.sdkKey || typeof json.zak !== 'string' || !json.zak)) {
         const said = json?.reason as string | undefined;
         const reason: HostRefusal = said && said in HOST_REFUSAL_TEXT ? (said as HostRefusal) : 'unavailable';
         const again = reason === 'unavailable' || reason === 'no_meeting' || reason === 'not_open';
@@ -253,7 +253,14 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
         const link = REFUSAL_LINK[reason];
         return fail({ ...REFUSAL_TEXT[reason], retry: reason === 'unavailable' || reason === 'no_meeting' || reason === 'not_open', app: reason === 'unavailable', reason, href: link?.href, hrefLabel: link?.label });
       }
-      data = { signature: json.signature, sdkKey: json.sdkKey, meetingNumber: json.meetingNumber, passWord: json.passWord ?? '', userName: json.userName ?? (host ? 'BAYSE' : 'BAYSE member') };
+      data = {
+        signature: json.signature,
+        sdkKey: json.sdkKey,
+        meetingNumber: json.meetingNumber,
+        passWord: json.passWord ?? '',
+        userName: json.userName ?? (host ? 'BAYSE' : 'BAYSE member'),
+        ...(host ? { zak: json.zak } : {}),
+      };
     } catch {
       return fail({ title: 'You seem to be offline', body: 'We could not reach the Club. Check your connection and tap Try again.', retry: true, app: !!host, reason: 'network' });
     }
@@ -273,7 +280,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
       return fail({ title: 'The class did not load', body: 'Your connection, or a content blocker, stopped the class from loading. Tap Try again, or open the class another way.', retry: true, app: true, reason: 'sdk-load' });
     }
 
-    // 3a. Laptop or desktop: open the meeting inside this page, as a participant.
+    // 3a. Laptop or desktop: open the meeting inside this page.
     setPhase('connecting');
     // Members may be held outside until the class starts. The instructor is the one who starts it.
     if (!host) setWatching(true);
@@ -295,7 +302,8 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
           zoom.on('connection-change', (payload) => { if (payload?.state === 'Closed') window.location.assign(leftUrl); });
           clientReady.current = true;
         }
-        await zoom.join({ signature: data.signature, sdkKey: data.sdkKey, meetingNumber: data.meetingNumber, password: data.passWord, userName: data.userName });
+        const { passWord: password, ...joinOptions } = data;
+        await zoom.join({ ...joinOptions, password });
         busy.current = false;
         setPhase('in');
       } catch (e) {

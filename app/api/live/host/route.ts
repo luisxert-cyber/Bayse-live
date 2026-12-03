@@ -1,15 +1,15 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { zoomEnv } from '@/lib/env';
+import { zoomEnv, zoomHostEnv } from '@/lib/env';
 import { parseSessionId, type HostRefusal } from '@/lib/live/session';
 import { answer, sameOrigin, NO_STORE } from '@/lib/live/api';
-import { HOST_ROLE, meetingFromLink, meetingName, signMeetingToken } from '@/lib/live/zoom';
+import { fetchZoomHostZak, HOST_ROLE, meetingFromLink, meetingName, signMeetingToken } from '@/lib/live/zoom';
 
 // Hands the class's instructor (or an admin) what the Zoom Meeting SDK needs to START one live class from the
 // instructor's room, and nothing else. This is the only place the host role is signed.
 // The rules live in the database (live_class_sdk_host): the caller teaches this class or is an admin, the class is
 // running that day, and it is between 30 minutes before the start and 15 minutes after the end.
-// The Zoom Client Secret stays on the server: it signs the token here and is never returned or logged.
+// The Meeting SDK and OAuth app secrets stay on the server. Only the short-lived host token reaches the room.
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -51,23 +51,32 @@ export async function POST(request: NextRequest) {
   const meeting = row ? meetingFromLink(row) : null;
   if (!meeting) return refuse(503, 'no_meeting');
 
-  // 4. Sign the token as the host (role 1), so joining starts the class.
+  // 4. Provide a meeting-specific host signature and the Zoom host's short-lived access key.
   const zoom = zoomEnv();
+  const hostZoom = zoomHostEnv();
   if (!zoom) {
     console.error('[live/host] ZOOM_SDK_CLIENT_ID or ZOOM_SDK_CLIENT_SECRET is not available to this function');
     return refuse(503, 'unavailable');
   }
-  let signature: string;
-  try {
-    signature = signMeetingToken({ clientId: zoom.clientId, clientSecret: zoom.clientSecret, meetingNumber: meeting.meetingNumber, role: HOST_ROLE });
-  } catch {
-    console.error('[live/host] could not sign the host token');
+  if (!hostZoom) {
+    console.error('[live/host] Server-to-Server Zoom credentials are unavailable');
     return refuse(503, 'unavailable');
   }
+  let signature: string;
+  let zak: string | null;
+  try {
+    signature = signMeetingToken({ clientId: zoom.clientId, clientSecret: zoom.clientSecret, meetingNumber: meeting.meetingNumber, role: HOST_ROLE });
+    zak = await fetchZoomHostZak(hostZoom);
+  } catch {
+    console.error('[live/host] could not prepare Zoom host credentials');
+    return refuse(503, 'unavailable');
+  }
+  if (!zak) return refuse(503, 'unavailable');
 
   return answer(200, {
     ok: true,
     signature,
+    zak,
     sdkKey: zoom.clientId,
     meetingNumber: meeting.meetingNumber,
     passWord: meeting.passcode,
