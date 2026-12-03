@@ -8,7 +8,10 @@ import { join } from 'node:path';
 import { LOCALES, TRANSLATED, LOCALE_NAMES, HTML_LANG, OG_LOCALE, isLocale, asksForLanguage, isPublicPage, localePath, preferredLocale, splitLocale, CHOOSE_LANGUAGE } from '../../lib/i18n/config';
 import { makeT } from '../../lib/i18n/translate';
 import { DICTIONARIES } from '../../lib/i18n/dictionaries';
-import { FAQS } from '../../lib/site/offer';
+import { FAQS, TIERS, STUDIO_NOTE, BILLING } from '../../lib/site/offer';
+import { INTERVAL_LABEL, ANNUAL_OFFER, ANNUAL_SAVING_NOTE, STANDARD_PENCE, planCta } from '../../lib/billing/offer-math';
+import { PITCH } from '../../lib/live/membership-pitch';
+import { planCtaText } from '../../lib/billing/offer-text';
 
 const sourceFiles = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
   const path = join(dir, name);
@@ -20,9 +23,13 @@ const sourceFiles = (dir: string): string[] => readdirSync(dir).flatMap((name) =
 function phrasesInUse(): Map<string, string> {
   const found = new Map<string, string>();
   for (const file of ['app', 'components', 'lib'].flatMap(sourceFiles)) {
-    for (const m of readFileSync(file, 'utf8').matchAll(/(?<![\w.])t\('((?:[^'\\]|\\.)*)'/g)) if (!found.has(m[1])) found.set(m[1], file);
+    for (const m of readFileSync(file, 'utf8').matchAll(/(?<![\w.])tr?\('((?:[^'\\]|\\.)*)'/g)) if (!found.has(m[1])) found.set(m[1], file);
   }
   for (const f of FAQS) for (const text of [f.q, f.a]) if (!found.has(text)) found.set(text, 'lib/site/offer.ts (FAQS)');
+  // The membership cards: what each plan includes, the billing labels and the single-class comparison.
+  const membership = [...TIERS.flatMap((tier) => [tier.tagline, tier.bestFor, ...tier.items, tier.highlight, tier.studioHighlight, tier.studioPrice]),
+    ...Object.values(INTERVAL_LABEL), ANNUAL_OFFER, ANNUAL_SAVING_NOTE, STUDIO_NOTE, BILLING, PITCH.maths, PITCH.perClass];
+  for (const text of membership) if (text && !text.startsWith('£') && !found.has(text)) found.set(text, 'membership wording (lib/site/offer.ts, lib/billing/offer-math.ts, lib/live/membership-pitch.ts)');
   return found;
 }
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
@@ -104,4 +111,16 @@ test('a new visitor is asked to choose a language on the website and at sign-up,
   for (const path of ['/', '/pricing', '/blog/a-post', '/start/welcome', '/join', '/sign-in']) assert.equal(asksForLanguage(path), true, path);
   for (const path of ['/today', '/live/room/abc', '/admin', '/staff', '/teach', '/api/me', '/auth/link', '/book/abc', '/r/abc']) assert.equal(asksForLanguage(path), false, path);
   for (const code of LOCALES) assert.ok(CHOOSE_LANGUAGE[code]);
+});
+
+test('the plan button and its price line read the same in English as planCta, and are translated', () => {
+  const en = makeT(null), de = makeT(DICTIONARIES.de);
+  for (const plan of ['essential', 'club'] as const) for (const interval of ['28_days', 'year'] as const) for (const trial of [7, 0]) {
+    const name = plan === 'club' ? 'BAYSE Inner Circle' : 'BAYSE Foundation', pence = STANDARD_PENCE[plan][interval];
+    assert.deepEqual(planCtaText(en, name, pence, interval, trial), planCta(name, pence, interval, trial));
+    const german = planCtaText(de, name, pence, interval, trial);
+    assert.notEqual(german.button, planCta(name, pence, interval, trial).button);
+    assert.notEqual(german.line, planCta(name, pence, interval, trial).line);
+  }
+  assert.equal(planCtaText(de, 'BAYSE Inner Circle', 3999, '28_days', 7).line, '7 Tage gratis, danach £39.99 alle 28 Tage');
 });

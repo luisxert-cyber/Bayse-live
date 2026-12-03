@@ -29,7 +29,8 @@ Live classes stay in English.
 | --- | --- | --- |
 | 1 | Foundation, header, menu, footer, home page wording | Live (hidden) |
 | 2a | Home page: on demand intro, features heading, questions, reviews, "anywhere", studio finder, free class window | Live (hidden) |
-| 2b | Home page: pricing chooser, the six features, class library, phone tour, trial window | Not started |
+| 2b | Home page: pricing chooser, the six features, trial window; "choose your language" first screen | Built, in review |
+| 2b-2 | Home page: class library and phone tour | Not started |
 | 2c | The other public pages | Not started |
 | 3 | Sign-up, plan questionnaire, payment and sign-in screens | Not started |
 | 4 | Member area (Today, Train, Live, Community, Nourish, You) and the live class room | Not started |
