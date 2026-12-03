@@ -237,12 +237,85 @@ select public._t_ok('ended studio link cannot pay the studio price', not public.
 select public._t_ok('included access ends 28 days after the studio membership', (select count(*) > 0 and bool_and(ends_at between now() + interval '27 days' and now() + interval '29 days') from public.entitlements where user_id = auth.uid() and source = 'studio'));
 reset role;
 
+-- Embedded live classes: who can get the Zoom meeting to join inside the Club --------------------
+-- live_class_sdk_join is what /api/live/join calls before it signs a join token. It must refuse a signed-out
+-- visitor, a member whose plan has no live classes, and a member with no booking for that exact class and date.
+create or replace function public._t_join(p_class uuid, p_date date) returns text language plpgsql as $$
+declare r record;
+begin
+  select * into r from public.live_class_sdk_join(p_class, p_date);
+  return 'ok:' || r.zoom_meeting_id;
+exception when others then return sqlstate;
+end $$;
+grant execute on function public._t_join(uuid, date) to anon, authenticated;
+
+-- One class open right now, one finished yesterday, one tomorrow (all one-offs at the current UK time).
+insert into public.live_classes (id, weekday, starts_at, name, minutes, one_off_date, status)
+select v.id::uuid, extract(isodow from d.day + v.shift)::int, to_char(now() at time zone 'Europe/London', 'HH24:MI')::time, v.name, 40, d.day + v.shift, 'live'
+from (select (now() at time zone 'Europe/London')::date as day) d,
+     (values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 0, 'RLS open class'), ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', -1, 'RLS finished class'), ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 1, 'RLS tomorrow class')) as v(id, shift, name);
+insert into public.live_class_links (class_id, zoom_meeting_id, join_url)
+select id, '86000000001', 'https://zoom.us/j/86000000001?pwd=rls-test' from public.live_classes where name like 'RLS % class';
+-- Member B: a plan with live classes. Booked on the finished class (as the server, since it can no longer be booked).
+insert into public.entitlements (user_id, entitlement_key, source) values ('22222222-2222-4222-8222-222222222222', 'live_classes', 'manual');
+insert into public.live_class_bookings (class_id, class_date, user_id)
+values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', (now() at time zone 'Europe/London')::date - 1, '22222222-2222-4222-8222-222222222222');
+-- Member A: booked (as the server) but with no live classes in her plan.
+insert into public.live_class_bookings (class_id, class_date, user_id)
+values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, '11111111-1111-4111-8111-111111111111');
+
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('embedded join: member without live classes is refused, even with a booking', not public.has_entitlement('live_classes')
+  and public._t_join('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) = 'BL002');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('embedded join: members cannot read Zoom links directly', (select count(*) = 0 from public.live_class_links));
+select public._t_ok('embedded join: entitled member without a booking is refused', public._t_join('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) = 'BL003');
+select public._t_ok('embedded join: a refused join does not book the member in', (select count(*) = 0 from public.live_class_bookings where class_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1' and user_id = auth.uid()));
+select public.book_live_class('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date);
+select public.book_live_class('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', (now() at time zone 'Europe/London')::date + 1);
+select public._t_ok('embedded join: booked, entitled member gets the meeting while the room is open', public._t_join('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) = 'ok:86000000001');
+select public._t_ok('embedded join: joining records attendance', (select joined_at is not null from public.live_class_bookings where class_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1' and user_id = auth.uid()));
+select public._t_ok('embedded join: a booking for one date does not open another date', public._t_join('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date + 7) in ('BL003', 'BL004'));
+select public._t_ok('embedded join: a booking for one class does not open another class', public._t_join((select id from public.live_classes where name not like 'RLS %' and status = 'live' limit 1), (now() at time zone 'Europe/London')::date) in ('BL003', 'BL004'));
+select public._t_ok('embedded join: room is closed until 15 minutes before', public._t_join('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', (now() at time zone 'Europe/London')::date + 1) = 'BL005');
+select public._t_ok('embedded join: finished class is refused', public._t_join('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', (now() at time zone 'Europe/London')::date - 1) = 'BL006');
+select public._t_ok('embedded join: unknown class is refused', public._t_join('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', (now() at time zone 'Europe/London')::date) = 'BL004');
+select public.cancel_live_booking('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date);
+select public._t_ok('embedded join: cancelled booking is refused', public._t_join('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) = 'BL003');
+select public.book_live_class('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date);
+reset role;
+
+-- A cancelled class, a class with no Zoom meeting, and a plan that has ended: all refused, booking or not.
+insert into public.live_class_cancellations (class_id, class_date) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date);
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('embedded join: cancelled class is refused', public._t_join('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) = 'BL004');
+reset role;
+delete from public.live_class_cancellations where class_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
+delete from public.live_class_links where class_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('embedded join: class with no Zoom meeting is refused', public._t_join('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) = 'BL007');
+reset role;
+insert into public.live_class_links (class_id, zoom_meeting_id, join_url) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', '86000000001', 'https://zoom.us/j/86000000001?pwd=rls-test');
+delete from public.entitlements where user_id = '22222222-2222-4222-8222-222222222222' and entitlement_key = 'live_classes' and source = 'manual';
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('embedded join: booking alone is not enough once the plan ends', public._t_join('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) = 'BL002');
+reset role;
+
 -- Anonymous visitor ------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"role":"anon"}', false);
 set role anon;
 select public._t_ok('visitor sees no profiles', (select count(*) = 0 from public.profiles));
 select public._t_ok('visitor sees plans and studios', (select count(*) >= 3 from public.plans) and (select count(*) >= 7 from public.studios));
 select public._t_ok('visitor sees no subscriptions', (select count(*) = 0 from public.subscriptions));
+select public._t_ok('embedded join: signed-out visitor is refused', public._t_join('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) in ('42501', 'BL001'));
+select public._t_ok('embedded join: signed-out visitor cannot read Zoom links', (select count(*) = 0 from public.live_class_links));
 do $$ begin
   begin insert into public.onboarding_answers (user_id) values ('11111111-1111-4111-8111-111111111111'); perform public._t_ok('visitor cannot write onboarding', false);
   exception when others then perform public._t_ok('visitor cannot write onboarding', true); end;

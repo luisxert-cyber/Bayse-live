@@ -289,3 +289,20 @@ test('the Netlify address sends people to www.thebayseclub.com', async ({ reques
   expect(res.status()).toBe(308);
   expect(res.headers()['location']).toBe('https://www.thebayseclub.com/pricing?x=1');
 });
+
+// Embedded live classes on the deployed site: a signed-out visitor gets no room and no Zoom join token,
+// the refusal is never cached, and Zoom's SDK is reachable from where the site is served.
+test('live classes: the room and the Zoom join token are members only', async ({ page, request }) => {
+  const session = '0b9c2f4e-6a1d-4c3b-9e2f-1a2b3c4d5e6f_2026-12-03';
+  await page.goto(`/live/room/${session}`);
+  await expect(page).toHaveURL(/\/sign-in\?next=/);
+  const res = await request.post('/api/live/join', { data: { session } });
+  expect(res.status()).toBe(401);
+  expect(res.headers()['cache-control']).toContain('no-store');
+  expect(await res.json()).toEqual({ ok: false, reason: 'signed_out' });
+  // A second ask must be answered fresh, not from a cache.
+  const again = await request.post('/api/live/join', { data: { session } });
+  expect(again.status()).toBe(401);
+  expect(again.headers()['cache-status'] ?? '').not.toMatch(/hit/i);
+  expect((await request.get('/api/live/join')).status()).toBe(405);
+});

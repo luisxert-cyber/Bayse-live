@@ -20,7 +20,7 @@ Nothing here is live. Billing is Stripe **test mode**, member emails are switche
 | Data and accounts | Supabase (Postgres 17, Auth, RLS), London region |
 | Payments | Stripe Billing (Checkout, Customer Portal, webhooks) |
 | Video (Phase 2) | Mux, signed playback |
-| Live (Phase 3) | Zoom Meeting SDK |
+| Live | Zoom Meeting SDK (Web, Client View), embedded in the member area |
 | Email (Phase 3) | Resend or Postmark |
 | Hosting | Netlify |
 

@@ -44,3 +44,15 @@ export function stripeEnv() {
     isLive: secretKey.startsWith('sk_live_') || secretKey.startsWith('rk_live_'),
   };
 }
+
+/**
+ * Zoom Meeting SDK credentials for embedded live classes. Server only: the Client Secret signs join tokens in
+ * /api/live/join and must never reach the browser, a log or the repository. In Netlify the values are scoped to
+ * production Functions, so they exist when a request is served, not while the site is being built.
+ * Returns null (rather than throwing) when they are missing, so the route can answer "unavailable" cleanly.
+ */
+export function zoomEnv(): { clientId: string; clientSecret: string } | null {
+  const clientId = (process.env.ZOOM_SDK_CLIENT_ID ?? '').trim();
+  const clientSecret = (process.env.ZOOM_SDK_CLIENT_SECRET ?? '').trim();
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
+}

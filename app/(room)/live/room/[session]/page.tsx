@@ -1,0 +1,79 @@
+import { redirect } from 'next/navigation';
+import { requireUser } from '@/lib/auth/session';
+import { hasAccount } from '@/lib/auth/account';
+import { checkDevice } from '@/lib/devices';
+import { requireHealthCheck } from '@/lib/health/gate';
+import { createClient } from '@/lib/supabase/server';
+import { parseSessionId, REFUSAL_TEXT, type JoinRefusal } from '@/lib/live/session';
+import { LiveRoom } from '@/components/live/LiveRoom';
+
+export const metadata = { title: 'Live class', robots: { index: false, follow: false } };
+export const dynamic = 'force-dynamic';
+
+type Slot = { class_id: string; class_date: string; starts_at: string; name: string; minutes: number; starts_ts: string; mine: boolean; state: 'upcoming' | 'open' | 'finished' | 'cancelled' };
+
+/**
+ * The live class room: the Zoom meeting, inside the Club. Members only.
+ * This page sits outside the member layout on purpose. Zoom's Client View takes over the whole window and
+ * brings its own styles, so it gets a page to itself and every way out is a full page load.
+ * Nothing secret is rendered here: the join token is only handed out by /api/live/join when the member taps Join.
+ */
+export default async function Room({ params }: { params: Promise<{ session: string }> }) {
+  const { session: raw } = await params;
+  const path = `/live/room/${encodeURIComponent(raw)}`;
+  const user = await requireUser(path);
+  if (!hasAccount(user)) redirect('/start/account');
+  if ((await checkDevice()) === 'limit') redirect('/devices');
+  await requireHealthCheck(path);
+
+  const session = parseSessionId(raw);
+  const supabase = await createClient();
+  const [{ data: schedule }, { data: entitled }, { data: roles }] = await Promise.all([
+    session ? supabase.rpc('live_schedule', { p_days: 14 }) : Promise.resolve({ data: null }),
+    supabase.rpc('has_entitlement', { k: 'live_classes' }),
+    supabase.from('user_roles').select('role'),
+  ]);
+  const slot = session ? ((schedule ?? []) as Slot[]).find((s) => s.class_id === session.classId && s.class_date === session.date) : undefined;
+  const allowed = entitled === true || (roles ?? []).some((r) => ['admin', 'super_admin', 'virtual_assistant'].includes(r.role as string));
+
+  // Work out up front whether this member can join, so the page can say why not without loading Zoom at all.
+  // The server route checks every one of these again before it signs anything.
+  const blocked: JoinRefusal | null = !session || !slot ? 'bad_request'
+    : !allowed ? 'not_entitled'
+    : slot.state === 'cancelled' ? 'not_running'
+    : slot.state === 'finished' ? 'finished'
+    : !slot.mine ? 'not_booked'
+    : slot.state !== 'open' ? 'not_open'
+    : null;
+
+  if (blocked || !session || !slot) {
+    const reason = blocked ?? 'bad_request';
+    const text = REFUSAL_TEXT[reason];
+    return (
+      <main className="warm flex min-h-dvh items-center justify-center p-5" data-live-room="blocked" data-reason={reason}>
+        <div className="w-full max-w-md border border-stone bg-surface p-6 text-center">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">{slot ? slot.name : 'Live class'}</p>
+          <h1 className="mt-2 text-2xl leading-tight">{text.title}</h1>
+          <p className="mt-2 text-muted">{text.body}</p>
+          {/* A plain link: a full page load back into the member app. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href={reason === 'not_entitled' ? '/join' : '/live'} className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center border-[1.5px] border-ink bg-ink px-6 text-[14px] font-bold uppercase text-bg">
+            {reason === 'not_entitled' ? 'See membership' : reason === 'not_booked' ? 'Book on the Live tab' : 'Back to Live'}
+          </a>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <LiveRoom
+      session={`${session.classId}_${session.date}`}
+      classId={session.classId}
+      classDate={session.date}
+      name={slot.name}
+      minutes={slot.minutes}
+      startsAt={Date.parse(slot.starts_ts)}
+      serverNow={Date.now()}
+    />
+  );
+}

@@ -37,3 +37,17 @@ test('stripe webhook rejects unsigned requests', async ({ request }) => {
   const res = await request.post('/api/stripe/webhook', { data: { id: 'evt_fake', type: 'customer.subscription.created' } });
   expect([400, 500]).toContain(res.status());
 });
+
+// Embedded live classes: the room and the Zoom join token are for signed-in, booked members only.
+test('live class room and join token refuse signed-out visitors', async ({ page, request }) => {
+  const session = '0b9c2f4e-6a1d-4c3b-9e2f-1a2b3c4d5e6f_2026-12-03';
+  await page.goto(`/live/room/${session}`);
+  await expect(page).toHaveURL(/\/sign-in\?next=/);
+  const res = await request.post('/api/live/join', { data: { session } });
+  expect(res.status()).toBe(401);
+  expect(res.headers()['cache-control']).toContain('no-store');
+  const body = await res.json();
+  expect(body).toEqual({ ok: false, reason: 'signed_out' });
+  expect(JSON.stringify(body)).not.toContain('signature');
+  expect((await request.get('/api/live/join')).status()).toBe(405);
+});
