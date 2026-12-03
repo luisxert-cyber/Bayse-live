@@ -428,7 +428,7 @@ set role authenticated;
 select public._t_ok('embedded join: booking alone is not enough once the plan ends', public._t_join('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) = 'BL002');
 reset role;
 
--- Single live class (£14.99, paid at booking) ------------------------------------------------------
+-- Single live class (£9.99, paid at booking) ------------------------------------------------------
 -- A buyer with no membership gets into the one class they paid for, and nothing else. Only the server can
 -- start or fulfil a purchase; fulfilment is safe to repeat; a wrong amount, a late payment, a second payment
 -- or a cancelled class all end in "refund due", never in a second booking.
@@ -451,26 +451,26 @@ select public._t_ok('single class: no plan and no purchase means no access', not
 select public._t_ok('single class: the included booking path stays for members only', public._t_try($q$select public.book_live_class('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date)$q$) <> 'ok'
   and (select count(*) = 0 from public.live_class_bookings where user_id = auth.uid()));
 select public._t_ok('single class: buyers cannot start or fulfil a purchase themselves', public._t_try($q$select * from public.live_class_purchase_start(auth.uid(), 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 1)$q$) = '42501'
-  and public._t_try($q$select public.live_class_purchase_fulfil(gen_random_uuid(), 'cs_x', 'pi_x', 1499, 'gbp')$q$) = '42501'
+  and public._t_try($q$select public.live_class_purchase_fulfil(gen_random_uuid(), 'cs_x', 'pi_x', 999, 'gbp')$q$) = '42501'
   and public._t_try($q$select public.live_class_purchase_refunded('pi_x')$q$) = '42501');
-select public._t_ok('single class: buyers cannot write a purchase or mark one paid', public._t_try($q$insert into public.live_class_purchases (user_id, class_id, class_date, amount_pence, status) values (auth.uid(), 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 1499, 'paid')$q$) = '42501');
+select public._t_ok('single class: buyers cannot write a purchase or mark one paid', public._t_try($q$insert into public.live_class_purchases (user_id, class_id, class_date, amount_pence, status) values (auth.uid(), 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 999, 'paid')$q$) = '42501');
 reset role;
 
 -- Until sales are switched on (Admin -> Feature flags) nothing can be bought and the website lists nothing.
-insert into _t_buy select 'off', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 1499);
+insert into _t_buy select 'off', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 999);
 select public._t_ok('single class: nothing can be bought until sales are switched on', (select id is null and block = 'not_on_sale' from _t_buy where k = 'off')
   and not public.single_class_on_sale() and (select count(*) = 0 from public.public_live_schedule(7)) and (select count(*) = 0 from public.live_class_purchases));
 update public.feature_flags set enabled = true where key = 'single_class_sales';
 
 -- The server starts a purchase. Asking again (a refresh, a second tab) gives the same one back.
-insert into _t_buy select 'first', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 1499);
-insert into _t_buy select 'again', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 1499);
+insert into _t_buy select 'first', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 999);
+insert into _t_buy select 'again', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 999);
 select public._t_ok('single class: a purchase starts as pending', (select status = 'pending' and block is null from _t_buy where k = 'first'));
 select public._t_ok('single class: a second start resumes the same purchase', (select count(distinct id) = 1 from _t_buy where k in ('first', 'again'))
   and (select count(*) = 1 from public.live_class_purchases where user_id = '88888888-8888-4888-8888-888888888888'));
-insert into _t_buy select 'finished', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', (now() at time zone 'Europe/London')::date - 1, 1499);
-insert into _t_buy select 'unknown', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', (now() at time zone 'Europe/London')::date, 1499);
-insert into _t_buy select 'far', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date + 21, 1499);
+insert into _t_buy select 'finished', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', (now() at time zone 'Europe/London')::date - 1, 999);
+insert into _t_buy select 'unknown', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', (now() at time zone 'Europe/London')::date, 999);
+insert into _t_buy select 'far', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date + 21, 999);
 select public._t_ok('single class: a class that is over, unknown or not on that day cannot be bought', (select count(*) = 3 from _t_buy where k in ('finished', 'unknown', 'far') and id is null and block is not null));
 
 select set_config('request.jwt.claims', '{"sub":"88888888-8888-4888-8888-888888888888","role":"authenticated"}', false);
@@ -479,24 +479,24 @@ select public._t_ok('single class: an unpaid checkout opens nothing', not public
 reset role;
 
 -- Stripe reports a payment of the wrong amount: refund due, no booking, and a fresh purchase can be started.
-select public._t_ok('single class: a wrong amount is flagged for refund', public.live_class_purchase_fulfil((select id from _t_buy where k = 'first'), 'cs_t_wrong', 'pi_t_wrong', 999, 'gbp') = 'refund_due');
+select public._t_ok('single class: a wrong amount is flagged for refund', public.live_class_purchase_fulfil((select id from _t_buy where k = 'first'), 'cs_t_wrong', 'pi_t_wrong', 998, 'gbp') = 'refund_due');
 select public._t_ok('single class: and it is not booked', (select count(*) = 0 from public.live_class_bookings where user_id = '88888888-8888-4888-8888-888888888888'));
-select public._t_ok('single class: a wrong currency is flagged for refund too', public.live_class_purchase_fulfil((select id from _t_buy where k = 'first'), 'cs_t_wrong', 'pi_t_wrong', 1499, 'usd') = 'refund_due');
-insert into _t_buy select 'second', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 1499);
+select public._t_ok('single class: a wrong currency is flagged for refund too', public.live_class_purchase_fulfil((select id from _t_buy where k = 'first'), 'cs_t_wrong', 'pi_t_wrong', 999, 'usd') = 'refund_due');
+insert into _t_buy select 'second', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 999);
 
 -- The right payment books the place, once, however many times it is reported.
-select public._t_ok('single class: a verified payment books the place', public.live_class_purchase_fulfil((select id from _t_buy where k = 'second'), 'cs_t_1', 'pi_t_1', 1499, 'GBP') = 'booked');
-select public._t_ok('single class: a replayed event is answered the same way', public.live_class_purchase_fulfil((select id from _t_buy where k = 'second'), 'cs_t_1', 'pi_t_1', 1499, 'gbp') = 'booked');
+select public._t_ok('single class: a verified payment books the place', public.live_class_purchase_fulfil((select id from _t_buy where k = 'second'), 'cs_t_1', 'pi_t_1', 999, 'GBP') = 'booked');
+select public._t_ok('single class: a replayed event is answered the same way', public.live_class_purchase_fulfil((select id from _t_buy where k = 'second'), 'cs_t_1', 'pi_t_1', 999, 'gbp') = 'booked');
 select public._t_ok('single class: one payment makes one booking', (select count(*) = 1 from public.live_class_bookings where user_id = '88888888-8888-4888-8888-888888888888' and class_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1' and status = 'booked' and source = 'drop_in')
   and (select count(*) = 1 from public.live_class_purchases where user_id = '88888888-8888-4888-8888-888888888888' and status = 'paid'));
-insert into _t_buy select 'returning', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 1499);
+insert into _t_buy select 'returning', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 999);
 select public._t_ok('single class: a returning buyer is shown their booking, not a second payment', (select status = 'paid' and id = (select id from _t_buy where k = 'second') from _t_buy where k = 'returning'));
-select public._t_ok('single class: a second, different payment is recorded for refund', public.live_class_purchase_fulfil((select id from _t_buy where k = 'second'), 'cs_t_2', 'pi_t_2', 1499, 'gbp') = 'refund_due');
-select public._t_ok('single class: and reporting it again changes nothing', public.live_class_purchase_fulfil((select id from _t_buy where k = 'second'), 'cs_t_2', 'pi_t_2', 1499, 'gbp') = 'refund_due');
+select public._t_ok('single class: a second, different payment is recorded for refund', public.live_class_purchase_fulfil((select id from _t_buy where k = 'second'), 'cs_t_2', 'pi_t_2', 999, 'gbp') = 'refund_due');
+select public._t_ok('single class: and reporting it again changes nothing', public.live_class_purchase_fulfil((select id from _t_buy where k = 'second'), 'cs_t_2', 'pi_t_2', 999, 'gbp') = 'refund_due');
 select public._t_ok('single class: a second payment never books twice', (select count(*) = 1 from public.live_class_purchases where stripe_payment_intent = 'pi_t_2' and status = 'refund_due')
   and (select count(*) = 1 from public.live_class_bookings where user_id = '88888888-8888-4888-8888-888888888888' and class_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1')
   and (select count(*) = 1 from public.live_class_purchases where user_id = '88888888-8888-4888-8888-888888888888' and status = 'paid'));
-select public._t_ok('single class: an unknown purchase is not fulfilled', public.live_class_purchase_fulfil(gen_random_uuid(), 'cs_t_9', 'pi_t_9', 1499, 'gbp') = 'unknown');
+select public._t_ok('single class: an unknown purchase is not fulfilled', public.live_class_purchase_fulfil(gen_random_uuid(), 'cs_t_9', 'pi_t_9', 999, 'gbp') = 'unknown');
 
 select set_config('request.jwt.claims', '{"sub":"88888888-8888-4888-8888-888888888888","role":"authenticated"}', false);
 set role authenticated;
@@ -526,14 +526,14 @@ select public._t_ok('single class: a refunded buyer can no longer join', not pub
 reset role;
 
 -- BAYSE cancels a class date: paid places are flagged for refund and open checkouts are closed.
-insert into _t_buy select 'tomorrow', id, status, block from public.live_class_purchase_start('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', (now() at time zone 'Europe/London')::date + 1, 1499);
-insert into _t_buy select 'open', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', (now() at time zone 'Europe/London')::date + 1, 1499);
-select public.live_class_purchase_fulfil((select id from _t_buy where k = 'tomorrow'), 'cs_t_3', 'pi_t_3', 1499, 'gbp');
+insert into _t_buy select 'tomorrow', id, status, block from public.live_class_purchase_start('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', (now() at time zone 'Europe/London')::date + 1, 999);
+insert into _t_buy select 'open', id, status, block from public.live_class_purchase_start('88888888-8888-4888-8888-888888888888', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', (now() at time zone 'Europe/London')::date + 1, 999);
+select public.live_class_purchase_fulfil((select id from _t_buy where k = 'tomorrow'), 'cs_t_3', 'pi_t_3', 999, 'gbp');
 insert into public.live_class_cancellations (class_id, class_date) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', (now() at time zone 'Europe/London')::date + 1);
 select public._t_ok('single class: a cancelled class flags paid places for refund and closes open checkouts', (select status = 'refund_due' from public.live_class_purchases where id = (select id from _t_buy where k = 'tomorrow'))
   and (select status = 'expired' from public.live_class_purchases where id = (select id from _t_buy where k = 'open')));
 -- A payment that settles after the class stopped being available (here: cancelled) is flagged, not booked.
-select public._t_ok('single class: a payment that settles too late is flagged for refund', public.live_class_purchase_fulfil((select id from _t_buy where k = 'open'), 'cs_t_4', 'pi_t_4', 1499, 'gbp') = 'refund_due');
+select public._t_ok('single class: a payment that settles too late is flagged for refund', public.live_class_purchase_fulfil((select id from _t_buy where k = 'open'), 'cs_t_4', 'pi_t_4', 999, 'gbp') = 'refund_due');
 select public._t_ok('single class: and it does not book the place', (select count(*) = 0 from public.live_class_bookings where user_id = '88888888-8888-4888-8888-888888888888' and class_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3'));
 delete from public.live_class_cancellations where class_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3' and class_date = (now() at time zone 'Europe/London')::date + 1;
 
