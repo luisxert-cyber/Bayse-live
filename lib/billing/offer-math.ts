@@ -103,10 +103,10 @@ export function pickPrice<T extends OfferPrice>(prices: T[], planId: string, int
   return prices.find((p) => p.plan_id === planId && p.billing_interval === interval) ?? null;
 }
 
-/** The intervals on offer in a list of prices, annual first (it is the default). */
+/** The intervals on offer in a list of prices: every 28 days first (it is the default), then annual. */
 export function intervalsOffered(prices: OfferPrice[]): BillingInterval[] {
   const has = (i: BillingInterval) => prices.some((p) => p.billing_interval === i);
-  return (['year', '28_days'] as const).filter(has);
+  return (['28_days', 'year'] as const).filter(has);
 }
 
 export type StripePriceLike = { unit_amount?: number | null; currency?: string | null; active?: boolean | null; recurring?: { interval?: string | null; interval_count?: number | null } | null };

@@ -76,7 +76,7 @@ export type Upsell = { text: string; cta: string; href: string } | null;
  */
 export function innerCircleUpsell(o: { subscribed: boolean; hadMembership: boolean; hasLiveAccess: boolean }): Upsell {
   if (o.subscribed || o.hasLiveAccess) return null;
-  const href = '/join?plan=club&billing=year';
+  const href = '/join?plan=club&billing=28_days';
   return o.hadMembership
     ? { text: 'Enjoyed your class?', cta: 'Explore Inner Circle', href }
     : { text: 'Enjoyed your class?', cta: 'Try Inner Circle free for 7 days', href };
