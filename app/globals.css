@@ -130,3 +130,15 @@ html[data-framed] header, html[data-framed] [data-back-to-site] { display: none 
   html[data-framed] main h1 { font-size: 22px; line-height: 1.1; }
   html[data-framed] [data-option] { padding-top: 0.6rem; padding-bottom: 0.6rem; }
 }
+
+/* The live class room (lobby, class, finish screen): charcoal, warm cream text and a restrained blush accent. */
+.live-room {
+  --bg: 28 27 26; --surface: 39 37 35; --stone: 72 68 63; --ink: 244 236 222; --muted: 178 168 154; --blush: 226 183 174;
+  color-scheme: dark;
+  background-color: rgb(var(--bg));
+  color: rgb(var(--ink));
+}
+.live-room h1, .live-room h2, .live-room h3 { color: rgb(var(--ink)); }
+@keyframes live-room-pulse { 0%, 100% { opacity: 0.35; transform: scaleX(0.4); } 50% { opacity: 1; transform: scaleX(1); } }
+.live-room-pulse { animation: live-room-pulse 1.6s ease-in-out infinite; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { .live-room-pulse { animation: none; } }

@@ -2,11 +2,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { joinClass } from '@/app/(member)/live/actions';
 import { Wordmark } from '@/components/ui/Wordmark';
-import { REFUSAL_TEXT, type JoinRefusal } from '@/lib/live/session';
+import { ClassChat } from '@/components/live/ClassChat';
+import { REFUSAL_TEXT, donePath, type JoinRefusal } from '@/lib/live/session';
 import { roomClock, stageSize, wantsEmbeddedView } from '@/lib/live/room';
 
 /**
- * The live class room: a BAYSE page with the class name, a live clock and the Zoom meeting.
+ * The live class room, in three parts:
+ * - Before class: a lobby with the BAYSE header (logo, class name, countdown), who is teaching, a short
+ *   "Get ready" row and one large Enter class button fixed at the bottom.
+ * - Going in: a brief BAYSE screen while the video connects, so members never see a raw loading page.
+ * - In class: the BAYSE bar (logo, time left, Leave) with the Zoom meeting under it and the BAYSE class chat.
+ * Leaving goes to the finish screen (see the room page).
  *
  * On a laptop or desktop the video sits inside this page (Zoom's Component View), under the BAYSE bar.
  * On phones and tablets Zoom only supports its full-window Client View, so there the member gets the
@@ -37,13 +43,13 @@ type ZoomMtgApi = {
   setZoomJSLib: (path: string, dir: string) => void;
   preLoadWasm: () => void;
   prepareWebSDK: () => void;
-  init: (o: { leaveUrl: string; patchJsMedia?: boolean; leaveOnPageUnload?: boolean; disableInvite?: boolean; disableRecord?: boolean; success: () => void; error: (e: ZoomError) => void }) => void;
+  init: (o: { leaveUrl: string; isSupportChat?: boolean; patchJsMedia?: boolean; leaveOnPageUnload?: boolean; disableInvite?: boolean; disableRecord?: boolean; success: () => void; error: (e: ZoomError) => void }) => void;
   join: (o: { signature: string; sdkKey: string; meetingNumber: string; passWord: string; userName: string; success: () => void; error: (e: ZoomError) => void }) => void;
 };
 // Component View: the meeting renders inside an element of ours. Promise-based, and the passcode is `password`.
 type ZoomEmbeddedClient = {
   init: (o: {
-    zoomAppRoot: HTMLElement; language: string; patchJsMedia?: boolean; leaveOnPageUnload?: boolean;
+    zoomAppRoot: HTMLElement; language: string; patchJsMedia?: boolean; leaveOnPageUnload?: boolean; isSupportChat?: boolean;
     customize?: { video?: { isResizable?: boolean; viewSizes?: { default?: { width: number; height: number } }; popper?: { disableDraggable?: boolean } } };
   }) => Promise<unknown>;
   join: (o: { signature: string; sdkKey: string; meetingNumber: string; password: string; userName: string }) => Promise<unknown>;
@@ -56,7 +62,10 @@ type JoinData = { signature: string; sdkKey: string; meetingNumber: string; pass
 type Problem = { title: string; body: string; retry: boolean; reason: string; app: boolean; href?: string; hrefLabel?: string };
 type Phase = 'ready' | 'checking' | 'loading' | 'connecting' | 'in' | 'problem';
 
-const LEFT_URL = '/live?ok=left';
+/** Space the class chat takes beside the video on a laptop. */
+const CHAT_WIDTH = 320;
+/** If the video has not said it is ready by now, show it anyway: it may be waiting on the member. */
+const REVEAL_AFTER_MS = 8000;
 
 // Members do not need the list of who else is in the class. Zoom has no setting to remove its People button
 // (its own advice is to hide it with CSS), so these rules hide it in both views. Zoom can rename its buttons
@@ -109,16 +118,26 @@ const REFUSAL_LINK: Partial<Record<JoinRefusal, { href: string; label: string }>
 
 const clock = (ms: number) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ms)).replace(':00', '').replace(' ', '');
 
-export function LiveRoom({ session, classId, classDate, name, minutes, startsAt, serverNow }: { session: string; classId: string; classDate: string; name: string; minutes: number; startsAt: number; serverNow: number }) {
+const GET_READY = ['Mat', 'Water', 'Grip socks'];
+
+type Instructor = { name: string; photo: string | null };
+
+export function LiveRoom({ session, classId, classDate, name, minutes, startsAt, serverNow, instructor }: { session: string; classId: string; classDate: string; name: string; minutes: number; startsAt: number; serverNow: number; instructor: Instructor | null }) {
   const [phase, setPhase] = useState<Phase>('ready');
   const [problem, setProblem] = useState<Problem | null>(null);
   const [now, setNow] = useState(serverNow);
   // Decided in the browser once the page is showing: the video inside this page, or Zoom's full-window view.
   const [embedded, setEmbedded] = useState(false);
+  // The BAYSE class chat is used when the server has it; otherwise the video's own chat stays on.
+  const [chatOn, setChatOn] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  // The BAYSE screen shown while the video connects. It stays a moment after, then fades.
+  const [veil, setVeil] = useState(false);
   const busy = useRef(false);
   const stage = useRef<HTMLDivElement>(null);
   const client = useRef<ZoomEmbeddedClient | null>(null);
   const clientReady = useRef(false);
+  const leftUrl = donePath(session);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -133,9 +152,17 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
     return () => { try { void held.current?.leaveMeeting(); } catch { /* already out */ } };
   }, []);
 
+  // Once in, the connecting screen fades away.
+  useEffect(() => {
+    if (phase !== 'in' || !veil) return;
+    const id = setTimeout(() => setVeil(false), 900);
+    return () => clearTimeout(id);
+  }, [phase, veil]);
+
   const fail = useCallback((p: Problem) => {
     showZoom(false);
     busy.current = false;
+    setVeil(false);
     setProblem(p);
     setPhase('problem');
   }, []);
@@ -143,13 +170,14 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   const leave = useCallback(async () => {
     try { await client.current?.leaveMeeting(); } catch { /* already out */ }
     // A full page load on purpose: it clears anything Zoom added to this window.
-    window.location.assign(LEFT_URL);
-  }, []);
+    window.location.assign(leftUrl);
+  }, [leftUrl]);
 
   const join = useCallback(async () => {
     if (busy.current) return;
     busy.current = true;
     setProblem(null);
+    setVeil(true);
 
     // 1. Ask the Club for permission to join. It checks sign-in, membership and the booking, then signs a token.
     setPhase('checking');
@@ -172,6 +200,10 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
     } catch {
       return fail({ title: 'You seem to be offline', body: 'We could not reach the Club. Check your connection and tap Try again.', retry: true, app: false, reason: 'network' });
     }
+
+    // Is the BAYSE class chat there for this class? If so it replaces the video's own chat; if not, that one stays.
+    const ownChat = await fetch(`/api/live/chat?session=${encodeURIComponent(session)}`, { cache: 'no-store', credentials: 'same-origin' }).then((r) => r.ok).catch(() => false);
+    setChatOn(ownChat);
 
     // 2. Load Zoom in the browser: the shared parts, then the view this screen uses.
     const root = stage.current;
@@ -196,10 +228,12 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
             language: 'en-US',
             patchJsMedia: true,
             leaveOnPageUnload: true,
-            customize: { video: { isResizable: false, viewSizes: { default: stageSize(root.clientWidth, root.clientHeight) }, popper: { disableDraggable: true } } },
+            ...(ownChat ? { isSupportChat: false } : {}),
+            // The chat sits beside the video, so leave room for it.
+            customize: { video: { isResizable: false, viewSizes: { default: stageSize(root.clientWidth - (ownChat ? CHAT_WIDTH : 0), root.clientHeight) }, popper: { disableDraggable: true } } },
           });
-          // The instructor ending the class, or the member leaving from Zoom's own button, goes back to Live.
-          zoom.on('connection-change', (payload) => { if (payload?.state === 'Closed') window.location.assign(LEFT_URL); });
+          // The instructor ending the class, or the member leaving from Zoom's own button, goes to the finish screen.
+          zoom.on('connection-change', (payload) => { if (payload?.state === 'Closed') window.location.assign(leftUrl); });
           clientReady.current = true;
         }
         await zoom.join({ signature: data.signature, sdkKey: data.sdkKey, meetingNumber: data.meetingNumber, password: data.passWord, userName: data.userName });
@@ -212,16 +246,21 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
       return;
     }
 
-    // 3b. Phone or tablet: Zoom's full-window view.
+    // 3b. Phone or tablet: Zoom's full-window view. It stays hidden behind the BAYSE screen until it is in.
     const ZoomMtg = window.ZoomMtg;
     if (!ZoomMtg) return fail({ title: 'The class did not load', body: 'Tap Try again, or open the class another way.', retry: true, app: true, reason: 'sdk-missing' });
     try {
+      let shown = false;
+      const reveal = () => { if (shown) return; shown = true; busy.current = false; showZoom(true); setPhase('in'); };
+      // Zoom may be waiting on the member (a permission prompt, or the instructor letting people in): do not hide that for long.
+      const fallback = setTimeout(reveal, REVEAL_AFTER_MS);
+      const stop = (e: ZoomError) => { clearTimeout(fallback); if (!shown) fail(zoomProblem(e)); };
       ZoomMtg.setZoomJSLib(SDK_BASE, '/av');
       ZoomMtg.preLoadWasm();
       ZoomMtg.prepareWebSDK();
-      showZoom(true);
       ZoomMtg.init({
-        leaveUrl: `${window.location.origin}${LEFT_URL}`,
+        leaveUrl: `${window.location.origin}${leftUrl}`,
+        isSupportChat: !ownChat,
         patchJsMedia: true,
         leaveOnPageUnload: true,
         disableInvite: true,
@@ -229,51 +268,135 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
         success: () => {
           ZoomMtg.join({
             ...data,
-            success: () => { busy.current = false; setPhase('in'); },
-            error: (e) => fail(zoomProblem(e)),
+            success: () => { clearTimeout(fallback); reveal(); },
+            error: stop,
           });
         },
-        error: (e) => fail(zoomProblem(e)),
+        error: stop,
       });
     } catch {
       fail({ title: 'This browser could not open the class', body: 'Try the latest Safari or Chrome, or open the class another way.', retry: true, app: true, reason: 'sdk-init' });
     }
-  }, [session, fail, embedded]);
+  }, [session, fail, embedded, leftUrl]);
 
   const working = phase === 'checking' || phase === 'loading' || phase === 'connecting';
   const endsAt = startsAt + minutes * 60_000;
   const time = roomClock(now, startsAt, endsAt);
   const ended = time.phase === 'finished';
   const inClass = phase === 'in';
-  const status = time.phase === 'on' ? 'On now' : `Starts ${clock(startsAt)} · room open`;
-  const button = 'inline-flex min-h-[48px] w-full items-center justify-center border-[1.5px] border-ink px-6 text-[14px] font-bold uppercase tracking-[0.02em] disabled:opacity-50';
+  const blush = 'rgb(var(--blush))';
 
-  // The BAYSE bar: logo, class, clock. A div, not a header: framed previews hide page headers.
+  // One clean header. Before class: logo, class name, countdown. In class: logo, live, time left, Chat (phones), Leave.
+  // A div, not a header element: framed previews hide page headers.
   const bar = (
-    <div className="flex h-[52px] shrink-0 items-center gap-3 border-b border-stone px-4 sm:gap-4 sm:px-6" data-live-bar>
+    <div className="flex h-[56px] shrink-0 items-center gap-3 border-b border-stone px-4 sm:gap-4 sm:px-6" data-live-bar>
       <Wordmark className="h-4 sm:h-5" />
-      {/* No class name here: the member knows which class they joined, and it is on the ready card. */}
-      <p className="min-w-0 flex-1 truncate text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
-        {time.phase === 'on' && <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-clay align-middle" aria-hidden />}
-        {ended ? 'Finished' : time.phase === 'on' ? 'Live now' : 'Live class'}
-      </p>
+      {inClass ? (
+        <p className="min-w-0 flex-1 truncate text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
+          {time.phase === 'on' && <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: blush }} aria-hidden />}
+          {ended ? 'Finished' : time.phase === 'on' ? 'Live now' : 'Live class'}
+        </p>
+      ) : (
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</p>
+      )}
       {!ended && (
         <div className="shrink-0 text-right" role="timer" aria-label={`${time.label} ${time.value}`} data-live-clock={time.phase}>
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">{time.label}</p>
           <p className="text-lg font-semibold leading-none tabular-nums" suppressHydrationWarning>{time.value}</p>
         </div>
       )}
-      {inClass ? (
-        <button type="button" onClick={leave} className="inline-flex min-h-[36px] shrink-0 items-center border border-stone px-3 text-xs font-bold uppercase tracking-[0.04em]" data-leave-live>Leave</button>
-      ) : (
-        // A plain link on purpose: a full page load clears anything Zoom added to this window.
-        // eslint-disable-next-line @next/next/no-html-link-for-pages
-        <a href="/live" className="hidden shrink-0 text-xs text-muted underline sm:inline">Back to Live</a>
+      {inClass && chatOn && !embedded && (
+        <button type="button" onClick={() => setChatOpen((o) => !o)} aria-expanded={chatOpen} className="inline-flex min-h-[36px] shrink-0 items-center px-3 text-xs font-bold uppercase tracking-[0.04em]" style={chatOpen ? { background: blush, color: 'rgb(var(--bg))' } : { border: '1px solid rgb(var(--stone))' }} data-chat-toggle>Chat</button>
       )}
+      {inClass && <button type="button" onClick={leave} className="inline-flex min-h-[36px] shrink-0 items-center border border-stone px-3 text-xs font-bold uppercase tracking-[0.04em]" data-leave-live>Leave</button>}
     </div>
   );
   // How far through the class we are.
-  const progress = <div className="h-0.5 shrink-0 bg-stone" aria-hidden><div className="h-full bg-ink transition-[width] duration-1000 ease-linear" style={{ width: `${Math.round(time.progress * 1000) / 10}%` }} /></div>;
+  const progress = <div className="h-0.5 shrink-0 bg-stone" aria-hidden><div className="h-full transition-[width] duration-1000 ease-linear" style={{ width: `${Math.round(time.progress * 1000) / 10}%`, background: blush }} /></div>;
+
+  // The brief BAYSE screen while the video connects.
+  const connecting = veil && (
+    <div className={`live-room fixed inset-0 flex flex-col items-center justify-center gap-6 px-6 text-center transition-opacity duration-700 ${inClass ? 'pointer-events-none opacity-0' : 'opacity-100'}`} style={{ zIndex: 2147483600 }} role="status" data-live-veil>
+      <Wordmark className="h-7" />
+      <div className="h-px w-40 overflow-hidden"><div className="live-room-pulse h-full w-full" style={{ background: blush }} /></div>
+      <p className="text-sm text-muted">
+        {phase === 'checking' ? 'Checking your booking' : phase === 'loading' ? 'Setting up your class' : instructor ? `Taking you in to ${instructor.name.split(' ')[0]}` : 'Taking you into class'}
+      </p>
+    </div>
+  );
+
+  // Before class: the lobby, with one large button fixed at the bottom, in easy reach of a thumb.
+  const lobby = (
+    <div className="flex h-full min-h-0 flex-col" data-live-lobby>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto w-full max-w-xl px-6 py-10 sm:py-14">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: blush }}>Live class · {minutes} min</p>
+          {ended ? (
+            <h1 className="mt-4 text-4xl leading-tight">This class has finished</h1>
+          ) : time.phase === 'on' ? (
+            <h1 className="mt-4 text-4xl leading-tight">Your class is live</h1>
+          ) : (
+            <h1 className="mt-4 text-4xl leading-[1.1]">Your class starts in <span className="block text-6xl tabular-nums sm:text-7xl" style={{ color: blush }} suppressHydrationWarning>{time.value}</span></h1>
+          )}
+          <p className="mt-3 text-muted">{name}{!ended && time.phase !== 'on' ? ` · ${clock(startsAt)}` : ''}</p>
+
+          {instructor && (
+            <div className="mt-8 flex items-center gap-4" data-live-instructor>
+              {instructor.photo
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={instructor.photo} alt="" className="h-16 w-16 rounded-full object-cover" />
+                : <span className="flex h-16 w-16 items-center justify-center rounded-full bg-surface text-2xl font-semibold" aria-hidden>{instructor.name[0]}</span>}
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">Your instructor</p>
+                <p className="text-lg font-semibold">{instructor.name}</p>
+              </div>
+            </div>
+          )}
+
+          {!ended && (
+            <div className="mt-8">
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">Get ready</p>
+              <ul className="mt-3 grid grid-cols-3 gap-2">
+                {GET_READY.map((item) => <li key={item} className="bg-surface px-3 py-4 text-center text-sm font-semibold">{item}</li>)}
+              </ul>
+              <p className="mt-4 text-sm text-muted">Allow your camera when asked: camera on for pointers, or keep it off. Microphones stay muted during class.</p>
+            </div>
+          )}
+
+          {problem && (
+            <div role="alert" className="mt-8 bg-surface p-5" style={{ borderLeft: `2px solid ${blush}` }}>
+              <p className="font-semibold">{problem.title}</p>
+              <p className="mt-1 text-sm text-muted">{problem.body}</p>
+              {problem.app && !ended && (
+                // The way members joined before: the Club hands over the class link under the same rules.
+                <form action={joinClass} className="mt-3">
+                  <input type="hidden" name="class_id" value={classId} />
+                  <input type="hidden" name="class_date" value={classDate} />
+                  <button className="text-sm underline">Open the class another way</button>
+                </form>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="shrink-0 border-t border-stone bg-bg px-5 pt-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+        <div className="mx-auto w-full max-w-xl">
+          {problem?.href ? (
+            // eslint-disable-next-line @next/next/no-html-link-for-pages
+            <a href={problem.href} className="flex min-h-[60px] w-full items-center justify-center text-base font-bold uppercase tracking-[0.06em]" style={{ background: blush, color: 'rgb(var(--bg))' }}>{problem.hrefLabel}</a>
+          ) : (!problem || problem.retry) && !ended ? (
+            <button type="button" onClick={join} disabled={working} className="flex min-h-[60px] w-full items-center justify-center text-base font-bold uppercase tracking-[0.06em] disabled:opacity-60" style={{ background: blush, color: 'rgb(var(--bg))' }} data-join-live>
+              {working ? 'Entering…' : problem ? 'Try again' : 'Enter class'}
+            </button>
+          ) : null}
+          {/* A plain link on purpose: a full page load clears anything Zoom added to this window. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/live" className="block py-3 text-center text-sm text-muted underline">Back to Live</a>
+        </div>
+      </div>
+    </div>
+  );
 
   // Phone or tablet, in the class: Zoom's full-window view, moved down so the BAYSE bar stays on top of it.
   // Zoom draws into #zmmtg-root, which normally covers the whole window; the rules below start it under the bar.
@@ -283,71 +406,42 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
       <div data-live-room="in" data-live-view="window">
         <style>{HIDE_PEOPLE_CSS}</style>
         <style>{`
-          :root { --live-bar: calc(54px + env(safe-area-inset-top)); }
+          :root { --live-bar: calc(58px + env(safe-area-inset-top)); }
           #zmmtg-root { top: var(--live-bar) !important; height: calc(100% - var(--live-bar)) !important; transform: translateZ(0); overflow: hidden; }
         `}</style>
-        <div className="warm fixed inset-x-0 top-0 flex flex-col" style={{ zIndex: 2147483000, height: 'var(--live-bar)', paddingTop: 'env(safe-area-inset-top)' }}>
+        <div className="live-room fixed inset-x-0 top-0 flex flex-col" style={{ zIndex: 2147483000, height: 'var(--live-bar)', paddingTop: 'env(safe-area-inset-top)' }}>
           {bar}
           {progress}
         </div>
+        {chatOn && chatOpen && (
+          <div className="live-room fixed inset-x-0 bottom-0 flex flex-col border-t border-stone" style={{ zIndex: 2147483100, height: '55dvh' }} data-chat-sheet>
+            <ClassChat session={session} onClose={() => setChatOpen(false)} className="flex-1" />
+          </div>
+        )}
+        {connecting}
       </div>
     );
   }
 
   return (
-    <main className="warm flex h-dvh min-h-dvh flex-col" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }} data-live-room={phase} data-live-view={embedded ? 'page' : 'window'} data-reason={problem?.reason}>
+    <main className="live-room flex h-dvh min-h-dvh flex-col" style={{ paddingTop: 'env(safe-area-inset-top)' }} data-live-room={phase} data-live-view={embedded ? 'page' : 'window'} data-reason={problem?.reason}>
       <style>{HIDE_PEOPLE_CSS}</style>
       {bar}
       {progress}
 
-      <div className="relative min-h-0 flex-1">
-        {/* The stage. On a laptop or desktop Zoom draws the class in here; our React never puts anything inside it. */}
-        <div ref={stage} className={`absolute inset-0 items-center justify-center overflow-auto ${embedded ? 'flex' : 'hidden'}`} data-live-stage />
-
-        {!inClass && (
-          <div className="absolute inset-0 flex items-center justify-center overflow-auto bg-bg p-5">
-            <div className="w-full max-w-md border border-stone bg-surface p-6 text-center">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">{ended ? 'Finished' : status} · {minutes} min</p>
-              <h1 className="mt-2 text-2xl leading-tight">{name}</h1>
-
-              {problem ? (
-                <div role="alert" className="mt-4 border border-clay/40 bg-clay/10 p-4 text-left">
-                  <p className="font-semibold">{problem.title}</p>
-                  <p className="mt-1 text-sm text-muted">{problem.body}</p>
-                </div>
-              ) : (
-                <p className="mt-2 text-muted" aria-live="polite">
-                  {phase === 'checking' ? 'Checking your booking…'
-                    : phase === 'loading' ? 'Loading the class…'
-                    : phase === 'connecting' ? 'Connecting you to your instructor…'
-                    : 'Your class opens here, in the Club. Allow your camera and microphone when asked: camera on for pointers, or keep it off.'}
-                </p>
-              )}
-
-              <div className="mt-5 space-y-2">
-                {(!problem || problem.retry) && !ended && (
-                  <button type="button" onClick={join} disabled={working} className={`${button} bg-ink text-bg`} data-join-live>
-                    {working ? 'Joining…' : problem ? 'Try again' : 'Join live class'}
-                  </button>
-                )}
-                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                {problem?.href && <a href={problem.href} className={`${button} bg-ink text-bg`}>{problem.hrefLabel}</a>}
-                {problem?.app && !ended && (
-                  // The way members joined before: the Club hands over the Zoom link under the same rules and Zoom opens.
-                  <form action={joinClass}>
-                    <input type="hidden" name="class_id" value={classId} />
-                    <input type="hidden" name="class_date" value={classDate} />
-                    <button className={`${button} bg-transparent text-ink`}>Open the class another way</button>
-                  </form>
-                )}
-                {/* A plain link on purpose: a full page load clears anything Zoom added to this window. */}
-                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                <a href="/live" className="inline-block px-2 py-2 text-sm text-muted underline">Back to Live</a>
-              </div>
-            </div>
-          </div>
+      <div className="flex min-h-0 flex-1">
+        <div className="relative min-w-0 flex-1">
+          {/* The stage. On a laptop or desktop Zoom draws the class in here; our React never puts anything inside it. */}
+          <div ref={stage} className={`absolute inset-0 items-center justify-center overflow-auto ${embedded ? 'flex' : 'hidden'}`} data-live-stage />
+          {!inClass && <div className="absolute inset-0 bg-bg">{lobby}</div>}
+        </div>
+        {inClass && embedded && chatOn && (
+          <aside className="flex shrink-0 flex-col border-l border-stone" style={{ width: CHAT_WIDTH }}>
+            <ClassChat session={session} className="flex-1" />
+          </aside>
         )}
       </div>
+      {connecting}
     </main>
   );
 }

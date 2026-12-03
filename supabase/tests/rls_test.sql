@@ -302,6 +302,86 @@ set role authenticated;
 select public._t_ok('embedded join: class with no Zoom meeting is refused', public._t_join('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) = 'BL007');
 reset role;
 insert into public.live_class_links (class_id, zoom_meeting_id, join_url) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', '86000000001', 'https://zoom.us/j/86000000001?pwd=rls-test');
+
+-- BAYSE class chat: booked members and BAYSE staff only, while the room is open ---------------------
+create or replace function public._t_chat_post(p_class uuid, p_date date, p_body text) returns text language plpgsql as $$
+begin
+  perform public.live_chat_post(p_class, p_date, p_body);
+  return 'ok';
+exception when others then return sqlstate;
+end $$;
+create or replace function public._t_chat_count(p_class uuid, p_date date) returns text language plpgsql as $$
+declare n int;
+begin
+  select count(*) into n from public.live_chat_list(p_class, p_date);
+  return n::text;
+exception when others then return sqlstate;
+end $$;
+grant execute on function public._t_chat_post(uuid, date, text), public._t_chat_count(uuid, date) to anon, authenticated;
+
+-- Member B: booked on the open class, plan includes live classes.
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('class chat: booked member is a member of the chat', public.live_chat_role('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) = 'member');
+select public._t_ok('class chat: booked member can post while the room is open', public._t_chat_post('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, '  Hello class  ') = 'ok');
+select public._t_ok('class chat: the member reads it back, trimmed, as her own, not as BAYSE', (select count(*) = 1 and bool_and(body = 'Hello class' and mine and not from_bayse and author = 'Bea') from public.live_chat_list('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date)));
+select public._t_ok('class chat: empty and over-long messages are refused', public._t_chat_post('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, '   ') = 'BC005'
+  and public._t_chat_post('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, repeat('x', 301)) = 'BC005');
+select public._t_ok('class chat: closed before the room opens', public._t_chat_post('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', (now() at time zone 'Europe/London')::date + 1, 'Early') = 'BC003');
+select public._t_ok('class chat: closed after the class', public._t_chat_post('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', (now() at time zone 'Europe/London')::date - 1, 'Late') = 'BC003');
+select public._t_ok('class chat: members cannot read the table directly', (select count(*) = 0 from public.live_class_messages));
+select public._t_chat_post('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 'two');
+select public._t_chat_post('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 'three');
+select public._t_chat_post('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 'four');
+select public._t_chat_post('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 'five');
+select public._t_ok('class chat: a sixth message in 30 seconds is refused', public._t_chat_post('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 'six') = 'BC004');
+reset role;
+
+-- Member A: booked, but her plan has no live classes. Member C: no booking at all.
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('class chat: a booking without live classes cannot post or read', public._t_chat_post('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 'Hi') = 'BC001'
+  and public._t_chat_count('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) = 'BC001');
+select public._t_ok('class chat: she has no place in the chat and sees no rows', (select count(*) = 0 from public.live_class_messages)
+  and public.live_chat_role('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) is null);
+reset role;
+select set_config('request.jwt.claims', '{"role":"anon"}', false);
+set role anon;
+select public._t_ok('class chat: signed-out visitor is refused', public._t_chat_count('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) in ('42501', 'BC001'));
+reset role;
+
+-- Rating a class: only someone booked on it, once it has started, 1 to 5 stars, one rating each.
+create or replace function public._t_rate(p_class uuid, p_date date, p_stars int) returns text language plpgsql as $$
+begin
+  perform public.live_class_rate(p_class, p_date, p_stars);
+  return 'ok';
+exception when others then return sqlstate;
+end $$;
+grant execute on function public._t_rate(uuid, date, int) to anon, authenticated;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('class rating: a booked member can rate a class that has started', public._t_rate('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 5) = 'ok');
+select public._t_ok('class rating: rating again replaces the first', public._t_rate('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 4) = 'ok'
+  and (select count(*) = 1 and max(stars) = 4 from public.live_class_ratings));
+select public._t_ok('class rating: stars outside 1 to 5 are refused', public._t_rate('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 6) = 'BC005');
+select public._t_ok('class rating: a class that has not started cannot be rated', public._t_rate('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', (now() at time zone 'Europe/London')::date + 1, 5) = 'BC003');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"33333333-3333-4333-8333-333333333333","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('class rating: no booking, no rating, and other people''s ratings are not readable', public._t_rate('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 5) = 'BC001'
+  and (select count(*) = 0 from public.live_class_ratings));
+reset role;
+
+-- BAYSE side: an admin posts, it is marked as BAYSE, and she can remove a member's message.
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-4666-8666-666666666666","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('class chat: staff are BAYSE in any class', public.live_chat_role('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) = 'bayse');
+select public._t_ok('class chat: staff can post', public._t_chat_post('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date, 'Keep going') = 'ok');
+select public._t_ok('class chat: a staff message shows as BAYSE', (select count(*) = 1 from public.live_chat_list('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) where from_bayse and author = 'BAYSE' and body = 'Keep going'));
+select public._t_ok('class chat: staff can remove a member''s message', public.live_chat_delete((select id from public.live_chat_list('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) where body = 'Hello class'))
+  and (select count(*) = 0 from public.live_chat_list('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', (now() at time zone 'Europe/London')::date) where body = 'Hello class'));
+reset role;
+
 delete from public.entitlements where user_id = '22222222-2222-4222-8222-222222222222' and entitlement_key = 'live_classes' and source = 'manual';
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', false);
 set role authenticated;

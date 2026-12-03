@@ -20,6 +20,13 @@ export function parseSessionId(value: unknown): LiveSession | null {
 }
 
 export const roomPath = (classId: string, date: string) => `/live/room/${sessionId(classId, date)}`;
+/** Where a member lands after leaving a class: the same room address, showing the finish screen. */
+export const donePath = (session: string) => `/live/room/${session}?done=1`;
+/** The BAYSE side of a class's chat, for its instructor and for staff. */
+export const hostPath = (classId: string, date: string) => `/live/host/${sessionId(classId, date)}`;
+
+/** One message in a class chat, as the app shows it. */
+export type ChatMessage = { id: string; body: string; from_bayse: boolean; author: string; mine: boolean; created_at: string };
 
 /** Why a member cannot join, as sent by /api/live/join. The room page turns each into a clear message. */
 export type JoinRefusal =

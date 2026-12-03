@@ -4,6 +4,7 @@ import { Notice } from '@/components/ui';
 import { WEEKDAYS, input, btn, btnSolid } from '@/lib/teach/format';
 import { setClassInstructors, addClass, updateClass, cancelDate, restoreDate, removeClass, activateClass } from './actions';
 import { EQUIPMENT_LABEL, clock } from '@/lib/site/timetable';
+import { hostPath } from '@/lib/live/session';
 
 export const metadata = { title: 'Live classes' };
 export const dynamic = 'force-dynamic';
@@ -96,6 +97,12 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
               <label className="grid gap-1 text-xs sm:col-span-2">Description<textarea name="description" defaultValue={c.description ?? ''} maxLength={400} rows={2} className={input} /></label>
               <div><button className={btn}>Save changes</button></div>
             </form>
+            {upcoming.length > 0 && (
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-stone pt-3 text-xs">
+                <span className="text-muted">Class chat (post as BAYSE):</span>
+                {upcoming.slice(0, 3).map((s) => <a key={s.class_date} href={hostPath(c.id, s.class_date)} target="_blank" rel="noopener noreferrer" className="underline">{nice(s.class_date)}</a>)}
+              </p>
+            )}
             {upcoming.length > 0 && (
               <form action={cancelDate} className="flex flex-wrap items-end gap-2 border-t border-stone pt-3">
                 <input type="hidden" name="class_id" value={c.id} />
