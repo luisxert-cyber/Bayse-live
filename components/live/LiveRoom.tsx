@@ -4,6 +4,7 @@ import { joinClass } from '@/app/(member)/live/actions';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { ClassChat } from '@/components/live/ClassChat';
 import { REFUSAL_TEXT, HOST_REFUSAL_TEXT, donePath, type JoinRefusal, type HostRefusal } from '@/lib/live/session';
+import { joiningLines, lineAt } from '@/lib/live/joining-lines';
 import { holdingText, isHoldingScreen, roomClock, stageSize, wantsEmbeddedView } from '@/lib/live/room';
 
 /**
@@ -127,13 +128,6 @@ const REFUSAL_LINK: Partial<Record<JoinRefusal, { href: string; label: string }>
 const clock = (ms: number) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ms)).replace(':00', '').replace(' ', '');
 
 const GET_READY = ['Mat', 'Water', 'Grip socks'];
-/** Light-hearted lines under the joining steps. They take turns, a few seconds each. */
-const JOINING_LINES = [
-  'Shoulders down, deep breath.',
-  'Quicker than finding your grip socks.',
-  'Core, consider this your warning.',
-  'No traffic, no parking, no excuses.',
-];
 /** How long a joining step shows before the next one in the same stage ticks. */
 const STEP_NUDGE_MS = 1400;
 const HOST_READY = ['Camera on', 'Microphone on', 'Space clear'];
@@ -153,7 +147,7 @@ export type HostMode = { backHref: string; zoomUrl: string | null; chatOnlyHref:
 
 type Instructor = { name: string; photo: string | null };
 
-export function LiveRoom({ session, classId, classDate, name, minutes, startsAt, serverNow, instructor, host = null }: { session: string; classId: string; classDate: string; name: string; minutes: number; startsAt: number; serverNow: number; instructor: Instructor | null; host?: HostMode | null }) {
+export function LiveRoom({ session, classId, classDate, name, minutes, startsAt, serverNow, instructor, classType = null, host = null }: { classType?: string | null; session: string; classId: string; classDate: string; name: string; minutes: number; startsAt: number; serverNow: number; instructor: Instructor | null; host?: HostMode | null }) {
   const [phase, setPhase] = useState<Phase>('ready');
   const [problem, setProblem] = useState<Problem | null>(null);
   const [now, setNow] = useState(serverNow);
@@ -450,7 +444,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
               </li>
             ))}
           </ol>
-          <p className="mx-auto mt-8 max-w-[260px] text-sm" style={muted} suppressHydrationWarning>{host ? 'This only takes a few seconds.' : JOINING_LINES[Math.floor(now / 3000) % JOINING_LINES.length]}</p>
+          <p className="mx-auto mt-8 max-w-[260px] text-sm" style={muted} suppressHydrationWarning>{host ? 'This only takes a few seconds.' : lineAt(joiningLines(classType), now)}</p>
         </>
       )}
     </div>

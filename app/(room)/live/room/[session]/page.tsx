@@ -92,11 +92,15 @@ export default async function Room({ params, searchParams }: { params: Promise<{
   const { data: teaching } = await supabase.from('live_class_instructors').select('lead, instructors(display_name, photos)').eq('class_id', session.classId);
   type Teaching = { lead: boolean; instructors: { display_name: string; photos: string[] | null } | null };
   const lead = ((teaching ?? []) as unknown as Teaching[]).filter((t) => t.instructors).sort((a, b) => Number(b.lead) - Number(a.lead))[0]?.instructors ?? null;
+  // The kind of class (Pilates, Strength, Prenatal…), for the light-hearted lines on the joining screen.
+  const { data: kind } = await supabase.from('live_classes').select('class_type').eq('id', session.classId).maybeSingle();
+  const classType = (kind as { class_type: string | null } | null)?.class_type ?? null;
   const instructor = lead ? { name: lead.display_name, photo: lead.photos?.[0] ? photoUrl(lead.photos[0]) : null } : null;
 
   return (
     <LiveRoom
       instructor={instructor}
+      classType={classType}
       session={`${session.classId}_${session.date}`}
       classId={session.classId}
       classDate={session.date}
