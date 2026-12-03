@@ -38,7 +38,11 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
   const toRefund = (refunds ?? []) as unknown as Refund[];
   const interest = (demand ?? []) as Interest[];
   const wantsFor = (id: string) => interest.find((i) => i.class_id === id)?.interested ?? 0;
-  const classes = ((all ?? []) as Class[]).filter((c) => !c.one_off_date || c.one_off_date >= today);
+  // A one-off class drops off the list as soon as it has finished (UK time), not at midnight.
+  const ukNow = new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const nowMin = Number(ukNow.slice(0, 2)) * 60 + Number(ukNow.slice(3, 5));
+  const over = (c: Class) => Number(c.starts_at.slice(0, 2)) * 60 + Number(c.starts_at.slice(3, 5)) + c.minutes <= nowMin;
+  const classes = ((all ?? []) as Class[]).filter((c) => !c.one_off_date || c.one_off_date > today || (c.one_off_date === today && !over(c)));
   const weekly = classes.filter((c) => !c.one_off_date);
   const once = classes.filter((c) => c.one_off_date).sort((a, b) => (a.one_off_date as string).localeCompare(b.one_off_date as string) || a.starts_at.localeCompare(b.starts_at));
   const linkFor = new Map((links ?? []).map((l) => [l.class_id as string, l.join_url as string]));
