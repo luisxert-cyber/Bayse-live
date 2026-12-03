@@ -2,7 +2,7 @@
 // Run: npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { roomClock, stageSize, wantsEmbeddedView, EMBEDDED_MIN_WIDTH } from '../../lib/live/room';
+import { roomClock, stageSize, wantsEmbeddedView, EMBEDDED_MIN_WIDTH, isHoldingScreen, holdingText } from '../../lib/live/room';
 
 const START = Date.UTC(2026, 11, 3, 14, 30);
 const END = START + 45 * 60_000;
@@ -32,4 +32,25 @@ test('which view: video inside the page on laptops and desktops only', () => {
   assert.equal(wantsEmbeddedView(EMBEDDED_MIN_WIDTH - 1, true), false);
   assert.equal(wantsEmbeddedView(1366, false), false); // a tablet on its side: touch only
   assert.equal(wantsEmbeddedView(390, false), false); // a phone
+});
+
+test('holding screen: spotted from the wording on the video provider\'s own waiting screens, and nothing else', () => {
+  // What a member saw on 3 Dec 2026 before the instructor had started the meeting.
+  assert.equal(isHoldingScreen('MEETING ROOM Luis BAYSE Live · Sun 9am · Slow Flow & Mobility This is a recurring meeting Waiting for the host to start the meeting. Leave'), true);
+  assert.equal(isHoldingScreen('Waiting for the host\n   to start this meeting'), true);
+  assert.equal(isHoldingScreen('Please wait, the meeting host will let you in soon.'), true);
+  assert.equal(isHoldingScreen('Host has joined. We\u2019ve let them know you\u2019re here.'), true);
+  assert.equal(isHoldingScreen('Meeting has not started'), true);
+  // In class, or nothing on screen yet.
+  assert.equal(isHoldingScreen('Mute Stop Video Chat Leave'), false);
+  assert.equal(isHoldingScreen('Are we waiting for anyone? Please wait for me!'), false);
+  assert.equal(isHoldingScreen(''), false);
+  assert.equal(isHoldingScreen(null), false);
+});
+
+test('waiting screen wording: a countdown before the start, a calm line after it', () => {
+  assert.deepEqual(holdingText(roomClock(START - 6 * 60_000, START, END), 'Emma'), { title: 'Class starts in 06:00', body: 'Emma will open the room shortly. Stay here and you will go straight in.' });
+  assert.equal(holdingText(roomClock(START + 60_000, START, END), 'Emma').title, 'Emma is opening the room');
+  assert.equal(holdingText(roomClock(START + 60_000, START, END), null).title, 'Your instructor is opening the room');
+  assert.equal(holdingText(roomClock(END, START, END), 'Emma').title, 'This class has finished');
 });
