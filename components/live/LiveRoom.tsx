@@ -420,7 +420,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
       ) : (
         <>
           <h1 className="mt-8 text-2xl leading-tight" style={ink}>{host ? 'Opening your class' : 'Nearly mat time'}</h1>
-          <ol className="mt-6 w-full max-w-[260px] space-y-3 text-left">
+          <ol className="mt-6 w-full max-w-[300px] space-y-3 text-left">
             {steps.map((label, i) => (
               <li key={label} className="flex items-center gap-3 text-base" style={i <= stepAt ? ink : muted} data-live-step={i < stepAt ? 'done' : i === stepAt ? 'now' : 'next'}>
                 <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${i === stepAt ? 'live-room-dot' : ''}`} style={i < stepAt ? { background: blush } : { border: `1.5px solid ${i === stepAt ? blush : 'rgb(var(--stone))'}` }} aria-hidden>
@@ -430,7 +430,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
               </li>
             ))}
           </ol>
-          <p className="mt-8 text-sm" style={muted}>{host ? 'This only takes a few seconds.' : 'Shoulders down, deep breath. Quicker than finding your grip socks.'}</p>
+          <p className="mx-auto mt-8 max-w-[260px] text-sm" style={muted}>{host ? 'This only takes a few seconds.' : 'Shoulders down, deep breath. Quicker than finding your grip socks.'}</p>
         </>
       )}
     </div>
