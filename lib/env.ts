@@ -56,3 +56,12 @@ export function zoomEnv(): { clientId: string; clientSecret: string } | null {
   const clientSecret = (process.env.ZOOM_SDK_CLIENT_SECRET ?? '').trim();
   return clientId && clientSecret ? { clientId, clientSecret } : null;
 }
+
+/** Server-to-Server OAuth credentials for the BAYSE LIVE account that owns the meetings. */
+export function zoomHostEnv() {
+  const accountId = process.env.ZOOM_S2S_ACCOUNT_ID?.trim();
+  const clientId = process.env.ZOOM_S2S_CLIENT_ID?.trim();
+  const clientSecret = process.env.ZOOM_S2S_CLIENT_SECRET?.trim();
+  const hostUser = process.env.ZOOM_S2S_HOST_USER?.trim() || 'me';
+  return accountId && clientId && clientSecret ? { accountId, clientId, clientSecret, hostUser } : null;
+}
