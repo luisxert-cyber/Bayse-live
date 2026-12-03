@@ -1,0 +1,81 @@
+// Unit tests for the languages (Spanish, German, French, Italian, Dutch). Pure logic only. Run: npm run test:unit
+// The important one: every phrase the app asks to be translated must exist in all five languages, so a
+// new English sentence cannot quietly ship untranslated.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { LOCALES, TRANSLATED, LOCALE_NAMES, HTML_LANG, OG_LOCALE, isLocale, isPublicPage, localePath, splitLocale } from '../../lib/i18n/config';
+import { makeT } from '../../lib/i18n/translate';
+import { DICTIONARIES } from '../../lib/i18n/dictionaries';
+
+const sourceFiles = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
+  const path = join(dir, name);
+  if (statSync(path).isDirectory()) return path.includes(join('lib', 'i18n', 'dictionaries')) ? [] : sourceFiles(path);
+  return /\.tsx?$/.test(name) ? [path] : [];
+});
+
+/** Every English phrase passed to t('…') anywhere in the app. */
+function phrasesInUse(): Map<string, string> {
+  const found = new Map<string, string>();
+  for (const file of ['app', 'components', 'lib'].flatMap(sourceFiles)) {
+    for (const m of readFileSync(file, 'utf8').matchAll(/(?<![\w.])t\('((?:[^'\\]|\\.)*)'/g)) if (!found.has(m[1])) found.set(m[1], file);
+  }
+  return found;
+}
+const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
+
+test('every phrase the app translates exists in all five languages', () => {
+  const phrases = phrasesInUse();
+  assert.ok(phrases.size > 50, 'the scan should find the phrases on the home page, header, menu and footer');
+  for (const code of TRANSLATED) {
+    const missing = [...phrases].filter(([english]) => !DICTIONARIES[code][english]?.trim()).map(([english, file]) => `${english}  (${file})`);
+    assert.deepEqual(missing, [], `${LOCALE_NAMES[code]} is missing translations`);
+  }
+});
+
+test('translations keep the fill-in words, and no dictionary holds a phrase the app no longer uses', () => {
+  const phrases = phrasesInUse();
+  for (const code of TRANSLATED) {
+    for (const [english, translated] of Object.entries(DICTIONARIES[code])) {
+      assert.equal(placeholders(translated), placeholders(english), `${code}: fill-in words differ for "${english}"`);
+      assert.ok(phrases.has(english), `${code}: "${english}" is not used anywhere in the app`);
+    }
+  }
+});
+
+test('t() translates, fills in the numbers and falls back to English', () => {
+  const es = makeT(DICTIONARIES.es);
+  assert.equal(es('Pricing'), 'Precios');
+  assert.equal(es('Up to {n} live classes per week', { n: 27 }), 'Hasta 27 clases en directo a la semana');
+  assert.equal(es('A sentence nobody has translated yet'), 'A sentence nobody has translated yet');
+  const en = makeT(null);
+  assert.equal(en('Up to {n} live classes per week', { n: 27 }), 'Up to 27 live classes per week');
+  assert.equal(en('Keeps {unknown} as written', { n: 1 }), 'Keeps {unknown} as written');
+});
+
+test('language addresses: /es/pricing is the Spanish pricing page', () => {
+  assert.deepEqual(splitLocale('/es/pricing'), { locale: 'es', path: '/pricing' });
+  assert.deepEqual(splitLocale('/de'), { locale: 'de', path: '/' });
+  assert.deepEqual(splitLocale('/nl/blog/a-post'), { locale: 'nl', path: '/blog/a-post' });
+  // Not languages: ordinary pages, English (which has no prefix), and pages that merely start with the same letters.
+  for (const path of ['/', '/pricing', '/en/pricing', '/r/abc', '/item', '/essentials', '/frame', '/pt/pricing']) assert.deepEqual(splitLocale(path), { locale: null, path });
+});
+
+test('links: public pages carry the language, sign-up and the member area do not', () => {
+  assert.equal(localePath('es', '/'), '/es');
+  assert.equal(localePath('fr', '/pricing'), '/fr/pricing');
+  assert.equal(localePath('it', '/#studios'), '/it/#studios');
+  assert.equal(localePath('de', '/blog/a-post'), '/de/blog/a-post');
+  for (const path of ['/start/welcome', '/sign-in', '/today', '/join', '/admin', '/api/stripe/webhook', '/staff', 'https://www.baysereformerpilates.com']) {
+    assert.equal(localePath('es', path), path);
+    assert.equal(isPublicPage(path), false);
+  }
+  for (const path of ['/', '/pricing', '/the-community', '/blog/a-post']) assert.equal(localePath('en', path), path);
+});
+
+test('six languages, each with a name and the codes search engines read', () => {
+  assert.deepEqual([...LOCALES], ['en', 'es', 'de', 'fr', 'it', 'nl']);
+  for (const code of LOCALES) assert.ok(LOCALE_NAMES[code] && HTML_LANG[code] && OG_LOCALE[code]);
+  assert.ok(isLocale('nl') && !isLocale('pt') && !isLocale(undefined));
+});
