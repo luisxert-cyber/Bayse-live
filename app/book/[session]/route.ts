@@ -5,7 +5,7 @@ import { siteOrigin } from '@/lib/supabase/link';
 import { parseSessionId } from '@/lib/live/session';
 import { CLASS_COOKIE, CLASS_COOKIE_MINUTES, bookPath } from '@/lib/live/drop-in';
 
-// "Book this live class · £14.99" on the website timetable. The chosen class is remembered, then:
+// "Book this live class · £9.99" on the website timetable. The chosen class is remembered, then:
 // - signed in: straight to the payment step for that class;
 // - not signed in: to sign in (or create an account), and back to that class afterwards.
 // Nothing is charged or booked here.
