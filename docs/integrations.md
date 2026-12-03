@@ -24,7 +24,9 @@ Needs a Mux account in BAYSE's name, an access token and a signing key. Videos w
 
 ## Zoom (embedded live classes: built, waiting for the first live test)
 
-Live classes open inside the Club with Zoom's Web Meeting SDK (Client View). Instructors still start the class in Zoom itself.
+Live classes open inside the Club with Zoom's Web Meeting SDK . Instructors still start the class in Zoom itself.
+
+- **The room page (branded):** `/live/room/<class id>_<date>` is a BAYSE page: logo, class name, a clock ("Starts in 04:12", then "Time left 32:10") and a progress line. On a laptop or desktop (window 1024px or wider, with a mouse or trackpad) the video sits inside that page under the BAYSE bar, using Zoom's **Component View**, with a Leave button of ours. On phones and tablets Zoom only supports its full-window **Client View**, so members get the branded ready screen and clock, then the class fills the screen. The rule is `wantsEmbeddedView` in `lib/live/room.ts`. Zoom's own chat is available in both views. **Not tested against a real meeting yet**: the video size (`stageSize`) may need adjusting after the first live test.
 
 - **Zoom app:** "The BAYSE Club" (development), installed on the BAYSE LIVE Zoom account, Meeting SDK switched on. While the app is unpublished it can only join meetings hosted by that account, which is where every class is hosted.
 - **Credentials:** `ZOOM_SDK_CLIENT_ID` and `ZOOM_SDK_CLIENT_SECRET` in Netlify, scoped to production Functions. The secret only ever signs join tokens on the server. It is not in the repository, the browser bundle, any response or any log. Because of the scope, signing works on the live site only: not in local development, CI or previews (the route answers "unavailable" there).
@@ -34,7 +36,7 @@ Live classes open inside the Club with Zoom's Web Meeting SDK (Client View). Ins
 - **Meeting details:** read from the class's saved Zoom link (Admin → Classes): the meeting number and the `pwd` passcode in the link. Members can no longer be sent the link by the embedded flow; they receive only the number and passcode once every check passes.
 - **Fallback:** if Zoom's SDK cannot load or connect, the room page offers "Open in the Zoom app instead", which is the previous flow (`join_live_class`).
 - **Booking is now required to join.** Before, tapping Join on an open class booked the member in. Now an open class the member has not booked shows **Book to join**; one tap books, the next joins.
-- **SDK version:** `SDK_VERSION` in `components/live/LiveRoom.tsx` (6.10.0, UMD build from Zoom's CDN with its own React 18, kept separate from the app's React 19). Zoom retires old versions on a schedule: check the [changelog](https://developers.zoom.us/changelog/meeting-sdk/web/) each quarter.
+- **SDK version:** `SDK_VERSION` in `components/live/LiveRoom.tsx` (6.10.0, UMD builds of both views from Zoom's CDN with its own React 18, kept separate from the app's React 19). Zoom retires old versions on a schedule: check the [changelog](https://developers.zoom.us/changelog/meeting-sdk/web/) each quarter.
 - **Not set:** cross-origin isolation headers (SharedArrayBuffer). Zoom works without them; gallery view and virtual backgrounds are lighter. Adding them site-wide would affect Stripe and video embeds, so it needs its own test.
 
 ### Live test (after the migration and a production deploy)
