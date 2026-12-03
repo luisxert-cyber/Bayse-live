@@ -182,12 +182,12 @@ test('Refer a friend on an annual membership: the next payment moves a week and 
 });
 
 test('single live class: price, label and links', () => {
-  assert.equal(DROP_IN_PENCE, 1499);
+  assert.equal(DROP_IN_PENCE, 999);
   assert.equal(DROP_IN_CURRENCY, 'gbp');
-  assert.equal(gbp(DROP_IN_PENCE), '£14.99');
-  assert.equal(SINGLE_CLASS_PRICE, '£14.99');
-  assert.equal(DROP_IN_LABEL, 'Book this live class · £14.99');
-  assert.equal(SINGLE_CLASS_LINK, 'Book a single live class · £14.99');
+  assert.equal(gbp(DROP_IN_PENCE), '£9.99');
+  assert.equal(SINGLE_CLASS_PRICE, '£9.99');
+  assert.equal(DROP_IN_LABEL, 'Book this live class · £9.99');
+  assert.equal(SINGLE_CLASS_LINK, 'Book a single live class · £9.99');
   const id = sessionId('0b9c1c1e-1111-4222-8333-444455556666', '2026-12-08');
   assert.equal(bookPath(id), `/live/book/${id}`);
   assert.equal(publicBookPath(id), `/book/${id}`);
