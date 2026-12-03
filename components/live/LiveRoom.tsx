@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { joinClass } from '@/app/(member)/live/actions';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { ClassChat } from '@/components/live/ClassChat';
-import { REFUSAL_TEXT, donePath, type JoinRefusal } from '@/lib/live/session';
+import { REFUSAL_TEXT, HOST_REFUSAL_TEXT, donePath, type JoinRefusal, type HostRefusal } from '@/lib/live/session';
 import { holdingText, isHoldingScreen, roomClock, stageSize, wantsEmbeddedView } from '@/lib/live/room';
 
 /**
@@ -13,6 +13,10 @@ import { holdingText, isHoldingScreen, roomClock, stageSize, wantsEmbeddedView }
  * - Going in: a brief BAYSE screen while the video connects, so members never see a raw loading page.
  * - In class: the BAYSE bar (logo, time left, Leave) with the Zoom meeting under it and the BAYSE class chat.
  * Leaving goes to the finish screen (see the room page).
+ *
+ * The same room is the instructor's room (the `host` prop, see app/(room)/live/host): the lobby says
+ * "Start class", joining starts the meeting as its host, the People button and Zoom's host controls stay,
+ * the class chat can remove messages, and the bar's button ends the class for everyone.
  *
  * On a laptop or desktop the video sits inside this page (Zoom's Component View), under the BAYSE bar.
  * On phones and tablets Zoom only supports its full-window Client View, so there the member gets the
@@ -45,6 +49,7 @@ type ZoomMtgApi = {
   prepareWebSDK: () => void;
   init: (o: { leaveUrl: string; isSupportChat?: boolean; patchJsMedia?: boolean; leaveOnPageUnload?: boolean; disableInvite?: boolean; disableRecord?: boolean; success: () => void; error: (e: ZoomError) => void }) => void;
   join: (o: { signature: string; sdkKey: string; meetingNumber: string; passWord: string; userName: string; success: () => void; error: (e: ZoomError) => void }) => void;
+  endMeeting?: (o: Record<string, never>) => void;
 };
 // Component View: the meeting renders inside an element of ours. Promise-based, and the passcode is `password`.
 type ZoomEmbeddedClient = {
@@ -54,6 +59,7 @@ type ZoomEmbeddedClient = {
   }) => Promise<unknown>;
   join: (o: { signature: string; sdkKey: string; meetingNumber: string; password: string; userName: string }) => Promise<unknown>;
   leaveMeeting: () => Promise<unknown> | void;
+  endMeeting?: () => Promise<unknown> | void;
   on: (event: string, handler: (payload: { state?: string } | undefined) => void) => void;
 };
 declare global { interface Window { ZoomMtg?: ZoomMtgApi; ZoomMtgEmbedded?: { createClient: () => ZoomEmbeddedClient } } }
@@ -121,10 +127,14 @@ const REFUSAL_LINK: Partial<Record<JoinRefusal, { href: string; label: string }>
 const clock = (ms: number) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ms)).replace(':00', '').replace(' ', '');
 
 const GET_READY = ['Mat', 'Water', 'Grip socks'];
+const HOST_READY = ['Camera on', 'Microphone on', 'Space clear'];
+
+/** Where the instructor's room sits, and what it needs that the member's room does not. */
+export type HostMode = { backHref: string; zoomUrl: string | null; chatOnlyHref: string };
 
 type Instructor = { name: string; photo: string | null };
 
-export function LiveRoom({ session, classId, classDate, name, minutes, startsAt, serverNow, instructor }: { session: string; classId: string; classDate: string; name: string; minutes: number; startsAt: number; serverNow: number; instructor: Instructor | null }) {
+export function LiveRoom({ session, classId, classDate, name, minutes, startsAt, serverNow, instructor, host = null }: { session: string; classId: string; classDate: string; name: string; minutes: number; startsAt: number; serverNow: number; instructor: Instructor | null; host?: HostMode | null }) {
   const [phase, setPhase] = useState<Phase>('ready');
   const [problem, setProblem] = useState<Problem | null>(null);
   const [now, setNow] = useState(serverNow);
@@ -142,7 +152,10 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   const stage = useRef<HTMLDivElement>(null);
   const client = useRef<ZoomEmbeddedClient | null>(null);
   const clientReady = useRef(false);
-  const leftUrl = donePath(session);
+  // Members land on the finish screen; an instructor goes back to their classes.
+  const leftUrl = host ? host.backHref : donePath(session);
+  const homeUrl = host ? host.backHref : '/live';
+  const [ending, setEnding] = useState(false);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -198,8 +211,18 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   const leaveWaiting = useCallback(async () => {
     try { await client.current?.leaveMeeting(); } catch { /* never got in */ }
     // A full page load on purpose: it also drops the connection that was waiting for the class to open.
-    window.location.assign('/live');
-  }, []);
+    window.location.assign(homeUrl);
+  }, [homeUrl]);
+
+  // The instructor ending the class: it ends for everyone, then back to their classes.
+  const endClass = useCallback(async () => {
+    try {
+      if (client.current?.endMeeting) await client.current.endMeeting();
+      else if (window.ZoomMtg?.endMeeting) { window.ZoomMtg.endMeeting({}); await new Promise((r) => setTimeout(r, 1200)); }
+      else await client.current?.leaveMeeting();
+    } catch { /* already closed */ }
+    window.location.assign(leftUrl);
+  }, [leftUrl]);
 
   const join = useCallback(async () => {
     if (busy.current) return;
@@ -211,7 +234,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
     setPhase('checking');
     let data: JoinData;
     try {
-      const res = await fetch('/api/live/join', {
+      const res = await fetch(host ? '/api/live/host' : '/api/live/join', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ session }),
@@ -219,14 +242,20 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
         credentials: 'same-origin',
       });
       const json = (await res.json().catch(() => null)) as ({ ok?: boolean; reason?: JoinRefusal } & Partial<JoinData>) | null;
+      if (host && (!res.ok || !json?.ok || !json.signature || !json.meetingNumber || !json.sdkKey)) {
+        const said = json?.reason as string | undefined;
+        const reason: HostRefusal = said && said in HOST_REFUSAL_TEXT ? (said as HostRefusal) : 'unavailable';
+        const again = reason === 'unavailable' || reason === 'no_meeting' || reason === 'not_open';
+        return fail({ ...HOST_REFUSAL_TEXT[reason], retry: again, app: again, reason, ...(reason === 'signed_out' ? { href: '/staff', hrefLabel: 'Sign in' } : {}) });
+      }
       if (!res.ok || !json?.ok || !json.signature || !json.meetingNumber || !json.sdkKey) {
         const reason: JoinRefusal = json?.reason && json.reason in REFUSAL_TEXT ? json.reason : 'unavailable';
         const link = REFUSAL_LINK[reason];
         return fail({ ...REFUSAL_TEXT[reason], retry: reason === 'unavailable' || reason === 'no_meeting' || reason === 'not_open', app: reason === 'unavailable', reason, href: link?.href, hrefLabel: link?.label });
       }
-      data = { signature: json.signature, sdkKey: json.sdkKey, meetingNumber: json.meetingNumber, passWord: json.passWord ?? '', userName: json.userName ?? 'BAYSE member' };
+      data = { signature: json.signature, sdkKey: json.sdkKey, meetingNumber: json.meetingNumber, passWord: json.passWord ?? '', userName: json.userName ?? (host ? 'BAYSE' : 'BAYSE member') };
     } catch {
-      return fail({ title: 'You seem to be offline', body: 'We could not reach the Club. Check your connection and tap Try again.', retry: true, app: false, reason: 'network' });
+      return fail({ title: 'You seem to be offline', body: 'We could not reach the Club. Check your connection and tap Try again.', retry: true, app: !!host, reason: 'network' });
     }
 
     // Is the BAYSE class chat there for this class? If so it replaces the video's own chat; if not, that one stays.
@@ -246,7 +275,8 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
 
     // 3a. Laptop or desktop: open the meeting inside this page, as a participant.
     setPhase('connecting');
-    setWatching(true);
+    // Members may be held outside until the class starts. The instructor is the one who starts it.
+    if (!host) setWatching(true);
     if (inPage && root && window.ZoomMtgEmbedded) {
       try {
         const zoom = client.current ?? window.ZoomMtgEmbedded.createClient();
@@ -294,7 +324,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
         patchJsMedia: true,
         leaveOnPageUnload: true,
         disableInvite: true,
-        disableRecord: true,
+        disableRecord: !host,
         success: () => {
           ZoomMtg.join({
             ...data,
@@ -307,7 +337,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
     } catch {
       fail({ title: 'This browser could not open the class', body: 'Try the latest Safari or Chrome, or open the class another way.', retry: true, app: true, reason: 'sdk-init' });
     }
-  }, [session, fail, embedded, leftUrl]);
+  }, [session, fail, embedded, leftUrl, host]);
 
   const working = phase === 'checking' || phase === 'loading' || phase === 'connecting';
   const endsAt = startsAt + minutes * 60_000;
@@ -338,7 +368,14 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
       {inClass && chatOn && !embedded && (
         <button type="button" onClick={() => setChatOpen((o) => !o)} aria-expanded={chatOpen} className="inline-flex min-h-[36px] shrink-0 items-center px-3 text-xs font-bold uppercase tracking-[0.04em]" style={chatOpen ? { background: blush, color: 'rgb(var(--bg))' } : { border: '1px solid rgb(var(--stone))' }} data-chat-toggle>Chat</button>
       )}
-      {inClass && <button type="button" onClick={leave} className="inline-flex min-h-[36px] shrink-0 items-center border border-stone px-3 text-xs font-bold uppercase tracking-[0.04em]" data-leave-live>Leave</button>}
+      {inClass && !host && <button type="button" onClick={leave} className="inline-flex min-h-[36px] shrink-0 items-center border border-stone px-3 text-xs font-bold uppercase tracking-[0.04em]" data-leave-live>Leave</button>}
+      {inClass && host && !ending && <button type="button" onClick={() => setEnding(true)} className="inline-flex min-h-[36px] shrink-0 items-center border border-stone px-3 text-xs font-bold uppercase tracking-[0.04em]" data-end-live>End class</button>}
+      {inClass && host && ending && (
+        <>
+          <button type="button" onClick={endClass} className="inline-flex min-h-[36px] shrink-0 items-center px-3 text-xs font-bold uppercase tracking-[0.04em]" style={{ background: blush, color: 'rgb(var(--bg))' }} data-end-live-confirm>End for everyone</button>
+          <button type="button" onClick={() => setEnding(false)} className="inline-flex min-h-[36px] shrink-0 items-center px-1 text-xs text-muted underline">Keep going</button>
+        </>
+      )}
     </div>
   );
   // How far through the class we are.
@@ -363,7 +400,9 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
         </>
       ) : (
         <p className="text-sm text-muted">
-          {phase === 'checking' ? 'Checking your booking' : phase === 'loading' ? 'Setting up your class' : instructor ? `Taking you in to ${instructor.name.split(' ')[0]}` : 'Taking you into class'}
+          {host
+            ? (phase === 'checking' ? 'Checking your class' : phase === 'loading' ? 'Setting up the room' : 'Opening the room')
+            : phase === 'checking' ? 'Checking your booking' : phase === 'loading' ? 'Setting up your class' : instructor ? `Taking you in to ${instructor.name.split(' ')[0]}` : 'Taking you into class'}
         </p>
       )}
     </div>
@@ -374,11 +413,11 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
     <div className="flex h-full min-h-0 flex-col" data-live-lobby>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-xl px-6 py-10 sm:py-14">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: blush }}>Live class · {minutes} min</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: blush }}>{host ? 'You are teaching' : 'Live class'} · {minutes} min</p>
           {ended ? (
             <h1 className="mt-4 text-4xl leading-tight">This class has finished</h1>
           ) : time.phase === 'on' ? (
-            <h1 className="mt-4 text-4xl leading-tight">Your class is live</h1>
+            <h1 className="mt-4 text-4xl leading-tight">{host ? 'Your class should be live' : 'Your class is live'}</h1>
           ) : (
             <h1 className="mt-4 text-4xl leading-[1.1]">Your class starts in <span className="block text-6xl tabular-nums sm:text-7xl" style={{ color: blush }} suppressHydrationWarning>{time.value}</span></h1>
           )}
@@ -399,11 +438,18 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
 
           {!ended && (
             <div className="mt-8">
-              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">Get ready</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">{host ? 'Before you start' : 'Get ready'}</p>
               <ul className="mt-3 grid grid-cols-3 gap-2">
-                {GET_READY.map((item) => <li key={item} className="bg-surface px-3 py-4 text-center text-sm font-semibold">{item}</li>)}
+                {(host ? HOST_READY : GET_READY).map((item) => <li key={item} className="bg-surface px-3 py-4 text-center text-sm font-semibold">{item}</li>)}
               </ul>
-              <p className="mt-4 text-sm text-muted">Allow your camera when asked: camera on for pointers, or keep it off. Microphones stay muted during class.</p>
+              {host ? (
+                <>
+                  <p className="mt-4 text-sm text-muted">Starting opens the room for members and lets in anyone already waiting. Allow your camera and microphone when asked. Members join muted and you can see who is in from People.</p>
+                  <p className="mt-2 text-sm text-muted">The class chat sits beside the video (the Chat button on a phone). Your messages show as BAYSE and you can remove any message.</p>
+                </>
+              ) : (
+                <p className="mt-4 text-sm text-muted">Allow your camera when asked: camera on for pointers, or keep it off. Microphones stay muted during class.</p>
+              )}
             </div>
           )}
 
@@ -411,7 +457,10 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
             <div role="alert" className="mt-8 bg-surface p-5" style={{ borderLeft: `2px solid ${blush}` }}>
               <p className="font-semibold">{problem.title}</p>
               <p className="mt-1 text-sm text-muted">{problem.body}</p>
-              {problem.app && !ended && (
+              {problem.app && host?.zoomUrl && (
+                <a href={host.zoomUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm underline">Open the class in Zoom instead</a>
+              )}
+              {problem.app && !host && !ended && (
                 // The way members joined before: the Club hands over the class link under the same rules.
                 <form action={joinClass} className="mt-3">
                   <input type="hidden" name="class_id" value={classId} />
@@ -429,14 +478,16 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
           {problem?.href ? (
             // eslint-disable-next-line @next/next/no-html-link-for-pages
             <a href={problem.href} className="flex min-h-[60px] w-full items-center justify-center text-base font-bold uppercase tracking-[0.06em]" style={{ background: blush, color: 'rgb(var(--bg))' }}>{problem.hrefLabel}</a>
-          ) : (!problem || problem.retry) && !ended ? (
+          ) : (!problem || problem.retry) && (host ? now < endsAt + 15 * 60_000 : !ended) ? (
             <button type="button" onClick={join} disabled={working} className="flex min-h-[60px] w-full items-center justify-center text-base font-bold uppercase tracking-[0.06em] disabled:opacity-60" style={{ background: blush, color: 'rgb(var(--bg))' }} data-join-live>
-              {working ? 'Entering…' : problem ? 'Try again' : 'Enter class'}
+              {host ? (working ? 'Starting…' : problem ? 'Try again' : 'Start class') : working ? 'Entering…' : problem ? 'Try again' : 'Enter class'}
             </button>
           ) : null}
           {/* A plain link on purpose: a full page load clears anything Zoom added to this window. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/live" className="block py-3 text-center text-sm text-muted underline">Back to Live</a>
+          <a href={homeUrl} className="block py-3 text-center text-sm text-muted underline">{host ? 'Back to my classes' : 'Back to Live'}</a>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          {host && <a href={host.chatOnlyHref} className="block pb-3 text-center text-sm text-muted underline">Class chat only</a>}
         </div>
       </div>
     </div>
@@ -448,7 +499,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
   if (inClass && !embedded) {
     return (
       <div data-live-room="in" data-live-view="window">
-        <style>{HIDE_PEOPLE_CSS}</style>
+        {!host && <style>{HIDE_PEOPLE_CSS}</style>}
         <style>{`
           :root { --live-bar: calc(58px + env(safe-area-inset-top)); }
           #zmmtg-root { top: var(--live-bar) !important; height: calc(100% - var(--live-bar)) !important; transform: translateZ(0); overflow: hidden; }
@@ -459,7 +510,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
         </div>
         {chatOn && chatOpen && (
           <div className="live-room fixed inset-x-0 bottom-0 flex flex-col border-t border-stone" style={{ zIndex: 2147483100, height: '55dvh' }} data-chat-sheet>
-            <ClassChat session={session} onClose={() => setChatOpen(false)} className="flex-1" />
+            <ClassChat session={session} canModerate={!!host} onClose={() => setChatOpen(false)} className="flex-1" />
           </div>
         )}
         {connecting}
@@ -469,7 +520,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
 
   return (
     <main className="live-room flex h-dvh min-h-dvh flex-col" style={{ paddingTop: 'env(safe-area-inset-top)' }} data-live-room={phase} data-live-view={embedded ? 'page' : 'window'} data-reason={problem?.reason}>
-      <style>{HIDE_PEOPLE_CSS}</style>
+      {!host && <style>{HIDE_PEOPLE_CSS}</style>}
       {bar}
       {progress}
 
@@ -481,7 +532,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
         </div>
         {inClass && embedded && chatOn && (
           <aside className="flex shrink-0 flex-col border-l border-stone" style={{ width: CHAT_WIDTH }}>
-            <ClassChat session={session} className="flex-1" />
+            <ClassChat session={session} canModerate={!!host} className="flex-1" />
           </aside>
         )}
       </div>

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { parseSessionId, sessionId, roomPath, REFUSAL_TEXT } from '../../lib/live/session';
-import { meetingFromLink, meetingName, signMeetingToken, PARTICIPANT_ROLE, TOKEN_SECONDS } from '../../lib/live/zoom';
+import { meetingFromLink, meetingName, signMeetingToken, PARTICIPANT_ROLE, HOST_ROLE, TOKEN_SECONDS } from '../../lib/live/zoom';
 
 const CLASS = '0b9c2f4e-6a1d-4c3b-9e2f-1a2b3c4d5e6f';
 
@@ -42,7 +42,7 @@ test('zoom link: only real Zoom links are used, and a class with no meeting give
 
 const decode = (part: string) => JSON.parse(Buffer.from(part, 'base64url').toString('utf8'));
 
-test('join token: HS256 Meeting SDK JWT, always a participant, valid for an hour', () => {
+test('join token: HS256 Meeting SDK JWT, a participant by default, valid for an hour', () => {
   const now = 1_796_300_000;
   const token = signMeetingToken({ clientId: 'test_client_id', clientSecret: 'test_client_secret', meetingNumber: '86012345678', nowSeconds: now });
   const [h, p, sig, extra] = token.split('.');
@@ -68,9 +68,8 @@ test('join token: refuses to sign without credentials or for something that is n
   assert.throws(() => signMeetingToken({ clientId: '', clientSecret: 's', meetingNumber: '86012345678' }));
   assert.throws(() => signMeetingToken({ clientId: 'c', clientSecret: '', meetingNumber: '86012345678' }));
   for (const mn of ['', 'link', '123', '86012345678; role=1', '8601234567890123']) assert.throws(() => signMeetingToken({ clientId: 'c', clientSecret: 's', meetingNumber: mn }), mn);
-  // No way to ask for the host role.
-  const asHost = signMeetingToken({ clientId: 'c', clientSecret: 's', meetingNumber: '86012345678', ...({ role: 1 } as object) });
-  assert.equal(decode(asHost.split('.')[1]).role, 0);
+  // Left to itself it signs a participant. The host role has to be asked for (see the host token test below).
+  assert.equal(decode(signMeetingToken({ clientId: 'c', clientSecret: 's', meetingNumber: '86012345678' }).split('.')[1]).role, 0);
 });
 
 test('meeting name: first name only, never an email address or markup', () => {
@@ -83,4 +82,22 @@ test('meeting name: first name only, never an email address or markup', () => {
 
 test('every refusal has a message for the member', () => {
   for (const [reason, text] of Object.entries(REFUSAL_TEXT)) assert.ok(text.title.length > 5 && text.body.length > 10, reason);
+});
+
+test('host token: role 1 only when asked for, and anything else stays a participant', () => {
+  const base = { clientId: 'test_client_id', clientSecret: 'test_client_secret', meetingNumber: '86012345678', nowSeconds: 1_796_300_000 };
+  const role = (t: string) => JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString('utf8')).role;
+  assert.equal(HOST_ROLE, 1);
+  assert.equal(role(signMeetingToken({ ...base, role: HOST_ROLE })), 1);
+  assert.equal(role(signMeetingToken(base)), 0);
+  assert.equal(role(signMeetingToken({ ...base, role: PARTICIPANT_ROLE })), 0);
+  // A value that is not one of the two roles can never become the host.
+  assert.equal(role(signMeetingToken({ ...base, role: 5 as unknown as 1 })), 0);
+  assert.equal(role(signMeetingToken({ ...base, role: '1' as unknown as 1 })), 0);
+});
+
+test('host name: falls back to BAYSE, never an email address', () => {
+  assert.equal(meetingName('Steph', 'BAYSE'), 'Steph');
+  assert.equal(meetingName('steph@example.com', 'BAYSE'), 'BAYSE');
+  assert.equal(meetingName(null, 'BAYSE'), 'BAYSE');
 });

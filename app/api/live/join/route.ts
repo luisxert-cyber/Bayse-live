@@ -80,7 +80,8 @@ export async function POST(request: NextRequest) {
   const meeting = row ? meetingFromLink(row) : null;
   if (!meeting) return refuse(503, 'no_meeting');
 
-  // 5. Sign the token as a participant (role 0). Hosts start the class in Zoom itself, never from here.
+  // 5. Sign the token as a participant (role 0). This route never signs the host role: instructors start a class
+  // from their own room, through /api/live/host.
   const zoom = zoomEnv();
   if (!zoom) {
     console.error('[live/join] ZOOM_SDK_CLIENT_ID or ZOOM_SDK_CLIENT_SECRET is not available to this function');

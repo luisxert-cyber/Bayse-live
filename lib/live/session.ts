@@ -22,7 +22,7 @@ export function parseSessionId(value: unknown): LiveSession | null {
 export const roomPath = (classId: string, date: string) => `/live/room/${sessionId(classId, date)}`;
 /** Where a member lands after leaving a class: the same room address, showing the finish screen. */
 export const donePath = (session: string) => `/live/room/${session}?done=1`;
-/** The BAYSE side of a class's chat, for its instructor and for staff. */
+/** The instructor's room for a class (start and teach it, with the class chat), and the chat on its own for staff. */
 export const hostPath = (classId: string, date: string) => `/live/host/${sessionId(classId, date)}`;
 
 /** One message in a class chat, as the app shows it. */
@@ -46,4 +46,22 @@ export const REFUSAL_TEXT: Record<JoinRefusal, { title: string; body: string }> 
   finished: { title: 'This class has finished', body: 'Pick your next class on the Live tab.' },
   no_meeting: { title: 'This class is not ready yet', body: 'The room for this class has not been set up. Please try again in a few minutes.' },
   unavailable: { title: 'Live classes are unavailable right now', body: 'We could not open the room. Please try again in a moment.' },
+};
+
+/** Why an instructor cannot open the room, as sent by /api/live/host. */
+export type HostRefusal = 'signed_out' | 'bad_request' | 'not_yours' | 'not_running' | 'not_open' | 'finished' | 'no_meeting' | 'unavailable';
+
+/** How long before the start an instructor can open the room, and how long after the end it stays open to them. */
+export const HOST_EARLY_MINUTES = 30;
+export const HOST_LATE_MINUTES = 15;
+
+export const HOST_REFUSAL_TEXT: Record<HostRefusal, { title: string; body: string }> = {
+  signed_out: { title: 'Please sign in', body: 'Your sign-in has run out. Sign in again and come back to start the class.' },
+  bad_request: { title: 'We could not find that class', body: 'Go back to My classes and open the class from there.' },
+  not_yours: { title: 'This is not one of your classes', body: 'Only the instructor BAYSE has put on this class can start it. Speak to the BAYSE team if that should be you.' },
+  not_running: { title: 'This class is not running', body: 'It has been cancelled or is not on the timetable for that day.' },
+  not_open: { title: 'It is a little early', body: `You can open the room from ${HOST_EARLY_MINUTES} minutes before the class starts.` },
+  finished: { title: 'This class has finished', body: 'The room for this class has closed.' },
+  no_meeting: { title: 'This class has no meeting yet', body: 'Ask the BAYSE team to add the Zoom meeting for this class in the back office, then try again.' },
+  unavailable: { title: 'The room could not be opened', body: 'Try again in a moment. If it keeps happening, open the class in Zoom instead.' },
 };
