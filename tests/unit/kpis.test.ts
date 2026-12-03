@@ -1,7 +1,7 @@
 // Unit tests for the exec KPIs on the back-office Reports screen. Run: npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildKpis, chartScale, format, formatDelta, linePath, monthLabel, rolling3, type KpiMonth } from '../../lib/reports/kpis';
+import { buildKpis, chartScale, format, formatTick, niceAxis, shortMonth, formatDelta, linePath, monthLabel, rolling3, type KpiMonth } from '../../lib/reports/kpis';
 
 const month = (over: Partial<KpiMonth>): KpiMonth => ({
   month: '2026-11', mrr_pence: 0, revenue_pence: 0, live_members: 0, members_at_start: 0, joiners: 0, cancellations: 0,
@@ -81,4 +81,17 @@ test('kpis: chart scale includes zero and lines break at gaps', () => {
   assert.equal(s.zero, 40);
   assert.equal(linePath([1, null, 2, 3], (i) => i * 10, (v) => v), 'M0.0 1.0 M20.0 2.0 L30.0 3.0');
   assert.equal(linePath([null, null], (i) => i, (v) => v), '');
+});
+
+test('kpis: graph axis uses round steps, includes zero and never comes back empty', () => {
+  assert.deepEqual(niceAxis([{ name: 'a', values: [173300, 1152400] }], 'money').ticks, [0, 500000, 1000000, 1500000]);
+  assert.deepEqual(niceAxis([{ name: 'a', values: [40, 268] }], 'count').ticks, [0, 100, 200, 300]);
+  assert.deepEqual(niceAxis([{ name: 'a', values: [6, -16, 22] }], 'count').ticks, [-20, -10, 0, 10, 20, 30]);
+  assert.deepEqual(niceAxis([{ name: 'a', values: [0, 0, null] }], 'count').ticks, [0, 1, 2, 3, 4]);
+  assert.deepEqual(niceAxis([{ name: 'a', values: [null] }], 'percent').ticks, [0, 5, 10, 15, 20]);
+  assert.deepEqual(niceAxis([{ name: 'a', values: [1, 2] }], 'count').ticks, [0, 1, 2]);
+  assert.equal(formatTick(500000, 'money', 500000), '£5,000');
+  assert.equal(formatTick(2.5, 'percent', 2.5), '2.5%');
+  assert.equal(formatTick(100, 'count', 100), '100');
+  assert.equal(shortMonth('2026-09'), 'Sep');
 });
