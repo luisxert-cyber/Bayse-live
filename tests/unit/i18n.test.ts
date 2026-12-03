@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { LOCALES, TRANSLATED, LOCALE_NAMES, HTML_LANG, OG_LOCALE, isLocale, isPublicPage, localePath, splitLocale } from '../../lib/i18n/config';
+import { LOCALES, TRANSLATED, LOCALE_NAMES, HTML_LANG, OG_LOCALE, isLocale, isPublicPage, localePath, preferredLocale, splitLocale } from '../../lib/i18n/config';
 import { makeT } from '../../lib/i18n/translate';
 import { DICTIONARIES } from '../../lib/i18n/dictionaries';
 import { FAQS } from '../../lib/site/offer';
@@ -80,4 +80,22 @@ test('six languages, each with a name and the codes search engines read', () => 
   assert.deepEqual([...LOCALES], ['en', 'es', 'de', 'fr', 'it', 'nl']);
   for (const code of LOCALES) assert.ok(LOCALE_NAMES[code] && HTML_LANG[code] && OG_LOCALE[code]);
   assert.ok(isLocale('nl') && !isLocale('pt') && !isLocale(undefined));
+});
+
+test('a new visitor gets the language their browser asks for', () => {
+  assert.equal(preferredLocale('es-ES,es;q=0.9,en;q=0.8'), 'es');
+  assert.equal(preferredLocale('de-AT'), 'de');
+  assert.equal(preferredLocale('fr-CA, fr;q=0.9'), 'fr');
+  assert.equal(preferredLocale('nl-BE,nl;q=0.8,fr;q=0.6'), 'nl');
+  assert.equal(preferredLocale('IT'), 'it');
+  // English first means English, even if a translated language comes later in the list.
+  assert.equal(preferredLocale('en-GB,en;q=0.9,es;q=0.8'), 'en');
+  // The weights decide, not the order written.
+  assert.equal(preferredLocale('en;q=0.5, de;q=0.9'), 'de');
+  // A language the Club does not have falls through to the next one the browser accepts.
+  assert.equal(preferredLocale('pt-BR,pt;q=0.9,es;q=0.6,en;q=0.5'), 'es');
+  assert.equal(preferredLocale('pl,sv;q=0.8'), null);
+  // Refused languages (q=0) and missing or empty headers.
+  assert.equal(preferredLocale('es;q=0,en'), 'en');
+  for (const none of [null, undefined, '', '*']) assert.equal(preferredLocale(none), null);
 });

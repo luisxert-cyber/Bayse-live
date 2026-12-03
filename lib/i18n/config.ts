@@ -48,3 +48,19 @@ export function localePath(locale: Locale, href: string): string {
   if (locale === DEFAULT_LOCALE || !isPublicPage(href)) return href;
   return href === '/' ? `/${locale}` : `/${locale}${href}`;
 }
+
+/**
+ * The language a new visitor's browser asks for, from its Accept-Language header ("de-AT,de;q=0.9,en;q=0.8").
+ * Works down the browser's list in order of preference and stops at the first language the Club has, English
+ * included, so someone whose browser prefers English is never moved. Returns null when nothing matches.
+ */
+export function preferredLocale(acceptLanguage: string | null | undefined): Locale | null {
+  if (!acceptLanguage) return null;
+  const wanted = acceptLanguage.split(',').map((part, order) => {
+    const [tag, ...params] = part.trim().split(';');
+    const q = params.map((p) => /^\s*q=([0-9.]+)\s*$/.exec(p)?.[1]).find(Boolean);
+    return { code: tag.trim().toLowerCase().split('-')[0], weight: q === undefined ? 1 : Number(q), order };
+  }).filter((w) => w.code && w.weight > 0).sort((a, b) => b.weight - a.weight || a.order - b.order);
+  for (const w of wanted) if (isLocale(w.code)) return w.code;
+  return null;
+}

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
-import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_HEADER, PATH_HEADER, isLocale, isPublicPage, localePath, splitLocale, type Locale } from '@/lib/i18n/config';
+import { DEFAULT_LOCALE, LANGUAGES_LIVE, LOCALE_COOKIE, LOCALE_HEADER, PATH_HEADER, isLocale, isPublicPage, localePath, preferredLocale, splitLocale, type Locale } from '@/lib/i18n/config';
 
 // Refreshes the Supabase session cookie on every request and sends signed-out
 // visitors away from member-only areas. Real permission checks happen in the
@@ -41,7 +41,10 @@ export async function middleware(request: NextRequest) {
   // Any other address follows the language the visitor last chose, and is English if they never chose one.
   const asked = splitLocale(request.nextUrl.pathname);
   const remembered = request.cookies.get(LOCALE_COOKIE)?.value;
-  const locale: Locale = asked.locale ?? (isLocale(remembered) ? remembered : DEFAULT_LOCALE);
+  // A first-time visitor (no language chosen yet) gets the language their phone or computer is set to, once
+  // the languages are launched. Search engines send no language preference, so they always read the address they asked for.
+  const detected = LANGUAGES_LIVE && !asked.locale && !isLocale(remembered) ? preferredLocale(request.headers.get('accept-language')) : null;
+  const locale: Locale = asked.locale ?? (isLocale(remembered) ? remembered : detected ?? DEFAULT_LOCALE);
   const path = asked.path;
   const reading = request.method === 'GET' || request.method === 'HEAD';
   // Someone reading the site in another language who follows a plain link (/pricing) is sent to that page's
@@ -49,7 +52,11 @@ export async function middleware(request: NextRequest) {
   if (reading && !asked.locale && locale !== DEFAULT_LOCALE && isPublicPage(path)) {
     const to = request.nextUrl.clone();
     to.pathname = localePath(locale, path);
-    return NextResponse.redirect(to, 307);
+    const moved = NextResponse.redirect(to, 307);
+    // The answer depends on the visitor's language, so it must never be stored and replayed to someone else.
+    moved.headers.set('Cache-Control', 'private, no-store');
+    moved.headers.set('Vary', 'Accept-Language, Cookie');
+    return moved;
   }
   // The page is told the language and its own address. Whatever a browser sent under these names is overwritten.
   const pass = () => {
