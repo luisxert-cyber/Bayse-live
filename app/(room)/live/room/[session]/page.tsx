@@ -80,8 +80,8 @@ export default async function Room({ params, searchParams }: { params: Promise<{
           <p className="mt-2 text-muted">{text.body}</p>
           {/* A plain link: a full page load back into the member app. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href={reason === 'not_entitled' ? '/join' : '/live'} className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center border-[1.5px] border-ink bg-ink px-6 text-[14px] font-bold uppercase text-bg">
-            {reason === 'not_entitled' ? 'See membership' : reason === 'not_booked' ? 'Book on the Live tab' : 'Back to Live'}
+          <a href={reason === 'not_entitled' ? '/join' : reason === 'not_booked' ? '/live' : '/today'} className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center border-[1.5px] border-ink bg-ink px-6 text-[14px] font-bold uppercase text-bg">
+            {reason === 'not_entitled' ? 'See membership' : reason === 'not_booked' ? 'Book on the Live tab' : 'Back to home'}
           </a>
         </div>
       </main>
