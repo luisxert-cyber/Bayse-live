@@ -100,7 +100,7 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
             {upcoming.length > 0 && (
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-stone pt-3 text-xs">
                 <span className="text-muted">Class chat (post as BAYSE):</span>
-                {upcoming.slice(0, 3).map((s) => <a key={s.class_date} href={hostPath(c.id, s.class_date)} target="_blank" rel="noopener noreferrer" className="underline">{nice(s.class_date)}</a>)}
+                {upcoming.slice(0, 3).map((s) => <a key={s.class_date} href={`${hostPath(c.id, s.class_date)}?chat=1`} target="_blank" rel="noopener noreferrer" className="underline">{nice(s.class_date)}</a>)}
               </p>
             )}
             {upcoming.length > 0 && (

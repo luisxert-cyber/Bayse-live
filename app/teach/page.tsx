@@ -6,6 +6,7 @@ import { Notice } from '@/components/ui';
 import { mySessions, myClasses } from '@/lib/teach/data';
 import { SessionCard } from '@/components/teach/SessionCard';
 import { money } from '@/lib/teach/format';
+import { hostPath } from '@/lib/live/session';
 
 export const metadata = { title: 'Instructor portal' };
 
@@ -48,7 +49,7 @@ export default async function TeachHome() {
         <ul className="divide-y divide-stone border border-stone">{upcoming.map((s) => <SessionCard key={s.id} s={s} joinUrl={joins[s.id]} back="/teach" />)}{!upcoming.length && <li className="p-4 text-sm text-muted">None booked yet. Members can book you once your profile is live and you have <Link href="/teach/availability" className="underline">availability</Link> set.</li>}</ul>
       </section>
       <section><p className="mb-2 font-bold">Live classes this week</p>
-        <ul className="divide-y divide-stone border border-stone">{thisWeek.map((c) => <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm"><span><b>{c.nextDate} {c.starts_at.slice(0, 5)}</b> · {c.name}{c.lead ? ' · lead' : ''}</span>{c.joinUrl && <a href={c.joinUrl} target="_blank" rel="noopener noreferrer" className="text-xs underline">Zoom link</a>}</li>)}{!thisWeek.length && <li className="p-4 text-sm text-muted">No live classes assigned to you this week.</li>}</ul>
+        <ul className="divide-y divide-stone border border-stone">{thisWeek.map((c) => <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm"><span><b>{c.nextDate} {c.starts_at.slice(0, 5)}</b> · {c.name}{c.lead ? ' · lead' : ''}</span><a href={hostPath(c.id, c.nextIso)} className="inline-flex min-h-[36px] items-center border border-stone px-3 text-xs font-bold uppercase">Open class room</a></li>)}{!thisWeek.length && <li className="p-4 text-sm text-muted">No live classes assigned to you this week.</li>}</ul>
       </section>
     </div>
   );
