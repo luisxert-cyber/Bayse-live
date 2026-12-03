@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { joinClass } from '@/app/(member)/live/actions';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { ClassChat } from '@/components/live/ClassChat';
+import { RecordingNotice } from '@/components/live/RecordingNotice';
 import { REFUSAL_TEXT, HOST_REFUSAL_TEXT, donePath, type ChatMessage, type JoinRefusal, type HostRefusal } from '@/lib/live/session';
 import { joiningLines, lineAt } from '@/lib/live/joining-lines';
 import { holdingText, isHoldingScreen, roomClock, stageSize, wantsEmbeddedView } from '@/lib/live/room';
@@ -158,7 +159,7 @@ export type HostMode = { backHref: string; zoomUrl: string | null; chatOnlyHref:
 
 type Instructor = { name: string; photo: string | null };
 
-export function LiveRoom({ session, classId, classDate, name, minutes, startsAt, serverNow, instructor, classType = null, host = null }: { classType?: string | null; session: string; classId: string; classDate: string; name: string; minutes: number; startsAt: number; serverNow: number; instructor: Instructor | null; host?: HostMode | null }) {
+export function LiveRoom({ session, classId, classDate, name, minutes, startsAt, serverNow, instructor, classType = null, recordForReplay = false, host = null }: { classType?: string | null; session: string; classId: string; classDate: string; name: string; minutes: number; startsAt: number; serverNow: number; instructor: Instructor | null; recordForReplay?: boolean; host?: HostMode | null }) {
   const [phase, setPhase] = useState<Phase>('ready');
   const [problem, setProblem] = useState<Problem | null>(null);
   const [now, setNow] = useState(serverNow);
@@ -615,6 +616,14 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
                 ? (host ? `Started at ${clock(startsAt)}. Members may already be waiting.` : `Started at ${clock(startsAt)}. Come straight in, there is plenty of class left.`)
                 : `${clock(startsAt)} today${first && !host ? ` with ${first}` : ''}. ${host ? 'You can open the room now.' : 'The room is open, so come in and settle.'}`}
             </p>
+          )}
+
+          {!ended && recordForReplay && (
+            <div className="mt-5 border border-stone bg-surface p-4 text-sm">
+              {host ? (
+                <p><strong>Record this class in Zoom.</strong> Tell members before you start. Ask them to keep their cameras off and microphones muted, then choose <strong>Record to the cloud</strong> in Zoom. Stop the recording before taking questions.</p>
+              ) : <RecordingNotice />}
+            </div>
           )}
 
           {instructor && (
