@@ -32,6 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <Sidebar root="/admin" brand={<><Wordmark className="h-4" /><span className="eyebrow">Staff</span></>} who={`${user.email} · ${roleLabel}`} links={nav.map((n) => ({ href: n.href, label: n.label }))}
         extra={<>
           {roles.some((r) => r.role === 'instructor') && <Link href="/teach" className="px-3 py-2.5 text-sm text-muted hover:text-ink">My instructor portal ›</Link>}
+          <Link href="/auth/reset" className="px-3 py-2.5 text-sm text-muted hover:text-ink">Change my password</Link>
           <Link href="/" className="px-3 py-2.5 text-sm text-muted hover:text-ink">← Website</Link>
           <form action="/auth/sign-out?next=/staff" method="post"><button className="w-full px-3 py-2.5 text-left text-sm text-muted hover:text-ink">Sign out</button></form>
         </>} />

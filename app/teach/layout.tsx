@@ -24,6 +24,7 @@ export default async function TeachLayout({ children }: { children: React.ReactN
       <Sidebar root="/teach" brand={<><Wordmark className="h-4" /><span className="eyebrow">Instructor</span></>} who={me?.display_name ?? user.email} links={NAV.map(([href, label]) => ({ href, label }))}
         extra={<>
           {isAdmin && <Link href="/admin" className="px-3 py-2.5 text-sm text-muted hover:text-ink">Admin back office ›</Link>}
+          <Link href="/auth/reset" className="px-3 py-2.5 text-sm text-muted hover:text-ink">Change my password</Link>
           <Link href="/" className="px-3 py-2.5 text-sm text-muted hover:text-ink">← Website</Link>
           <form action="/auth/sign-out?next=/staff" method="post"><button className="w-full px-3 py-2.5 text-left text-sm text-muted hover:text-ink">Sign out</button></form>
         </>} />
