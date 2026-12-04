@@ -7,8 +7,8 @@ export type TimetableClass = {
   class_type: string | null; description: string | null; instructors: string[];
 };
 
-export const DAYS = [tx('Monday'), tx('Tuesday'), tx('Wednesday'), tx('Thursday'), tx('Friday'), tx('Saturday'), tx('Sunday')];
-export const DAY_SHORT = [tx('Mon'), tx('Tue'), tx('Wed'), tx('Thu'), tx('Fri'), tx('Sat'), tx('Sun')];
+export const DAYS: string[] = [tx('Monday'), tx('Tuesday'), tx('Wednesday'), tx('Thursday'), tx('Friday'), tx('Saturday'), tx('Sunday')];
+export const DAY_SHORT: string[] = [tx('Mon'), tx('Tue'), tx('Wed'), tx('Thu'), tx('Fri'), tx('Sat'), tx('Sun')];
 
 export const EQUIPMENT_LABEL: Record<TimetableClass['equipment'], string> = {
   none: tx('No equipment'),
