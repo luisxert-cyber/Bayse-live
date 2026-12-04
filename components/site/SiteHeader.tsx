@@ -1,11 +1,16 @@
 import Link from 'next/link';
 import { Wordmark } from '@/components/ui';
 import { SiteMenu } from './SiteMenu';
+import { HeaderLanguage } from './HeaderLanguage';
 import { getI18n } from '@/lib/i18n/server';
+import { LANGUAGES_LIVE } from '@/lib/i18n/config';
 
-// Studio-brand header: BAYSE logo, the free-trial button and a full-screen menu.
+// Studio-brand header: BAYSE logo, the language button, the free-trial button and a full-screen menu.
 // The first three are the main pages and show larger in the menu.
 const MAIN_PAGES = 3;
+// With the language button in the header, the two buttons sit a little tighter on small phones so everything fits.
+const PAD = LANGUAGES_LIVE ? 'px-2.5 min-[400px]:px-3.5' : 'px-3.5';
+const GAP = LANGUAGES_LIVE ? 'gap-1.5 min-[400px]:gap-2' : 'gap-2';
 
 export async function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
   const { t, l } = await getI18n();
@@ -29,13 +34,14 @@ export async function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
     <header className="sticky top-0 z-20 border-b border-stone bg-bg/95 backdrop-blur" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
       <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:h-20 sm:px-6">
         <Link href={l('/')} aria-label={t('BAYSE home')} className="shrink-0"><Wordmark className="h-7 sm:h-8" /></Link>
-        <div className="flex items-center gap-2 pr-12 sm:gap-3">
+        <div className={`flex items-center ${GAP} pr-12 sm:gap-3`}>
+          <HeaderLanguage />
           {signedIn ? (
             <Link href="/today" className="inline-flex min-h-[38px] items-center bg-white px-4 text-[12px] font-bold uppercase tracking-[0.02em] text-black hover:opacity-90 sm:text-[13px]">{t('My BAYSE')}</Link>
           ) : (
             <>
-              <Link href="/sign-in" className="inline-flex min-h-[38px] items-center border border-white px-3.5 text-[12px] font-bold uppercase tracking-[0.02em] hover:bg-white hover:text-black sm:px-5 sm:text-[13px]">{t('Log in')}</Link>
-              <Link href="/start/welcome" className="inline-flex min-h-[38px] items-center bg-white px-3.5 text-[12px] font-bold uppercase tracking-[0.02em] text-black hover:opacity-90 sm:px-5 sm:text-[13px]">{t('Free trial')}</Link>
+              <Link href="/sign-in" className={`inline-flex min-h-[38px] items-center border border-white ${PAD} text-[12px] font-bold uppercase tracking-[0.02em] hover:bg-white hover:text-black sm:px-5 sm:text-[13px]`}>{t('Log in')}</Link>
+              <Link href="/start/welcome" className={`inline-flex min-h-[38px] items-center bg-white ${PAD} text-[12px] font-bold uppercase tracking-[0.02em] text-black hover:opacity-90 sm:px-5 sm:text-[13px]`}>{t('Free trial')}</Link>
             </>
           )}
         </div>
