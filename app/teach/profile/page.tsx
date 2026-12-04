@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireInstructor } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
@@ -54,8 +55,8 @@ export default async function TeachProfile({ searchParams }: { searchParams: Pro
           <span className="text-xs text-muted">Only shown to a member once you have accepted their session. Never shown on the website.</span>
         </label>
         <div className="flex flex-wrap gap-2">
-          <button name="submit" value="save" className={btn}>Save</button>
-          {me.status !== 'published' && me.status !== 'hidden' && <button name="submit" value="review" className={btnSolid}>Save and send for approval</button>}
+          <FormButton name="submit" value="save" className={btn}>Save</FormButton>
+          {me.status !== 'published' && me.status !== 'hidden' && <FormButton name="submit" value="review" className={btnSolid}>Save and send for approval</FormButton>}
         </div>
       </form>
     </div>

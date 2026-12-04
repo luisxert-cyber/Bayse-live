@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cx } from './cx';
+import { FormButton } from './FormButton';
 
 type Variant = 'primary' | 'secondary' | 'solid' | 'quiet' | 'danger';
 
@@ -23,8 +24,8 @@ export function buttonClass(variant: Variant = 'primary', full = false) {
 
 export function Button({ variant = 'primary', full, className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; full?: boolean; children: ReactNode }) {
   return (
-    <button className={cx(buttonClass(variant, full), className)} {...rest}>
+    <FormButton className={cx(buttonClass(variant, full), className)} {...rest}>
       {children}
-    </button>
+    </FormButton>
   );
 }

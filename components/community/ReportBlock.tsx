@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import { report, block } from '@/app/(member)/community/actions';
 
 /** "…" menu on someone else's content: report it, or block the person. No JavaScript needed. */
@@ -19,12 +20,12 @@ export function ReportBlock({ targetType, targetId, userId, name, back }: { targ
             <option value="other">Something else</option>
           </select>
           <input name="details" maxLength={1000} placeholder="Anything else? (optional)" className="w-full rounded-[10px] border border-stone bg-surface px-2 py-2" />
-          <button className="w-full rounded-full bg-ink py-2 font-bold text-bg">Send report</button>
+          <FormButton className="w-full rounded-full bg-ink py-2 font-bold text-bg">Send report</FormButton>
         </form>
         {userId && (
           <form action={block}>
             <input type="hidden" name="user_id" value={userId} /><input type="hidden" name="back" value={back} />
-            <button className="w-full rounded-full border border-stone py-2">Block {name}</button>
+            <FormButton className="w-full rounded-full border border-stone py-2">Block {name}</FormButton>
           </form>
         )}
       </div>

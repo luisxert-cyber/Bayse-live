@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth/session';
@@ -53,7 +54,7 @@ export default async function Cancel() {
           </>
         )}
         <form action={cancelMembership} className="mt-5 space-y-2">
-          <button className={buttonClass('danger', true)}>{t('Cancel my membership')}</button>
+          <FormButton className={buttonClass('danger', true)}>{t('Cancel my membership')}</FormButton>
           <Link href="/you/membership" className={buttonClass('secondary', true)}>{t('Keep my membership')}</Link>
         </form>
       </Card>

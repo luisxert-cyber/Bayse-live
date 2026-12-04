@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
@@ -180,7 +181,7 @@ export default async function Join({ searchParams }: { searchParams: Promise<Rec
                     <label className="block min-w-0 flex-1 text-sm">{t('Your studio member code')}
                       <input name="code" required maxLength={40} autoComplete="off" autoCapitalize="characters" placeholder={t('e.g. BOLT-AB12CD34')} className="mt-1 block min-h-tap w-full rounded-2xl border border-stone bg-surface px-3 text-sm uppercase" />
                     </label>
-                    <button className={buttonClass('primary')}>{t('Use code')}</button>
+                    <FormButton className={buttonClass('primary')}>{t('Use code')}</FormButton>
                   </form>
                   <p className="mt-2 text-xs text-muted">{t('No code yet? Ask at your studio. You can also add it later under You → Membership.')}</p>
                 </details>
@@ -250,7 +251,7 @@ export default async function Join({ searchParams }: { searchParams: Promise<Rec
               // TEMPORARY: skip payment while the platform is being tested. Switch off the test_mode flag in Admin → Feature flags.
               <form action={enterTestMode} className="space-y-2 border-t border-stone pt-5">
                 {sp.test === 'failed' && <Notice tone="warning" title="Test mode did not start">Access could not be given. Please try again.</Notice>}
-                <button type="submit" className={buttonClass('secondary', true)}>Test mode · skip payment</button>
+                <FormButton type="submit" className={buttonClass('secondary', true)}>Test mode · skip payment</FormButton>
                 <p className="text-xs text-muted">For testing only. Opens everything for {TEST_MODE_DAYS} days with no card and no payment.</p>
               </form>
             )}

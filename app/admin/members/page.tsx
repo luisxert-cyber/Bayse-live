@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import { requireStaff } from '@/lib/auth/session';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
@@ -19,7 +20,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
       <h1 className="text-xl font-semibold">Members</h1>
       <form className="flex gap-2">
         <input name="q" defaultValue={q} placeholder="Search name or email" className="min-h-tap flex-1 rounded-2xl border border-stone bg-surface px-4" />
-        <button className="rounded-pill border border-stone bg-surface px-5 text-sm">Search</button>
+        <FormButton className="rounded-pill border border-stone bg-surface px-5 text-sm">Search</FormButton>
       </form>
       {!data?.length ? <EmptyState title="No members found" /> : (
         <div className="overflow-x-auto rounded-card border border-stone bg-surface">

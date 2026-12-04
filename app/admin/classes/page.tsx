@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import { requireStaff } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { Notice } from '@/components/ui';
@@ -63,7 +64,7 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
           {cancelled.map((x) => (
             <form key={x.class_date} action={restoreDate} className="mt-1 flex flex-wrap items-center gap-2 text-xs">
               <input type="hidden" name="class_id" value={c.id} /><input type="hidden" name="class_date" value={x.class_date} />
-              <span className="border border-clay px-2 py-0.5 text-clay">Cancelled {nice(x.class_date)}</span><button className="underline">Put back on</button>
+              <span className="border border-clay px-2 py-0.5 text-clay">Cancelled {nice(x.class_date)}</span><FormButton className="underline">Put back on</FormButton>
             </form>
           ))}
         </div>
@@ -78,13 +79,13 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
               <li>{c.class_type && ['Prenatal', 'Postnatal', '50+'].includes(c.class_type) ? '! Specialist class: the instructor must hold the right qualification' : '✓ No specialist qualification needed'}</li>
             </ul>
             <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="confirm" />The time, recurring schedule and booking rules are right. Launch it now.</label>
-            <button className={btnSolid}>Launch and notify {wantsFor(c.id)} interested</button>
+            <FormButton className={btnSolid}>Launch and notify {wantsFor(c.id)} interested</FormButton>
           </form>
         )}
         <form action={setClassInstructors} className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="class_id" value={c.id} />
           <label className="grid gap-1 text-xs">Instructor<select name="lead" defaultValue={lead} className={`${input} min-w-[170px]`}><option value="">Not set</option>{teamOptions}</select></label>
-          <button className={btn}>Save</button>
+          <FormButton className={btn}>Save</FormButton>
         </form>
         <details className="border border-stone">
           <summary className="cursor-pointer px-3 py-2 text-xs font-bold uppercase tracking-wide">Edit, cancel a date or remove</summary>
@@ -100,7 +101,7 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
               <label className="grid gap-1 text-xs">Equipment<select name="equipment" defaultValue={c.equipment} className={input}>{Object.entries(EQUIPMENT_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
               <label className="grid gap-1 text-xs">Exact equipment (shown to members)<input name="equipment_detail" defaultValue={c.equipment_detail ?? ''} maxLength={120} placeholder="Mat + light 1–2 kg dumbbells" className={input} /></label>
               <label className="grid gap-1 text-xs sm:col-span-2">Description<textarea name="description" defaultValue={c.description ?? ''} maxLength={400} rows={2} className={input} /></label>
-              <div><button className={btn}>Save changes</button></div>
+              <div><FormButton className={btn}>Save changes</FormButton></div>
             </form>
             {upcoming.length > 0 && (
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-stone pt-3 text-xs">
@@ -113,13 +114,13 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
                 <input type="hidden" name="class_id" value={c.id} />
                 <label className="grid gap-1 text-xs">Cancel one date<select name="class_date" className={`${input} min-w-[150px]`}>{upcoming.map((s) => <option key={s.class_date} value={s.class_date}>{nice(s.class_date)} · {s.booked} booked</option>)}</select></label>
                 <label className="grid flex-1 gap-1 text-xs">Reason (optional)<input name="reason" maxLength={200} className={input} /></label>
-                <button className={btn}>Cancel this date</button>
+                <FormButton className={btn}>Cancel this date</FormButton>
               </form>
             )}
             <form action={removeClass} className="flex flex-wrap items-center gap-3 border-t border-stone pt-3">
               <input type="hidden" name="class_id" value={c.id} />
               <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="confirm" />Remove this class from the timetable for good</label>
-              <button className="border border-clay px-3 py-2 text-xs font-bold uppercase text-clay">Remove class</button>
+              <FormButton className="border border-clay px-3 py-2 text-xs font-bold uppercase text-clay">Remove class</FormButton>
             </form>
           </div>
         </details>
@@ -165,7 +166,7 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
           <label className="grid gap-1">Exact equipment<input name="equipment_detail" maxLength={120} placeholder="Mat + light 1–2 kg dumbbells" className={input} /></label>
           <label className="grid gap-1">Status<select name="status" defaultValue="live" className={input}><option value="live">Live now (bookable)</option><option value="coming_soon">Coming soon (not bookable)</option></select></label>
           <label className="grid gap-1 sm:col-span-2">Description<textarea name="description" maxLength={400} rows={2} className={input} /></label>
-          <div className="sm:col-span-2"><button className={btnSolid}>Add class</button></div>
+          <div className="sm:col-span-2"><FormButton className={btnSolid}>Add class</FormButton></div>
         </form>
       </details>
 

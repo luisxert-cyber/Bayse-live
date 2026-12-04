@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireStaff } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
@@ -50,8 +51,8 @@ export default async function OnDemand({ searchParams }: { searchParams: Promise
               <div className="flex flex-wrap gap-2">
                 {c.status === 'published' && <Link href={`/train/video/${c.slug}`} className={btn}>Watch</Link>}
                 <Link href={`/admin/on-demand?edit=${c.id}`} className={btn}>Edit</Link>
-                {isAdmin && <form action={setVideoStatus}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="status" value={c.status === 'published' ? 'hidden' : 'published'} /><button className={btn}>{c.status === 'published' ? 'Hide' : 'Publish'}</button></form>}
-                {isAdmin && <form action={deleteVideoClass}><input type="hidden" name="id" value={c.id} /><button className={btn}>Delete</button></form>}
+                {isAdmin && <form action={setVideoStatus}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="status" value={c.status === 'published' ? 'hidden' : 'published'} /><FormButton className={btn}>{c.status === 'published' ? 'Hide' : 'Publish'}</FormButton></form>}
+                {isAdmin && <form action={deleteVideoClass}><input type="hidden" name="id" value={c.id} /><FormButton className={btn}>Delete</FormButton></form>}
               </div>
             </li>
           ))}

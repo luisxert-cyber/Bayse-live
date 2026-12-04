@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
@@ -38,7 +39,7 @@ export default async function Chat({ searchParams }: { searchParams: Promise<{ e
                   <div className="flex items-start justify-between gap-3">
                     <p className="text-xs"><span className="font-bold">{m.author}</span>{!m.mine && (m.staff ? <Badge /> : <Level name={m.level} />)} <span className={m.mine ? 'opacity-70' : 'text-muted'}>· {when(m.created_at)}</span></p>
                     {m.mine
-                      ? <form action={deleteChat}><input type="hidden" name="id" value={m.id} /><input type="hidden" name="back" value={back} /><button className="text-xs underline opacity-70">Delete</button></form>
+                      ? <form action={deleteChat}><input type="hidden" name="id" value={m.id} /><input type="hidden" name="back" value={back} /><FormButton className="text-xs underline opacity-70">Delete</FormButton></form>
                       : <ReportBlock targetType="room_message" targetId={m.id} userId={m.authorId} name={m.author} back={back} />}
                   </div>
                   <p className="mt-1 whitespace-pre-wrap break-words">{m.body}</p>
@@ -51,7 +52,7 @@ export default async function Chat({ searchParams }: { searchParams: Promise<{ e
           <input type="hidden" name="group_id" value={room.id} /><input type="hidden" name="back" value={back} />
           <label htmlFor="chat-body" className="sr-only">Write a message</label>
           <input id="chat-body" name="body" required maxLength={1000} autoComplete="off" placeholder="Write a message" className="min-h-[44px] w-full border border-stone bg-bg px-3 text-base" />
-          <button className="shrink-0 bg-ink px-5 text-sm font-bold uppercase text-bg">Send</button>
+          <FormButton className="shrink-0 bg-ink px-5 text-sm font-bold uppercase text-bg">Send</FormButton>
         </form>
       </div>
       <p className="text-xs text-muted">Adults only. Be kind, and never share someone else&rsquo;s health details. New messages appear on their own every few seconds. <Link href="/community-guidelines" className="underline">Community guidelines</Link></p>

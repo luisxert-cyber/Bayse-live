@@ -1,4 +1,5 @@
 'use client';
+import { FormButton } from '@/components/ui/FormButton';
 import { useActionState } from 'react';
 import { Field } from '@/components/ui/Field';
 import { buttonClass } from '@/components/ui/Button';
@@ -13,7 +14,7 @@ export function ResetForm() {
     <form action={action} className="space-y-4">
       {state?.error && <Notice tone="error">{t(state.error)}</Notice>}
       <Field id="password" name="password" type="password" label={t('New password')} autoComplete="new-password" required minLength={10} />
-      <button disabled={pending} className={buttonClass('primary', true)}>{pending ? t('Saving…') : t('Save password')}</button>
+      <FormButton disabled={pending} className={buttonClass('primary', true)}>{pending ? t('Saving…') : t('Save password')}</FormButton>
     </form>
   );
 }

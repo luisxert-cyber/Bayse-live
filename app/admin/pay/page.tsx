@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import { requireStaff } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { Notice } from '@/components/ui';
@@ -53,7 +54,7 @@ export default async function Pay({ searchParams }: { searchParams: Promise<Reco
         <section className="border border-white p-4">
           <p className="font-bold">Last period · {ukDate(p.period_start)} to {ukDate(p.period_end)} · ready to approve</p>
           <PayTable lines={(prevLines ?? []) as Line[]} />
-          <form action={closePayRun} className="mt-3"><input type="hidden" name="period_start" value={p.period_start} /><button className={btnSolid}>Approve and lock this pay run</button></form>
+          <form action={closePayRun} className="mt-3"><input type="hidden" name="period_start" value={p.period_start} /><FormButton className={btnSolid}>Approve and lock this pay run</FormButton></form>
         </section>
       )}
 
@@ -66,7 +67,7 @@ export default async function Pay({ searchParams }: { searchParams: Promise<Reco
               <li key={r.id} className="p-4 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-bold">{ukDate(r.period_start)} to {ukDate(r.period_end)} · {money(total)}</p>
-                  {r.status === 'paid' ? <span className="text-xs text-muted">Paid {r.paid_at ? ukDate(r.paid_at) : ''}</span> : <form action={markPaid}><input type="hidden" name="id" value={r.id} /><button className={btn}>Mark paid</button></form>}
+                  {r.status === 'paid' ? <span className="text-xs text-muted">Paid {r.paid_at ? ukDate(r.paid_at) : ''}</span> : <form action={markPaid}><input type="hidden" name="id" value={r.id} /><FormButton className={btn}>Mark paid</FormButton></form>}
                 </div>
                 <ul className="mt-1 text-xs text-muted">{(r.pay_run_lines ?? []).map((l: { instructor_id: string; sessions: number; live_classes: number; amount_pence: number; instructors: { display_name: string } | null }) => <li key={l.instructor_id}>{l.instructors?.display_name}: {l.live_classes ?? 0} live classes · {l.sessions} 1-to-1s · {money(l.amount_pence)}</li>)}</ul>
               </li>
@@ -91,7 +92,7 @@ export default async function Pay({ searchParams }: { searchParams: Promise<Reco
           <label className="flex items-center gap-2 text-sm sm:pt-6"><input type="checkbox" name="pay_late_cancellations" defaultChecked={st.pay_late_cancellations} />Pay instructors for late cancellations</label>
         </div>
         <p className="text-xs text-muted">Set “A pay period started on” to the first day of any of your real 28-day pay periods; every period follows from it.</p>
-        <button className={btnSolid}>Save settings</button>
+        <FormButton className={btnSolid}>Save settings</FormButton>
       </form>
     </div>
   );

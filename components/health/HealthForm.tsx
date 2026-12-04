@@ -1,4 +1,5 @@
 'use client';
+import { FormButton } from '@/components/ui/FormButton';
 import { useActionState, useState } from 'react';
 import { PARQ, AGREEMENT, CLEARANCE_TEXT } from '@/lib/health/parq';
 import { useI18n } from '@/lib/i18n/client';
@@ -56,7 +57,7 @@ export function HealthForm({ action, next, defaultName }: { action: Action; next
           <input name="signed_name" required minLength={2} maxLength={100} autoComplete="name" defaultValue={defaultName} className="w-full border border-stone bg-bg px-3 py-3 text-base" />
         </label>
       </div>
-      <button disabled={pending} className="inline-flex min-h-[52px] w-full items-center justify-center bg-white px-6 text-[15px] font-bold uppercase text-black disabled:opacity-50">{pending ? t('Saving…') : t('Agree and continue')}</button>
+      <FormButton disabled={pending} className="inline-flex min-h-[52px] w-full items-center justify-center bg-white px-6 text-[15px] font-bold uppercase text-black disabled:opacity-50">{pending ? t('Saving…') : t('Agree and continue')}</FormButton>
     </form>
   );
 }

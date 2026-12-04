@@ -14,11 +14,12 @@ export default async function MemberLayout({ children }: { children: React.React
   // Anonymous sessions belong to onboarding until an account is created.
   if (!hasAccount(user)) redirect('/start/account');
   // One membership, one person: limit the number of devices (staff are not limited).
-  if ((await checkDevice()) === 'limit') redirect('/devices');
   // Shows the days left on a trial, or the way to start one for accounts without a membership.
   const supabase = await createClient();
   // The next week of live classes for the countdown bar. If it cannot be read, the bar is simply left out.
-  const [billing, { data: schedule }] = await Promise.all([loadBilling(supabase, user.id), supabase.rpc('live_schedule', { p_days: 7 })]);
+  // The device check runs alongside these two reads rather than before them, so the page waits once, not twice.
+  const [device, billing, { data: schedule }] = await Promise.all([checkDevice(), loadBilling(supabase, user.id), supabase.rpc('live_schedule', { p_days: 7 })]);
+  if (device === 'limit') redirect('/devices');
   const serverNow = Date.now();
   const slots = upcomingSlots((schedule ?? []) as ScheduleRow[], serverNow);
   return (

@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireInstructor } from '@/lib/auth/session';
@@ -47,13 +48,13 @@ export default async function CoachingThread({ params, searchParams }: { params:
           <p className="font-bold">Reply to their progress review</p>
           <label className="grid gap-1 text-sm">Feedback<textarea name="body" rows={4} required maxLength={2000} className={input} /></label>
           <label className="grid gap-1 text-sm">Their focus for the next 28 days (shown at the top of their coaching page)<textarea name="focus" rows={3} maxLength={600} placeholder="E.g. 3 sessions a week: Strength & Sculpt, Morning Core and one walk. Work on pelvic stability in bridges." className={input} /></label>
-          <button className={btnSolid}>Send feedback</button>
+          <FormButton className={btnSolid}>Send feedback</FormButton>
         </form>
       )}
       <form action={coachReply} className="space-y-2">
         <input type="hidden" name="member_id" value={member} /><input type="hidden" name="kind" value="reply" />
         <label className="grid gap-1 text-sm">Reply<textarea name="body" rows={3} required maxLength={2000} className={input} /></label>
-        <button className={btn}>Send reply</button>
+        <FormButton className={btn}>Send reply</FormButton>
       </form>
     </div>
   );

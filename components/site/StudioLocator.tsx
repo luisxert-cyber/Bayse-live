@@ -1,4 +1,5 @@
 'use client';
+import { FormButton } from '@/components/ui/FormButton';
 
 import { useState, type FormEvent } from 'react';
 import { STUDIOS, MAP_WIDTH, MAP_HEIGHT, UK_PATH, mapPoint, nearestStudios, directionsUrl, type NearStudio } from '@/lib/site/studios';
@@ -114,7 +115,7 @@ export function StudioLocator() {
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
             <input id="studio-search" name="postcode" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t('Postcode or town')} autoComplete="postal-code" enterKeyHint="search"
               className="min-h-[52px] min-w-0 border border-white bg-black px-4 text-base text-white placeholder:text-muted" />
-            <button type="submit" disabled={busy} className={`${button} bg-white text-black`}>{busy ? t('Finding…') : t('Find')}</button>
+            <FormButton type="submit" disabled={busy} className={`${button} bg-white text-black`}>{busy ? t('Finding…') : t('Find')}</FormButton>
           </div>
           <button type="button" onClick={locateMe} disabled={busy} className={`${button} border border-white hover:bg-white hover:text-black`}>{t('Use my location')}</button>
         </form>

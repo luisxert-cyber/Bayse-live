@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireStaff } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
@@ -80,7 +81,7 @@ export default async function StudioCodes({ searchParams }: { searchParams: Prom
           <label className="grid gap-1 text-sm sm:col-span-2">Note (optional)
             <input name="note" maxLength={120} placeholder="e.g. January welcome pack" className={input} />
           </label>
-          <div className="flex items-end"><button className={btnSolid}>Make codes</button></div>
+          <div className="flex items-end"><FormButton className={btnSolid}>Make codes</FormButton></div>
         </form>
       )}
 
@@ -101,7 +102,7 @@ export default async function StudioCodes({ searchParams }: { searchParams: Prom
                     {isAdmin && (
                       <form action={setCodeActive}>
                         <input type="hidden" name="id" value={c.id} /><input type="hidden" name="active" value={String(!c.active)} />
-                        <button className={btn}>{c.active ? 'Switch off' : 'Switch on'}</button>
+                        <FormButton className={btn}>{c.active ? 'Switch off' : 'Switch on'}</FormButton>
                       </form>
                     )}
                   </td>

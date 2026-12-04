@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/lib/auth/session';
@@ -60,15 +61,15 @@ export default async function Activity({ params, searchParams }: { params: Promi
         <div className="mt-3 flex flex-wrap gap-2">
           {open && !host && !mine && (
             <form action={joinActivity}><input type="hidden" name="activity_id" value={a.id} /><input type="hidden" name="back" value={back} />
-              <button className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-bg">{full ? 'Join the waiting list' : 'Join'}</button></form>
+              <FormButton className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-bg">{full ? 'Join the waiting list' : 'Join'}</FormButton></form>
           )}
           {open && !host && mine && (
             <form action={leaveActivity}><input type="hidden" name="activity_id" value={a.id} /><input type="hidden" name="back" value={back} />
-              <button className="rounded-full border border-stone px-5 py-2 text-sm">{mine === 'waitlist' ? 'Leave the waiting list' : 'I can’t make it'}</button></form>
+              <FormButton className="rounded-full border border-stone px-5 py-2 text-sm">{mine === 'waitlist' ? 'Leave the waiting list' : 'I can’t make it'}</FormButton></form>
           )}
           {open && host && (
             <form action={cancelActivity}><input type="hidden" name="activity_id" value={a.id} /><input type="hidden" name="back" value={back} />
-              <button className="rounded-full border border-stone px-5 py-2 text-sm">Cancel this activity</button></form>
+              <FormButton className="rounded-full border border-stone px-5 py-2 text-sm">Cancel this activity</FormButton></form>
           )}
         </div>
         {mine === 'waitlist' && <p className="mt-2 text-sm text-muted">You&rsquo;re on the waiting list. If a place frees up it&rsquo;s yours automatically.</p>}
@@ -100,7 +101,7 @@ export default async function Activity({ params, searchParams }: { params: Promi
                 <input type="hidden" name="activity_id" value={a.id} /><input type="hidden" name="back" value={back} />
                 <label htmlFor="msg" className="sr-only">Message</label>
                 <input id="msg" name="body" required maxLength={1000} placeholder="Message the group" className="w-full rounded-[10px] border border-stone bg-bg px-3 py-2 text-base" />
-                <button className="rounded-full bg-ink px-4 text-sm font-bold text-bg">Send</button>
+                <FormButton className="rounded-full bg-ink px-4 text-sm font-bold text-bg">Send</FormButton>
               </form>
             )}
           </section>

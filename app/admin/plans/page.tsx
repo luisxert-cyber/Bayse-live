@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import { requireStaff } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { Card, Notice, buttonClass } from '@/components/ui';
@@ -34,7 +35,7 @@ export default async function Plans({ searchParams }: { searchParams: Promise<Re
               <span className="w-56">{formatPence(p.amount_pence, p.currency)} {p.billing_interval === '28_days' ? 'every 28 days' : p.billing_interval === 'year' ? 'a year' : 'a month'} · {p.audience === 'studio' ? 'studio members only' : `${p.trial_days}-day trial`}{plan.sellable === false ? ' · legacy' : ''}</span>
               <input type="hidden" name="price_id" value={p.id} />
               <input name="stripe_price_id" defaultValue={p.stripe_price_id ?? ''} placeholder="price_…" className="min-h-tap flex-1 rounded-2xl border border-stone bg-surface px-3 font-mono text-xs" />
-              <button className={buttonClass('secondary')}>Save</button>
+              <FormButton className={buttonClass('secondary')}>Save</FormButton>
             </form>
           ))}
         </Card>

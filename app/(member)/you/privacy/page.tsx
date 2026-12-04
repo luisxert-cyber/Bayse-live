@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
@@ -44,7 +45,7 @@ export default async function Privacy({ searchParams }: { searchParams: Promise<
             {active.map((p) => (
               <li key={p} className="flex items-center justify-between gap-3 py-3">
                 <span className="text-sm">{LABEL[p] ? t(LABEL[p]) : p}</span>
-                <form action={withdrawConsent}><input type="hidden" name="purpose" value={p} /><button className="text-sm text-clay hover:underline">{t('Withdraw')}</button></form>
+                <form action={withdrawConsent}><input type="hidden" name="purpose" value={p} /><FormButton className="text-sm text-clay hover:underline">{t('Withdraw')}</FormButton></form>
               </li>
             ))}
           </ul>

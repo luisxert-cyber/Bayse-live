@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import { requireStaff } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { Notice } from '@/components/ui';
@@ -42,10 +43,10 @@ export default async function Sessions({ searchParams }: { searchParams: Promise
         {s.member_note && <p className="mt-1 text-xs">Note: {s.member_note}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
-        {s.status === 'requested' && <form action={respondSession}><input type="hidden" name="id" value={s.id} /><input type="hidden" name="accept" value="1" /><input type="hidden" name="back" value="/admin/sessions" /><button className={btnSolid} disabled={!['paid', 'credit', 'none'].includes(s.payment)}>Confirm</button></form>}
-        {s.status === 'requested' && <form action={respondSession}><input type="hidden" name="id" value={s.id} /><input type="hidden" name="accept" value="0" /><input type="hidden" name="back" value="/admin/sessions" /><button className={btn}>Decline</button></form>}
-        {['requested', 'confirmed'].includes(s.status) && new Date(s.starts_at) > new Date() && <form action={cancelSessionAsStaff}><input type="hidden" name="id" value={s.id} /><input type="hidden" name="back" value="/admin/sessions" /><button className={btn}>Cancel (credit/refund back)</button></form>}
-        {s.payment === 'refund_due' && <form action={markRefunded}><input type="hidden" name="id" value={s.id} /><button className={btn}>Mark refunded</button></form>}
+        {s.status === 'requested' && <form action={respondSession}><input type="hidden" name="id" value={s.id} /><input type="hidden" name="accept" value="1" /><input type="hidden" name="back" value="/admin/sessions" /><FormButton className={btnSolid} disabled={!['paid', 'credit', 'none'].includes(s.payment)}>Confirm</FormButton></form>}
+        {s.status === 'requested' && <form action={respondSession}><input type="hidden" name="id" value={s.id} /><input type="hidden" name="accept" value="0" /><input type="hidden" name="back" value="/admin/sessions" /><FormButton className={btn}>Decline</FormButton></form>}
+        {['requested', 'confirmed'].includes(s.status) && new Date(s.starts_at) > new Date() && <form action={cancelSessionAsStaff}><input type="hidden" name="id" value={s.id} /><input type="hidden" name="back" value="/admin/sessions" /><FormButton className={btn}>Cancel (credit/refund back)</FormButton></form>}
+        {s.payment === 'refund_due' && <form action={markRefunded}><input type="hidden" name="id" value={s.id} /><FormButton className={btn}>Mark refunded</FormButton></form>}
       </div>
     </li>
   );
@@ -78,7 +79,7 @@ export default async function Sessions({ searchParams }: { searchParams: Promise
               <form action={assignCoach} className="flex items-center gap-2">
                 <input type="hidden" name="user_id" value={b.user_id} />
                 <select name="instructor_id" defaultValue={b.instructor_id ?? ''} className={`${input} w-auto`}><option value="">No coach yet</option>{team?.map((t) => <option key={t.id} value={t.id}>{t.display_name}</option>)}</select>
-                <button className={btn}>Save</button>
+                <FormButton className={btn}>Save</FormButton>
               </form>
             </li>
           ))}
@@ -89,7 +90,7 @@ export default async function Sessions({ searchParams }: { searchParams: Promise
         <p className="font-bold sm:col-span-3">Give a free 1-to-1 credit</p>
         <label className="grid gap-1 text-sm">Member email<input name="email" type="email" required className={input} /></label>
         <label className="grid gap-1 text-sm">Reason (optional)<input name="note" maxLength={200} placeholder="Goodwill, tester…" className={input} /></label>
-        <button className={btn}>Add credit</button>
+        <FormButton className={btn}>Add credit</FormButton>
       </form>
     </div>
   );

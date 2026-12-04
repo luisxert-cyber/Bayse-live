@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
@@ -33,7 +34,7 @@ export default async function MyDevices({ searchParams }: { searchParams: Promis
       {sp.removed && <Notice tone="success">{t('Device removed.')}</Notice>}
       {sp.others && <Notice tone="success">{t('Signed out everywhere else. Only this device is signed in now.')}</Notice>}
       <DeviceList devices={devices ?? []} thisDevice={me.id} back="/you/devices" />
-      <form action={signOutOthers}><button className="inline-flex min-h-[48px] items-center border border-current px-5 text-sm font-bold uppercase">{t('Sign out of all other devices')}</button></form>
+      <form action={signOutOthers}><FormButton className="inline-flex min-h-[48px] items-center border border-current px-5 text-sm font-bold uppercase">{t('Sign out of all other devices')}</FormButton></form>
       <p className="text-xs text-muted">{t('See a device you don’t recognise? Sign out of the others and change your password with Forgot password on the sign-in page.')}</p>
     </main>
   );

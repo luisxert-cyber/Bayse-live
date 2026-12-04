@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireInstructor } from '@/lib/auth/session';
 import { Wordmark } from '@/components/ui';
@@ -26,7 +27,7 @@ export default async function TeachLayout({ children }: { children: React.ReactN
           {isAdmin && <Link href="/admin" className="px-3 py-2.5 text-sm text-muted hover:text-ink">Admin back office ›</Link>}
           <Link href="/auth/reset" className="px-3 py-2.5 text-sm text-muted hover:text-ink">Change my password</Link>
           <Link href="/" className="px-3 py-2.5 text-sm text-muted hover:text-ink">← Website</Link>
-          <form action="/auth/sign-out?next=/staff" method="post"><button className="w-full px-3 py-2.5 text-left text-sm text-muted hover:text-ink">Sign out</button></form>
+          <form action="/auth/sign-out?next=/staff" method="post"><FormButton className="w-full px-3 py-2.5 text-left text-sm text-muted hover:text-ink">Sign out</FormButton></form>
         </>} />
       <main className="page-wide min-w-0">
         {!me ? <p className="border border-stone p-4 text-sm text-muted">You are viewing the instructor portal as an admin without your own instructor profile. Add yourself as an instructor in Staff and instructors to use it fully.</p> : children}

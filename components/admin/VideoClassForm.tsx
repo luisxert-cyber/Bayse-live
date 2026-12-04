@@ -1,4 +1,5 @@
 'use client';
+import { FormButton } from '@/components/ui/FormButton';
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { publicEnv } from '@/lib/env';
@@ -109,7 +110,7 @@ export function VideoClassForm({ v = {}, instructors, isAdmin }: { v?: V; instru
       </div>
       {progress !== null && <div className="h-2 w-full bg-stone"><div className="h-2 bg-white transition-all" style={{ width: `${progress}%` }} /></div>}
       {msg && <p role="status" className="text-sm">{msg}</p>}
-      <button disabled={busy} className="inline-flex min-h-[44px] items-center bg-white px-6 text-sm font-bold uppercase text-black disabled:opacity-50">{busy ? (progress !== null ? `Uploading ${progress}%…` : 'Saving…') : v.id ? 'Save changes' : 'Upload class'}</button>
+      <FormButton disabled={busy} className="inline-flex min-h-[44px] items-center bg-white px-6 text-sm font-bold uppercase text-black disabled:opacity-50">{busy ? (progress !== null ? `Uploading ${progress}%…` : 'Saving…') : v.id ? 'Save changes' : 'Upload class'}</FormButton>
     </form>
   );
 }
