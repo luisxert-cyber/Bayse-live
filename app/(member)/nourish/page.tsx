@@ -39,14 +39,15 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
   }
   const today = ukToday();
   const day = isDay(sp.d) && sp.d <= today ? sp.d : today;
-  const [{ data: prefs }, { data: filters }, { data: saved }, { data: items }, { data: rawSettings }, { data: diary }] = await Promise.all([
+  const [{ data: prefs }, { data: filters }, { data: saved }, { data: items }, { data: rawSettings }, { data: diary }, { data: loggedDayRows }] = await Promise.all([
     supabase.from('nutrition_preferences').select('dietary_pattern, foods_to_avoid, cooking_time').eq('user_id', user.id).maybeSingle(),
     supabase.from('nourish_filters').select('hide_allergens').eq('user_id', user.id).maybeSingle(),
     supabase.from('nourish_saved').select('recipe_key').eq('user_id', user.id),
     supabase.from('shopping_items').select('id, item, done').eq('user_id', user.id).order('done').order('created_at'),
     supabase.from('nourish_settings').select('goals, tracking, protein_target, calorie_target').eq('user_id', user.id).maybeSingle(),
-    // The chosen day, plus the last week for the streak strip.
-    supabase.from('food_diary').select('id, day, meal, label, recipe_key, calories, protein_g, carbs_g, fat_g').eq('user_id', user.id).gte('day', shiftDay(today, -30)).order('created_at'),
+    // Load the selected date separately from the recent streak: members can browse their full diary history.
+    supabase.from('food_diary').select('id, day, meal, label, recipe_key, calories, protein_g, carbs_g, fat_g').eq('user_id', user.id).eq('day', day).order('created_at'),
+    supabase.from('food_diary').select('day').eq('user_id', user.id).gte('day', shiftDay(today, -6)).lte('day', today),
   ]);
   const settings: NourishSettings | null = rawSettings ? {
     goals: ((rawSettings.goals ?? []) as string[]).filter(isGoal),
@@ -55,6 +56,7 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
     calorie_target: (rawSettings.calorie_target as number | null) ?? null,
   } : null;
   const diaryRows = (diary ?? []) as DiaryRow[];
+  const loggedDays = new Set((loggedDayRows ?? []).map((r) => String(r.day)));
   const hide = (filters?.hide_allergens ?? []) as Allergen[];
   const maxMinutes = prefs?.cooking_time && prefs.cooking_time !== '60+' ? Number(prefs.cooking_time) : null;
   const mine = forMember({ pattern: prefs?.dietary_pattern, avoid: hide, avoidWords: (prefs?.foods_to_avoid as string[] | null) ?? [], maxMinutes });
@@ -116,7 +118,7 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
         ) : (
           <>
             <p className="text-sm text-muted">{t(TRACKING[settings.tracking].label)}. {t(TRACKING[settings.tracking].about)}</p>
-            <DiaryView day={day} today={today} rows={diaryRows.filter((r) => r.day === day)} loggedDays={new Set(diaryRows.map((r) => r.day))}
+            <DiaryView day={day} today={today} rows={diaryRows} loggedDays={loggedDays}
               tracking={settings.tracking} proteinTarget={settings.protein_target} calorieTarget={settings.calorie_target} recipes={mine} />
           </>
         )
