@@ -17,11 +17,11 @@ export const STRIPE_LOCALE: Record<Locale, 'en-GB' | 'es' | 'de' | 'fr' | 'it' |
 export const OG_LOCALE: Record<Locale, string> = { en: 'en_GB', es: 'es_ES', de: 'de_DE', fr: 'fr_FR', it: 'it_IT', nl: 'nl_NL' };
 
 /**
- * Off until the translation is finished and Luis says to launch. While off: the language picker is hidden,
- * the translated pages are kept out of search results, and nothing changes for anyone on the English site.
- * The translated pages can still be opened by typing their address (for example /es), to check the work.
+ * On since 4 Dec 2026 (Luis: "Launch it"). While on: a new visitor is asked to choose a language, the language
+ * button shows in the header, menu and footer, and the translated pages can be listed by search engines.
+ * Set it to false to hide all of that again; the translated pages can then still be opened by typing their address.
  */
-export const LANGUAGES_LIVE = false;
+export const LANGUAGES_LIVE = true;
 
 /** Set by the middleware on every request, so server pages know which language to write in. */
 export const LOCALE_HEADER = 'x-bayse-locale';
