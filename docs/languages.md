@@ -19,7 +19,8 @@ Live classes stay in English.
 - **Choosing a language.** A new visitor's first screen asks them to choose a language (`LanguageChooser`). The
   language their phone or computer is set to is offered first, but they make the choice; nobody is moved
   automatically. It is asked once, on the website and the first steps of sign-up, and only once `LANGUAGES_LIVE`
-  is on. The choice is remembered and can be changed from the menu or the footer.
+  is on. The choice is remembered and can be changed from the globe button in the header (`HeaderLanguage`), the
+  menu or the footer.
 - **Switch.** `LANGUAGES_LIVE` in `lib/i18n/config.ts` is **off**. While off, the language picker is hidden and the
   translated pages are kept out of search results. They can still be opened by typing the address, to check the work.
 
