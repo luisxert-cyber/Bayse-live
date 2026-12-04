@@ -40,7 +40,8 @@ Live classes stay in English.
 | 2b | Home page: pricing chooser, the six features, trial window, class library, phone tour; "choose your language" first screen | Live |
 | 2c | Public pages: pricing, features, community, who it's for, free trial, live classes, classes, programmes, instructors, reformer, benefits, questions, workout builder preview | Live |
 | 2d | Legal pages (terms, privacy, community guidelines): each language is a translation in `components/legal`, with a note that the English version applies. Not checked by a lawyer | Live |
-| 2e | Blog, instructor profile pages | Not started |
+| 2e | Instructor profile pages (what an instructor writes about herself stays as written; 1-to-1 prices stay in pounds) | Live |
+| 2f | Blog (about 14,000 words and three new posts a week, English only for now; listed once in the sitemap) | Not started, waiting for the owner's decision |
 | 3 | Sign-up, plan questionnaire, health check and agreement, choosing and paying for a membership (Stripe's own form follows the language too), confirmation, sign-in, password reset, device limit | Live. The translated health and safety agreement has not been checked by a lawyer; programme names and descriptions on the recommendation screen come from the database and stay English until stage 5 |
 | 4a | Member area: bottom tabs, live countdown bar, trial banner, install prompt, Today (with the daily suggestion), You (bookings, membership and billing, cancel, 1-to-1s, progress, devices, health, personalise, privacy). Membership money shows in the currency the member pays in | Live |
 | 4b | Member area: Live tab and booking a single class (times written the way each language writes them, single-class price and the Inner Circle comparison in the member's currency), Train (class lists, programmes, move library, workout builder and player controls) | Live. Move names, spoken cues and class names stay English |
