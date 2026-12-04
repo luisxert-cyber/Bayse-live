@@ -1,12 +1,29 @@
 import { LegalPage } from '@/components/site/LegalPage';
 import { AGREEMENT, PARQ } from '@/lib/health/parq';
 import { COMPANY, SUPPORT_EMAIL, LEGAL_UPDATED } from '@/lib/site/offer';
+import { getI18n } from '@/lib/i18n/server';
+import { TERMS } from '@/components/legal';
 
-export const metadata = { title: 'Terms and conditions' };
+export async function generateMetadata() {
+  const { locale } = await getI18n();
+  return { title: TERMS[locale]?.meta.title ?? 'Terms and conditions' };
+}
 
 // The BAYSE Club Terms & Conditions, version 1 (supplied by BAYSE on 18 Nov 2026, published 19 Nov 2026).
 // Company details and the support address come from lib/site/offer.ts.
-export default function Terms() {
+// English is written here. The other languages are translations of it in components/legal (change them together).
+export default async function Terms() {
+  const { locale, t } = await getI18n();
+  const translated = TERMS[locale];
+  if (translated) {
+    const { meta, Body } = translated;
+    return (
+      <LegalPage title={meta.heading} updatedLine={meta.updated} note={meta.note}>
+        <Body mail={<a href={`mailto:${SUPPORT_EMAIL}`} className="underline">{SUPPORT_EMAIL}</a>} questions={PARQ.length}
+          agreement={AGREEMENT.map((a) => ({ title: t(a.title), body: t(a.body) }))} />
+      </LegalPage>
+    );
+  }
   return (
     <LegalPage title="The BAYSE Club Terms and Conditions" updated={`${LEGAL_UPDATED} · Version 1 · Effective from ${LEGAL_UPDATED}`}>
       <h2>1. Who supplies The BAYSE Club</h2>
