@@ -36,7 +36,7 @@ export function HeaderLanguage() {
           <circle cx="12" cy="12" r="9.2" />
           <path d="M2.8 12h18.4M12 2.8c2.6 2.5 3.9 5.6 3.9 9.2s-1.3 6.7-3.9 9.2c-2.6-2.5-3.9-5.6-3.9-9.2S9.4 5.3 12 2.8z" />
         </svg>
-        <span className="hidden min-[375px]:inline">{locale}</span>
+        <span className="hidden min-[400px]:inline">{locale}</span>
       </button>
       {open ? (
         <nav aria-label={t('Language')} className="absolute left-0 top-full z-30 mt-2 w-44 border border-stone bg-black py-1.5 shadow-[0_12px_30px_rgb(0_0_0/0.6)]">
