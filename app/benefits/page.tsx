@@ -39,7 +39,7 @@ export default async function Benefits() {
             {b.photo ? <img src={b.photo} alt="" className="aspect-[4/3] w-full border border-stone object-cover" loading="lazy" /> : (
               <div className="flex aspect-[4/3] w-full flex-col justify-center gap-2 border border-stone bg-surface p-6">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">{t('In the app · Nourish')}</p>
-                {RECIPES.slice(0, 5).map((r) => <div key={r.key} className="flex items-center justify-between border border-stone bg-bg px-3 py-2 text-sm"><span>{r.name}</span><span className="text-xs text-muted">{r.minutes} min</span></div>)}
+                {RECIPES.slice(0, 5).map((r) => <div key={r.key} className="flex items-center justify-between border border-stone bg-bg px-3 py-2 text-sm"><span>{t(r.name)}</span><span className="text-xs text-muted">{r.minutes} min</span></div>)}
               </div>
             )}
             <div>

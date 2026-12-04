@@ -47,7 +47,8 @@ Live classes stay in English.
 | 4b | Member area: Live tab and booking a single class (times written the way each language writes them, single-class price and the Inner Circle comparison in the member's currency), Train (class lists, programmes, move library, workout builder and player controls) | Live. Move names, spoken cues and class names stay English |
 | 4c | Member area: Community (feed, chat, Circles, Clubs, Together, privacy, reporting) and Nourish (recipe lists, weekly plan, food diary, shopping list, goals) | Built, in review. What members write, and recipe names, ingredients and steps, stay as written |
 | 4d | The live class room, and My coach (BAYSE Black only) | Not started |
-| 5 | Content held in the database (programmes, class names, recipes), emails, legal pages | Not started |
+| 5 | Class, move and recipe wording: the moves members can play (names, cues, easier options), pregnancy and postnatal cues, class names and summaries, programme pages, week labels, and the recipes (names, ingredients, steps). Listed in `lib/i18n/content.ts`, put together by `lib/workouts/wording.ts`, checked by `tests/unit/i18n.test.ts`. The player speaks cues with the device's voice in the member's language; the recorded voice is English only | Live |
+| 5b | Still English: moves with no demo clip yet (they cannot be played), live class and programme names held in the database, emails (the app sends none yet; sign-in emails are set in Supabase) | Not started |
 | 6 | Search: language links for each page, translated page titles, and the sitemap lists each translated page in every language (pages still in English only are on the `ENGLISH_ONLY` list in `app/sitemap.ts`) | Live. `LANGUAGES_LIVE` switched on 4 Dec 2026 |
 
 The staff back office stays in English.

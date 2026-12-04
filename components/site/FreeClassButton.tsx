@@ -24,13 +24,13 @@ export function FreeClassButton({ className, children }: { className: string; ch
     <>
       <button type="button" onClick={() => { setDone(false); setOpen(true); }} className={className}>{children}</button>
       {open && (
-        <div role="dialog" aria-modal="true" aria-label={FREE.name} onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
+        <div role="dialog" aria-modal="true" aria-label={t(FREE.name)} onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
           className="fixed inset-0 z-50 overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-6">
           <div className="mx-auto w-full max-w-lg border border-stone bg-bg p-3 sm:p-4" style={{ marginTop: 'max(12px, env(safe-area-inset-top, 0px))' }}>
             <div className="flex items-start justify-between gap-3 px-1 pb-3">
               <div>
                 <p className="eyebrow">{t('Free class · {n} min', { n: workoutMinutes(FREE) })}</p>
-                <h2 className="mt-1 text-[24px] leading-tight">{FREE.name}</h2>
+                <h2 className="mt-1 text-[24px] leading-tight">{t(FREE.name)}</h2>
               </div>
               <button type="button" onClick={() => setOpen(false)} aria-label={t('Close')} className="grid h-10 w-10 shrink-0 place-items-center border border-stone text-xl">×</button>
             </div>

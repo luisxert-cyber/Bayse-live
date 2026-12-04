@@ -1,4 +1,4 @@
-import { tx } from '@/lib/i18n/translate';
+import { tx } from '../i18n/translate';
 // BAYSE Nourish recipe collection. Simple, realistic home cooking: no crash diets, and BAYSE never sets a calorie target.
 // Tags drive personalisation; allergens let a member hide recipes that contain what they avoid.
 // General guidance only: always check labels, and see a professional for medical dietary needs.

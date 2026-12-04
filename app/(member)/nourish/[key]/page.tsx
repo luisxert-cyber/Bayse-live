@@ -32,7 +32,7 @@ export default async function RecipePage({ params, searchParams }: { params: Pro
       <Link href="/nourish" className="text-sm text-muted hover:text-ink">{t('← Nourish')}</Link>
       <div>
         <p className="eyebrow">{t(r.meal)} · {t('{n} min', { n: r.minutes })} · {t('serves {n}', { n: r.serves })}</p>
-        <h1 className="mt-2 text-[30px] leading-none">{r.name}</h1>
+        <h1 className="mt-2 text-[30px] leading-none">{t(r.name)}</h1>
         <p className="mt-3 flex flex-wrap gap-1.5">{r.tags.map((k) => <span key={k} className="border border-stone px-2 py-0.5 text-xs">{t(TAG_LABELS[k])}</span>)}</p>
       </div>
       {sp.e && <p className="text-sm">{t('Sorry, that didn’t save. Please try again.')}</p>}
@@ -54,7 +54,7 @@ export default async function RecipePage({ params, searchParams }: { params: Pro
         <section>
           <p className="eyebrow">{t('Watch it being made')}</p>
           <div className="mt-2 aspect-video w-full border border-stone bg-surface">
-            <iframe src={`https://www.youtube-nocookie.com/embed/${r.video.id}?rel=0`} title={t('Video: a recipe like {name}', { name: r.name })} loading="lazy" allowFullScreen
+            <iframe src={`https://www.youtube-nocookie.com/embed/${r.video.id}?rel=0`} title={t('Video: a recipe like {name}', { name: t(r.name) })} loading="lazy" allowFullScreen
               allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" className="h-full w-full" />
           </div>
           <p className="mt-2 text-xs text-muted">{t('A free YouTube video by {name}, showing a very similar recipe. Quantities and steps may differ a little from ours below: follow the BAYSE recipe for the shopping list and the numbers.', { name: r.video.by })}</p>
@@ -63,11 +63,11 @@ export default async function RecipePage({ params, searchParams }: { params: Pro
       <div className="grid gap-6 md:grid-cols-2">
       <section>
         <p className="eyebrow">{t('Ingredients')}</p>
-        <ul className="mt-2 divide-y divide-stone border-y border-stone">{r.ingredients.map((i) => <li key={i} className="py-2">{i}</li>)}</ul>
+        <ul className="mt-2 divide-y divide-stone border-y border-stone">{r.ingredients.map((i) => <li key={i} className="py-2">{t(i)}</li>)}</ul>
       </section>
       <section>
         <p className="eyebrow">{t('Method')}</p>
-        <ol className="mt-2 space-y-3">{r.steps.map((s, i) => <li key={i} className="flex gap-3"><span className="font-bold text-muted">{i + 1}</span><span>{s}</span></li>)}</ol>
+        <ol className="mt-2 space-y-3">{r.steps.map((s, i) => <li key={i} className="flex gap-3"><span className="font-bold text-muted">{i + 1}</span><span>{t(s)}</span></li>)}</ol>
       </section>
       </div>
       <section>

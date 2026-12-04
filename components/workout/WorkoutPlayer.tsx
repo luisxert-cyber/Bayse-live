@@ -8,6 +8,8 @@ import { loadVoice } from '@/lib/workouts/voice';
 import { EXERCISES, workoutMinutes, type Workout } from '@/lib/workouts/catalog';
 import { buttonClass } from '@/components/ui';
 import { useI18n } from '@/lib/i18n/client';
+import { HTML_LANG } from '@/lib/i18n/config';
+import { classWords, moveWords } from '@/lib/workouts/wording';
 
 // `cue` and `easier` are set when the class has its own wording for a move (for example in pregnancy).
 type Step = { kind: 'work' | 'rest'; ex: string; seconds: number; cue?: string; easier?: string };
@@ -23,16 +25,20 @@ function beep(ctx: AudioContext | null, high = false) {
 const FEMALE = /(female|woman|serena|kate|stephanie|martha|sonia|libby|maisie|hazel|susan|fiona|moira|tessa|karen|samantha|victoria|allison|ava|zira|amy|emma|olivia|jenny|aria|ava)/i;
 const MALE = /(\bmale\b|daniel|arthur|oliver|george|ryan|thomas|alex|fred|rishi|aaron|guy|david|mark|james|liam)/i;
 const QUALITY = (n: string) => (/natural|neural/i.test(n) ? 6 : /premium/i.test(n) ? 5 : /enhanced/i.test(n) ? 4 : /google/i.test(n) ? 3 : /siri/i.test(n) ? 3 : 0);
-let chosen: SpeechSynthesisVoice | null | undefined;
-function pickVoice(): SpeechSynthesisVoice | null {
-  if (chosen !== undefined && chosen !== null) return chosen;
+// The voice has to speak the language the cues are written in, so one is chosen per language ("en-GB", "es-ES"…).
+// If the device has no voice for that language, none is chosen and the browser is left to find one for it.
+let chosen: Record<string, SpeechSynthesisVoice | null> = {};
+function pickVoice(lang: string): SpeechSynthesisVoice | null {
+  if (chosen[lang]) return chosen[lang];
   const vs = window.speechSynthesis.getVoices();
   if (!vs.length) return null;
+  const [language, region] = lang.toLowerCase().split('-');
+  const tag = (v: SpeechSynthesisVoice) => v.lang.toLowerCase().replace('_', '-');
   const score = (v: SpeechSynthesisVoice) =>
-    (/^en/i.test(v.lang) ? 100 : -1000) + (/en[-_]GB/i.test(v.lang) ? 20 : /en[-_](IE|AU)/i.test(v.lang) ? 8 : 0)
+    (tag(v) === `${language}-${region}` ? 20 : language === 'en' && /^en-(ie|au)$/.test(tag(v)) ? 8 : 0)
     + QUALITY(v.name) * 10 + (FEMALE.test(v.name) ? 15 : 0) - (MALE.test(v.name.replace(/female/i, '')) ? 60 : 0) + (v.localService ? 0 : 2);
-  chosen = [...vs].sort((x, y) => score(y) - score(x))[0] ?? null;
-  return chosen;
+  chosen[lang] = vs.filter((v) => tag(v).split('-')[0] === language).sort((x, y) => score(y) - score(x))[0] ?? null;
+  return chosen[lang];
 }
 let rec: HTMLAudioElement | null = null;
 /** Play a recorded cue if there is one; returns false so the caller can fall back to the built-in voice. */
@@ -51,20 +57,26 @@ function playRecorded(urls: Map<string, string>, keys: string[], on: boolean): b
 }
 function stopRecorded() { try { rec?.pause(); } catch { /* ignore */ } }
 
-function say(text: string, on: boolean) {
+function say(text: string, on: boolean, lang = 'en-GB') {
   if (!on || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    const v = pickVoice();
-    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
+    const v = pickVoice(lang);
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang;
     u.rate = 0.95; u.pitch = 1.0;
     window.speechSynthesis.speak(u);
   } catch { /* voice is optional */ }
 }
 
 export function WorkoutPlayer({ workout, onComplete, exitHref, onExit }: { workout: Workout; onComplete?: () => Promise<void> | void; exitHref: string; onExit?: () => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  // Cues are spoken in the member's language. The recorded voice is English, so it is only used in English;
+  // in the other languages the device's own voice reads the translated cue.
+  const lang = HTML_LANG[locale];
+  const english = locale === 'en';
+  const move = (key: string) => ({ ...EXERCISES[key], ...moveWords(EXERCISES[key], t) });
+  const name = classWords(workout, t).name;
   const steps = useMemo<Step[]>(() => workout.blocks.flatMap((b, i) => {
     const s: Step[] = [{ kind: 'work', ex: b.ex, seconds: b.seconds, cue: b.cue, easier: b.easier }];
     if (i < workout.blocks.length - 1 && workout.rest > 0) s.push({ kind: 'rest', ex: workout.blocks[i + 1].ex, seconds: workout.rest });
@@ -78,25 +90,28 @@ export function WorkoutPlayer({ workout, onComplete, exitHref, onExit }: { worko
   const [done, setDone] = useState(false);
   const [voice, setVoice] = useState(true);
   const [recorded, setRecorded] = useState<Map<string, string>>(new Map());
-  useEffect(() => { void loadVoice().then(setRecorded); }, []);
+  useEffect(() => { if (english) void loadVoice().then(setRecorded); }, [english]);
   const [sound, setSound] = useState(true);
   const audio = useRef<AudioContext | null>(null);
   const saved = useRef(false);
 
   const step = steps[i];
-  const ex = EXERCISES[step.ex];
+  const ex = move(step.ex);
+  const cue = step.cue ? t(step.cue) : ex.cue;
+  const easier = step.easier ? t(step.easier) : ex.easier;
   const nextWork = steps.slice(i + 1).find((s) => s.kind === 'work');
   const totalLeft = steps.slice(i + 1).reduce((n, s) => n + s.seconds, 0) + left;
 
   const go = useCallback((to: number) => {
-    if (to >= steps.length) { setDone(true); if (!playRecorded(recorded, ['_done'], voice)) say('Workout complete. Well done.', voice); return; }
+    if (to >= steps.length) { setDone(true); if (!playRecorded(recorded, ['_done'], voice)) say(t('Workout complete. Well done.'), voice, lang); return; }
     const s = steps[Math.max(0, to)];
     setI(Math.max(0, to)); setLeft(s.seconds);
-    const e = EXERCISES[s.ex];
+    const e = move(s.ex);
     // A recorded cue is the general wording for the move, so a class with its own wording is always read out instead.
     const played = s.kind === 'rest' ? playRecorded(recorded, ['_rest'], voice) : s.cue ? false : playRecorded(recorded, [e.move], voice);
-    if (!played) say(s.kind === 'rest' ? `Rest. Next, ${e.name}.` : `${e.name}. ${s.cue ?? e.cue}`, voice);
-  }, [steps, voice, recorded]);
+    if (!played) say(s.kind === 'rest' ? t('Rest. Next, {name}.', { name: e.name }) : `${e.name}. ${s.cue ? t(s.cue) : e.cue}`, voice, lang);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `move` and `t` only change with the language
+  }, [steps, voice, recorded, lang]);
 
   useEffect(() => {
     if (!started || paused || done) return;
@@ -128,18 +143,18 @@ export function WorkoutPlayer({ workout, onComplete, exitHref, onExit }: { worko
   // Voices load asynchronously in some browsers.
   useEffect(() => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const load = () => { chosen = undefined; pickVoice(); };
+    const load = () => { chosen = {}; pickVoice(lang); };
     window.speechSynthesis.addEventListener?.('voiceschanged', load);
     load();
     return () => window.speechSynthesis.removeEventListener?.('voiceschanged', load);
-  }, []);
+  }, [lang]);
 
   const begin = () => {
     try { audio.current = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)(); } catch { audio.current = null; }
     setStarted(true);
-    const first = EXERCISES[steps[0].ex];
+    const first = move(steps[0].ex);
     const own = steps[0].cue;
-    if (own || !playRecorded(recorded, ['_start', first.move].filter((k) => recorded.has(k)), voice)) say(`${workout.name}. First up, ${first.name}. ${own ?? first.cue}`, voice);
+    if (own || !playRecorded(recorded, ['_start', first.move].filter((k) => recorded.has(k)), voice)) say(`${t('{workout}. First up, {name}.', { workout: name, name: first.name })} ${own ? t(own) : first.cue}`, voice, lang);
   };
 
   const pct = step.seconds ? 1 - left / step.seconds : 0;
@@ -151,7 +166,7 @@ export function WorkoutPlayer({ workout, onComplete, exitHref, onExit }: { worko
       <div className="rounded-3xl border border-stone bg-surface p-6 text-center">
         <p className="eyebrow">{t('Workout complete')}</p>
         <h2 className="mt-2 text-[32px]">{t('Well done!')}</h2>
-        <p className="mt-2 text-muted">{workout.name} · {t('{n} minutes', { n: workoutMinutes(workout) })}{onComplete ? ` · ${t('added to your weekly progress')}` : ''}</p>
+        <p className="mt-2 text-muted">{name} · {t('{n} minutes', { n: workoutMinutes(workout) })}{onComplete ? ` · ${t('added to your weekly progress')}` : ''}</p>
         <div className="mx-auto mt-4 max-w-[320px] overflow-hidden rounded-2xl"><MoveMedia move="childs" /></div>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           {onExit ? <button type="button" onClick={onExit} className={buttonClass('primary')}>{t('Done')}</button> : <Link href={exitHref} className={buttonClass('primary')}>{t('Done')}</Link>}
@@ -182,12 +197,12 @@ export function WorkoutPlayer({ workout, onComplete, exitHref, onExit }: { worko
         </svg>
         <div className="min-w-0" aria-live="polite">
           <h2 className="text-[24px] leading-tight">{step.kind === 'rest' ? t('Breathe') : ex.name}</h2>
-          <p className="mt-1 text-sm">{step.kind === 'rest' ? t('Get ready for {name}.', { name: ex.name }) : step.cue ?? ex.cue}</p>
-          {step.kind === 'work' && <p className="mt-1 text-xs text-muted">{t('Easier:')} {step.easier ?? ex.easier}</p>}
+          <p className="mt-1 text-sm">{step.kind === 'rest' ? t('Get ready for {name}.', { name: ex.name }) : cue}</p>
+          {step.kind === 'work' && <p className="mt-1 text-xs text-muted">{t('Easier:')} {easier}</p>}
         </div>
       </div>
 
-      {nextWork && step.kind === 'work' && <p className="mt-3 text-sm text-muted">{t('Next up:')} <span className="font-semibold text-ink">{EXERCISES[nextWork.ex].name}</span></p>}
+      {nextWork && step.kind === 'work' && <p className="mt-3 text-sm text-muted">{t('Next up:')} <span className="font-semibold text-ink">{t(EXERCISES[nextWork.ex].name)}</span></p>}
 
       <div className="mt-5 flex flex-wrap items-center gap-2">
         {!started

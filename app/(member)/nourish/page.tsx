@@ -91,7 +91,7 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
                   <form action={toggleItem} className="flex">
                     <input type="hidden" name="id" value={i.id} /><input type="hidden" name="done" value={i.done ? '1' : '0'} /><input type="hidden" name="back" value="/nourish?tab=list" />
                     <FormButton className={`flex w-full items-center gap-3 py-3 text-left ${i.done ? 'text-muted line-through' : ''}`}>
-                      <span aria-hidden className={`grid h-5 w-5 shrink-0 place-items-center border ${i.done ? 'border-muted bg-muted text-black' : 'border-ink'}`}>{i.done ? '✓' : ''}</span>{i.item}
+                      <span aria-hidden className={`grid h-5 w-5 shrink-0 place-items-center border ${i.done ? 'border-muted bg-muted text-black' : 'border-ink'}`}>{i.done ? '✓' : ''}</span>{t(i.item)}
                     </FormButton>
                   </form>
                 </li>
@@ -145,7 +145,7 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
               {shown.map((r) => (
                 <li key={r.key} className="border-b border-stone">
                   <Link href={`/nourish/${r.key}`} className="flex items-center justify-between gap-3 py-3">
-                    <span className="min-w-0"><span className="block text-xs uppercase tracking-[0.12em] text-muted">{t(r.meal)}</span><span className="block font-bold">{r.name}</span><span className="block text-sm text-muted">{t('{n} min', { n: r.minutes })} · {t('serves {n}', { n: r.serves })}{r.tags.includes('high-protein') ? ` · ${t('high protein')}` : ''}{r.video ? ` · ▶ ${t('video')}` : ''}</span></span>
+                    <span className="min-w-0"><span className="block text-xs uppercase tracking-[0.12em] text-muted">{t(r.meal)}</span><span className="block font-bold">{t(r.name)}</span><span className="block text-sm text-muted">{t('{n} min', { n: r.minutes })} · {t('serves {n}', { n: r.serves })}{r.tags.includes('high-protein') ? ` · ${t('high protein')}` : ''}{r.video ? ` · ▶ ${t('video')}` : ''}</span></span>
                     <span aria-hidden className="text-muted">{savedKeys.has(r.key) ? '♥' : '›'}</span>
                   </Link>
                 </li>

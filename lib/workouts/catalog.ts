@@ -6,7 +6,14 @@ export type Style = 'mat' | 'sculpt' | 'standing' | 'cardio' | 'flow' | 'gentle'
 export type Exercise = { key: string; move: string; name: string; cue: string; easier: string; areas: Area[]; level: 1 | 2 | 3; loads?: ('knees' | 'wrists')[]; role?: 'warmup' | 'cooldown'; styles?: Style[]; prop?: 'weights' | 'band' | 'ball'; variantOf?: string };
 /** `cue` and `easier` replace the move's general wording for this class, where a programme needs its own (pregnancy, postnatal). */
 export type Block = { ex: string; seconds: number; cue?: string; easier?: string };
-export type Workout = { key: string; name: string; summary: string; level: 'Beginner' | 'All levels' | 'Intermediate'; focus: string; rest: number; blocks: Block[]; free?: boolean };
+/**
+ * `name`, `summary` and `focus` are the English wording. Classes whose wording is put together from parts also carry
+ * the parts, so lib/workouts/wording.ts can put it together again in the member's language:
+ * `week` for a later week of a programme class, `made` for a ready-made or built class.
+ */
+export type Workout = { key: string; name: string; summary: string; level: 'Beginner' | 'All levels' | 'Intermediate'; focus: string; rest: number; blocks: Block[]; free?: boolean;
+  week?: { n: number; seconds: number; moves: number; summary: string };
+  made?: { blurb: string; style?: string; areas?: string[]; uses?: string[] } };
 
 import { LIB_EXERCISES } from './library';
 import { previewClip } from './preview-clips';
