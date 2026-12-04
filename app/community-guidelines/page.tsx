@@ -1,6 +1,23 @@
 import { LegalPage } from '@/components/site/LegalPage';
-export const metadata = { title: 'Community guidelines' };
-export default function Guidelines() {
+import { getI18n } from '@/lib/i18n/server';
+import { GUIDELINES } from '@/components/legal';
+
+export async function generateMetadata() {
+  const { locale } = await getI18n();
+  return { title: GUIDELINES[locale]?.title ?? 'Community guidelines' };
+}
+
+// English is written here. The other languages are in components/legal/index.ts (change them together).
+export default async function Guidelines() {
+  const { locale } = await getI18n();
+  const translated = GUIDELINES[locale];
+  if (translated) {
+    return (
+      <LegalPage title={translated.title} updatedLine={translated.updated}>
+        <ul>{translated.items.map((item) => <li key={item}>{item}</li>)}</ul>
+      </LegalPage>
+    );
+  }
   return (
     <LegalPage title="Community guidelines" updated="18 November 2026">
       <ul>

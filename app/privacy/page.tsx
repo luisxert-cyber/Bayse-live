@@ -1,7 +1,12 @@
 import { LegalPage } from '@/components/site/LegalPage';
 import { COMPANY, SUPPORT_EMAIL, LEGAL_UPDATED } from '@/lib/site/offer';
+import { getI18n } from '@/lib/i18n/server';
+import { PRIVACY } from '@/components/legal';
 
-export const metadata = { title: 'Privacy policy' };
+export async function generateMetadata() {
+  const { locale } = await getI18n();
+  return { title: PRIVACY[locale]?.meta.title ?? 'Privacy policy' };
+}
 
 // The BAYSE Club Privacy Policy (draft supplied by BAYSE on 18 Nov 2026). Two short additions describe features the
 // platform already has: the required health check before classes, and the device limit. Both are marked in the code.
@@ -17,7 +22,18 @@ const ROWS: [string, string, string][] = [
   ['Optional analytics information, such as screens visited or interactions with the app', 'Understand how members use the service and identify improvements', 'Consent where we ask to use optional analytics'],
 ];
 
-export default function Privacy() {
+// English is written here. The other languages are translations of it in components/legal (change them together).
+export default async function Privacy() {
+  const { locale } = await getI18n();
+  const translated = PRIVACY[locale];
+  if (translated) {
+    const { meta, Body } = translated;
+    return (
+      <LegalPage title={meta.heading} updatedLine={meta.updated} note={meta.note}>
+        <Body mail={<a href={`mailto:${SUPPORT_EMAIL}`} className="underline">{SUPPORT_EMAIL}</a>} />
+      </LegalPage>
+    );
+  }
   return (
     <LegalPage title="The BAYSE Club Privacy Policy" updated={LEGAL_UPDATED}>
       <h2>Who is responsible for your information?</h2>

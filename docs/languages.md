@@ -39,14 +39,15 @@ Live classes stay in English.
 | 2a | Home page: on demand intro, features heading, questions, reviews, "anywhere", studio finder, free class window | Live |
 | 2b | Home page: pricing chooser, the six features, trial window, class library, phone tour; "choose your language" first screen | Live |
 | 2c | Public pages: pricing, features, community, who it's for, free trial, live classes, classes, programmes, instructors, reformer, benefits, questions, workout builder preview | Live |
-| 2d | Blog, legal pages (terms, privacy, community guidelines), instructor profile pages | Not started |
+| 2d | Legal pages (terms, privacy, community guidelines): each language is a translation in `components/legal`, with a note that the English version applies. Not checked by a lawyer | Live |
+| 2e | Blog, instructor profile pages | Not started |
 | 3 | Sign-up, plan questionnaire, health check and agreement, choosing and paying for a membership (Stripe's own form follows the language too), confirmation, sign-in, password reset, device limit | Live. The translated health and safety agreement has not been checked by a lawyer; programme names and descriptions on the recommendation screen come from the database and stay English until stage 5 |
 | 4a | Member area: bottom tabs, live countdown bar, trial banner, install prompt, Today (with the daily suggestion), You (bookings, membership and billing, cancel, 1-to-1s, progress, devices, health, personalise, privacy). Membership money shows in the currency the member pays in | Live |
 | 4b | Member area: Live tab and booking a single class (times written the way each language writes them, single-class price and the Inner Circle comparison in the member's currency), Train (class lists, programmes, move library, workout builder and player controls) | Live. Move names, spoken cues and class names stay English |
 | 4c | Member area: Community (feed, chat, Circles, Clubs, Together, privacy, reporting) and Nourish (recipe lists, weekly plan, food diary, shopping list, goals) | Built, in review. What members write, and recipe names, ingredients and steps, stay as written |
 | 4d | The live class room, and My coach (BAYSE Black only) | Not started |
 | 5 | Content held in the database (programmes, class names, recipes), emails, legal pages | Not started |
-| 6 | Search: language links for each page are on with the switch; the sitemap still lists English pages only; translated page titles | Partly done. `LANGUAGES_LIVE` switched on 4 Dec 2026 |
+| 6 | Search: language links for each page, translated page titles, and the sitemap lists each translated page in every language (pages still in English only are on the `ENGLISH_ONLY` list in `app/sitemap.ts`) | Live. `LANGUAGES_LIVE` switched on 4 Dec 2026 |
 
 The staff back office stays in English.
 
@@ -77,11 +78,8 @@ English is priced in pounds. Spanish, German, French, Italian and Dutch are pric
    map each one in Admin → Plans and prices. A price whose amount, currency or interval does not match is refused.
 4. Buy one euro membership and one euro single class with a real card, then cancel and refund them.
 
-### Still showing pounds to euro visitors (languages are live: fix these next)
+### Pounds on purpose
 
-- Pricing page (`app/pricing/page.tsx`): page title, the comparison table and its own questions.
-- Member Live tab and the live class room: the "Book this live class · £9.99" button.
-- "Inner Circle" prompts shown to single-class buyers (`components/live/InnerCirclePitch.tsx`, `ClassComplete.tsx`).
-- Private 1-to-1 sessions are charged in pounds only (`lib/billing/sessions.ts`).
-- Back office reports add up pence and cents as if they were one currency.
-
+- Studio member prices and the studio memberships themselves (£99 and £148) are pounds everywhere.
+- Private 1-to-1 sessions are shown and charged in pounds only (`lib/billing/sessions.ts`).
+- Back office reports add up pence and cents as if they were one currency (to fix when euro sales are worth reporting).
