@@ -12,6 +12,11 @@ import { FAQS, TIERS, STUDIO_NOTE, BILLING } from '../../lib/site/offer';
 import { INTERVAL_LABEL, ANNUAL_OFFER, ANNUAL_SAVING_NOTE, STANDARD_PENCE, planCta } from '../../lib/billing/offer-math';
 import { PITCH } from '../../lib/live/membership-pitch';
 import { planCtaText } from '../../lib/billing/offer-text';
+import { AVAILABLE, EXERCISES, WORKOUTS } from '../../lib/workouts/catalog';
+import { READY, buildWorkout } from '../../lib/workouts/builder';
+import { OPEN_STAGE_PROGRAMMES, STAGE_WORKOUTS, stageSchedule } from '../../lib/workouts/stages';
+import { classWords, localClass, moveWords } from '../../lib/workouts/wording';
+import { RECIPES } from '../../lib/nourish/recipes';
 
 const sourceFiles = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
   const path = join(dir, name);
@@ -123,4 +128,39 @@ test('the plan button and its price line read the same in English as planCta, an
     assert.notEqual(german.line, planCta(name, pence, interval, trial).line);
   }
   assert.equal(planCtaText(de, 'BAYSE Inner Circle', 3999, '28_days', 7).line, '7 Tage gratis, danach £39.99 alle 28 Tage');
+});
+
+// Wording kept in lists away from the screens: the moves members can play, classes, programmes and recipes.
+// If someone changes the English of one of these, or opens a new move or class, this says which lines need translating.
+test('every playable move, class, programme and recipe is in every language', () => {
+  const need = new Set<string>();
+  const add = (...lines: (string | undefined)[]) => lines.forEach((line) => { if (line) need.add(line); });
+  const classes = [...WORKOUTS, ...READY, ...STAGE_WORKOUTS];
+  for (const key of new Set([...Object.keys(AVAILABLE), ...classes.flatMap((w) => w.blocks.map((b) => b.ex))])) add(EXERCISES[key].name, EXERCISES[key].cue, EXERCISES[key].easier);
+  for (const w of classes) { add(w.name, w.focus, w.level, w.week ? w.week.summary : w.made ? w.made.blurb : w.summary, ...(w.made?.uses ?? [])); for (const b of w.blocks) add(b.cue, b.easier); }
+  for (const p of OPEN_STAGE_PROGRAMMES) { add(p.tagline, p.about, p.note, ...(p.adapt ?? []), ...(p.stop ?? [])); }
+  for (const r of RECIPES) add(r.name, ...r.ingredients, ...r.steps);
+  for (const code of TRANSLATED) {
+    const missing = [...need].filter((line) => !(line in DICTIONARIES[code]));
+    assert.deepEqual(missing, [], `${LOCALE_NAMES[code]} is missing ${missing.length} lines of class, move or recipe wording. Add them to lib/i18n/content.ts and the dictionary.`);
+  }
+});
+
+test('class wording reads exactly as written in English, and changes in another language', () => {
+  const en = makeT(null), es = makeT(DICTIONARIES.es);
+  const built = buildWorkout({ areas: ['core', 'glutes'], minutes: 15, level: 2, avoid: [], seed: 3, style: 'mat', equipment: [] });
+  const week3 = stageSchedule(OPEN_STAGE_PROGRAMMES[0])[2].sessions[0];
+  for (const w of [WORKOUTS[0], READY[0], READY[READY.length - 1], built, week3, ...STAGE_WORKOUTS]) {
+    assert.deepEqual(classWords(w, en), { name: w.name, summary: w.summary, focus: w.focus }, w.key);
+    assert.deepEqual(localClass(w, en), w, w.key);
+    assert.notEqual(classWords(w, es).summary, w.summary, w.key);
+  }
+  assert.equal(classWords(built, es).name, 'Pilates en esterilla: Core + Glúteos y piernas');
+  const cat = moveWords(EXERCISES.catcow, es);
+  assert.equal(cat.name, 'Gato-vaca');
+  assert.notEqual(cat.cue, EXERCISES.catcow.cue);
+  // Week labels and details are translated too
+  const plan = stageSchedule(OPEN_STAGE_PROGRAMMES[0]), planEs = stageSchedule(OPEN_STAGE_PROGRAMMES[0], es);
+  assert.equal(plan[0].label, 'Learn the moves');
+  assert.equal(planEs[0].label, 'Aprende los movimientos');
 });

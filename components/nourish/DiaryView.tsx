@@ -87,7 +87,7 @@ export async function DiaryView({ day, today, rows, loggedDays, tracking, protei
           <label className="grid gap-1 text-sm"><span>{t('Meal')}</span>
             <select name="meal" defaultValue="Breakfast" className={field}>{MEALS.map((m) => <option key={m} value={m}>{t(m)}</option>)}</select></label>
           <label className="grid gap-1 text-sm"><span>{t('A BAYSE recipe')}</span>
-            <select name="recipe_key" defaultValue="" className={field}><option value="">{t('Not a BAYSE recipe')}</option>{recipes.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}</select></label>
+            <select name="recipe_key" defaultValue="" className={field}><option value="">{t('Not a BAYSE recipe')}</option>{recipes.map((r) => <option key={r.key} value={r.key}>{t(r.name)}</option>)}</select></label>
         </div>
         <label className="grid gap-1 text-sm"><span>{t('Or type what you had')}</span>
           <input name="label" maxLength={120} placeholder={t('e.g. Chicken salad sandwich')} className={field} /></label>

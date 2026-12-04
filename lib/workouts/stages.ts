@@ -10,6 +10,7 @@
 // first and the signs to stop, and neither says it has been approved by a specialist.
 // Set `open: false` on a programme to take it down again.
 import type { Workout } from './catalog';
+import type { Translate } from '../i18n/translate';
 
 const w = (key: string, name: string, summary: string, focus: string, blocks: [string, number][], rest = 12): Workout =>
   ({ key, name, summary, level: 'Beginner', focus, rest, blocks: blocks.map(([ex, seconds]) => ({ ex, seconds })) });
@@ -148,25 +149,24 @@ function weekClass(p: StageProgramme, base: Workout, week: number): { w: Workout
   const longer = (b: Workout['blocks'][number]) => ({ ...b, seconds: b.seconds + extraSeconds });
   const blocks = [longer(base.blocks[0]), ...main.map(longer), ...main.slice(0, extraMoves).map(longer), longer(base.blocks[base.blocks.length - 1])];
   const how = [extraSeconds ? `${extraSeconds} seconds longer on every move` : null, extraMoves ? `a second round of ${extraMoves} move${extraMoves > 1 ? 's' : ''}` : null].filter(Boolean).join(' and ');
-  return { w: { ...base, key: `${base.key}-w${week}`, summary: `Week ${week}: ${how || 'the same class'}. ${base.summary}`, blocks }, extraSeconds, extraMoves };
+  return { w: { ...base, key: `${base.key}-w${week}`, summary: `Week ${week}: ${how || 'the same class'}. ${base.summary}`, blocks, week: { n: week, seconds: extraSeconds, moves: extraMoves, summary: base.summary } }, extraSeconds, extraMoves };
 }
 
-const PHASE = ['Learn the moves', 'Hold a little longer', 'Add a second round', 'Longer and stronger', 'Build', 'Your strongest week'];
-
-/** The class for each session of the programme, in order, week by week. Later weeks are longer versions of the same classes. */
-export function stageSchedule(p: StageProgramme): WeekPlan[] {
+/** The class for each session of the programme, in order, week by week. Later weeks are longer versions of the same classes.
+ *  Pass `t` to get each week's label and detail in the member's language (the classes themselves: see wording.ts). */
+export function stageSchedule(p: StageProgramme, t: Translate = (english, vars) => (vars ? english.replace(/\{(\w+)\}/g, (whole, name: string) => (name in vars ? String(vars[name]) : whole)) : english)): WeekPlan[] {
   return Array.from({ length: p.weeks }, (_, i) => {
     const week = i + 1;
     const made = Array.from({ length: p.perWeek }, (_, s) => weekClass(p, p.classes[(i * p.perWeek + s) % p.classes.length], week));
     const { extraSeconds, extraMoves } = made[0];
     const rounds = made.some((m) => m.extraMoves > 0);
-    const label = p.progress === 'steady' ? 'Keep moving'
-      : week === 1 ? PHASE[0]
-      : p.progress === 'gentle' ? (week === p.weeks ? 'Steady and confident' : extraSeconds ? PHASE[1] : 'Settle in')
-      : week === p.weeks ? PHASE[5] : !rounds ? PHASE[1] : extraMoves > 1 ? PHASE[3] : PHASE[2];
-    const detail = p.progress === 'steady' ? 'The same three classes, at your own pace'
-      : week === 1 ? 'Short classes, plenty of rest'
-      : [extraSeconds ? `+${extraSeconds}s on every move` : null, rounds ? (extraMoves > 1 ? 'a longer second round' : 'a short second round') : null].filter(Boolean).join(' · ') || 'The same classes again, a little more familiar';
+    const label = p.progress === 'steady' ? t('Keep moving')
+      : week === 1 ? t('Learn the moves')
+      : p.progress === 'gentle' ? (week === p.weeks ? t('Steady and confident') : extraSeconds ? t('Hold a little longer') : t('Settle in'))
+      : week === p.weeks ? t('Your strongest week') : !rounds ? t('Hold a little longer') : extraMoves > 1 ? t('Longer and stronger') : t('Add a second round');
+    const detail = p.progress === 'steady' ? t('The same three classes, at your own pace')
+      : week === 1 ? t('Short classes, plenty of rest')
+      : [extraSeconds ? t('+{n}s on every move', { n: extraSeconds }) : null, rounds ? (extraMoves > 1 ? t('a longer second round') : t('a short second round')) : null].filter(Boolean).join(' · ') || t('The same classes again, a little more familiar');
     return { week, label, detail, sessions: made.map((m) => m.w) };
   });
 }

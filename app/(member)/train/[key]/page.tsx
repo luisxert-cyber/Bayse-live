@@ -9,12 +9,15 @@ import { findAnyWorkout } from '@/lib/workouts/builder';
 import { WorkoutPlayer } from '@/components/workout/WorkoutPlayer';
 import { recordCompletion } from '../actions';
 import { getI18n } from '@/lib/i18n/server';
+import { localClass } from '@/lib/workouts/wording';
 
 export default async function WorkoutPage({ params }: { params: Promise<{ key: string }> }) {
   const { t } = await getI18n();
   const { key } = await params;
-  const w = findAnyWorkout(key);
-  if (!w) notFound();
+  const found = findAnyWorkout(key);
+  if (!found) notFound();
+  // The class in the member's language: its name, summary and any cues of its own.
+  const w = localClass(found, t);
   await requireUser(`/train/${key}`);
   await requireHealthCheck(`/train/${key}`);
   // Only the free class plays without a membership or free trial.

@@ -6,6 +6,7 @@ import { AREA_LABELS, STYLES, EQUIPMENT_LABELS, type Equipment } from '@/lib/wor
 import { MoveThumb } from './MoveThumb';
 import { MoveMedia } from './MoveMedia';
 import { useI18n } from '@/lib/i18n/client';
+import { moveWords } from '@/lib/workouts/wording';
 
 const LEVEL = ['', 'Beginner', 'Intermediate', 'Advanced'];
 const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) => (
@@ -14,14 +15,15 @@ const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 export function MoveLibrary() {
   const { t } = useI18n();
-  const all = useMemo(() => Object.values(EXERCISES).sort((a, b) => a.name.localeCompare(b.name)), []);
+  // Names, cues and easier options in the member's language, so the list sorts and searches in it too.
+  const all = useMemo(() => Object.values(EXERCISES).map((e) => ({ ...e, ...moveWords(e, t) })).sort((a, b) => a.name.localeCompare(b.name)), [t]);
   const [q, setQ] = useState('');
   const [style, setStyle] = useState<Style | 'all'>('all');
   const [area, setArea] = useState<Area | 'all'>('all');
   const [eq, setEq] = useState<Equipment | 'none' | 'all'>('all');
   const [open, setOpen] = useState<string | null>(null);
   // Moves that are written and coached but whose demo has not been filmed yet. Shown as "Available soon".
-  const soonAll = useMemo(() => Object.values(EVERY_MOVE).filter((e) => !(e.key in EXERCISES)).sort((a, b) => a.name.localeCompare(b.name)), []);
+  const soonAll = useMemo(() => Object.values(EVERY_MOVE).filter((e) => !(e.key in EXERCISES)).map((e) => ({ ...e, name: t(e.name) })).sort((a, b) => a.name.localeCompare(b.name)), [t]);
   const matches = (e: Exercise) =>
     (style === 'all' || (e.styles ?? []).includes(style)) &&
     (area === 'all' || e.areas.includes(area)) &&

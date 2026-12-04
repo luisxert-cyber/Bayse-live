@@ -105,5 +105,5 @@ export function nextBestAction(i: DailyInput, t: Translate = makeT(null), locale
   const why = thisWeek >= i.weeklyGoal
     ? t('Weekly goal reached ({done} of {goal}). Something easy keeps the habit without tiring you out.', { done: thisWeek, goal: i.weeklyGoal })
     : `${t('{done} of {goal} this week.', { done: thisWeek, goal: i.weeklyGoal })} ${picked}`;
-  return { kind: 'class', title: choice.w.name, why, ...pick(choice.w) };
+  return { kind: 'class', title: t(choice.w.name), why, ...pick(choice.w) };
 }

@@ -8,6 +8,7 @@ import { MoveThumb } from './MoveThumb';
 import { WorkoutPlayer } from './WorkoutPlayer';
 import { buttonClass } from '@/components/ui';
 import { useI18n } from '@/lib/i18n/client';
+import { classWords } from '@/lib/workouts/wording';
 
 const Pill = ({ on, children, onClick }: { on: boolean; children: React.ReactNode; onClick: () => void }) => (
   <button type="button" aria-pressed={on} onClick={onClick}
@@ -88,7 +89,7 @@ export function WorkoutBuilder({ initial, onComplete, exitHref }: { initial: Bui
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="eyebrow">{t('Your workout')}</p>
-            <p className="mt-1 font-display text-2xl font-extrabold uppercase leading-tight">{workout.name}</p>
+            <p className="mt-1 font-display text-2xl font-extrabold uppercase leading-tight">{classWords(workout, t).name}</p>
             <p className="text-sm text-muted">{t('{n} min', { n: workoutMinutes(workout) })} · {t('{n} moves', { n: workout.blocks.length })} · {t(LEVEL_LABELS[c.level])}</p>
           </div>
           <button type="button" onClick={() => set({ seed: (c.seed ?? 1) + 1 })} className={`${buttonClass('secondary')} !min-h-[40px] !px-4 text-sm`}>{t('↻ Shuffle')}</button>
@@ -100,7 +101,7 @@ export function WorkoutBuilder({ initial, onComplete, exitHref }: { initial: Bui
               <li key={i} className="flex items-center gap-3 rounded-2xl bg-bg p-2">
                 <div className="w-20 shrink-0"><MoveThumb move={e.move} t={0.7} className="block w-full" /></div>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold">{i + 1}. {e.name}</p>
+                  <p className="text-sm font-semibold">{i + 1}. {t(e.name)}</p>
                   <p className="text-xs text-muted">{t('{n} sec', { n: b.seconds })}{i === 0 ? ` · ${t('warm-up')}` : i === workout.blocks.length - 1 && e.role === 'cooldown' ? ` · ${t('cool-down')}` : ''}</p>
                 </div>
               </li>

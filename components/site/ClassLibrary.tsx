@@ -11,6 +11,7 @@ import { EXERCISES, WORKOUTS, workoutMinutes, type Style, type Workout } from '@
 import { READY, READY_STYLE, STYLES } from '@/lib/workouts/builder';
 import { buttonClass } from '@/components/ui';
 import { useI18n } from '@/lib/i18n/client';
+import { classWords } from '@/lib/workouts/wording';
 import { tx } from '@/lib/i18n/translate';
 
 type Card = { w: Workout; style: Style; minutes: number; level: 1 | 2 | 3; free: boolean };
@@ -74,7 +75,7 @@ export function ClassLibrary({ signedIn, onRecord, preview = false }: { signedIn
       (level === 'All' || LEVEL_NAME[c.level] === level) &&
       (len === 'Any' || (len === 'Up to 15 min' ? c.minutes <= 15 : len === '16 to 25 min' ? c.minutes > 15 && c.minutes <= 25 : c.minutes > 25)) &&
       (!savedOnly || saved.includes(c.w.key)) &&
-      (!term || `${c.w.name} ${STYLES[c.style].label} ${t(STYLES[c.style].label)} ${c.w.focus}`.toLowerCase().includes(term)));
+      (!term || `${c.w.name} ${t(c.w.name)} ${STYLES[c.style].label} ${t(STYLES[c.style].label)} ${c.w.focus}`.toLowerCase().includes(term)));
     if (sort === 'short') list.sort((a, b) => a.minutes - b.minutes);
     else if (sort === 'long') list.sort((a, b) => b.minutes - a.minutes);
     else list.sort((a, b) => Number(b.free) - Number(a.free));
@@ -159,7 +160,7 @@ export function ClassLibrary({ signedIn, onRecord, preview = false }: { signedIn
             const isSaved = saved.includes(c.w.key);
             return (
               <article key={c.w.key} className="relative flex min-w-0 flex-col overflow-hidden rounded-card border border-stone bg-surface">
-                <button type="button" data-class-card onClick={() => setOpen(c)} aria-label={c.free ? t('{name}, {n} minutes, free class', { name: c.w.name, n: c.minutes }) : t('{name}, {n} minutes', { name: c.w.name, n: c.minutes })}
+                <button type="button" data-class-card onClick={() => setOpen(c)} aria-label={c.free ? t('{name}, {n} minutes, free class', { name: t(c.w.name), n: c.minutes }) : t('{name}, {n} minutes', { name: t(c.w.name), n: c.minutes })}
                   className="group flex flex-1 flex-col text-left">
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface text-white">
                     <MoveThumb move={thumbMove(c.w)} className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-105" />
@@ -170,7 +171,7 @@ export function ClassLibrary({ signedIn, onRecord, preview = false }: { signedIn
                     {!c.free && !signedIn && <span className="absolute left-2.5 top-2.5 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-bold">{t('Members')}</span>}
                   </div>
                   <div className="grid gap-1.5 px-4 pb-4 pt-3.5">
-                    <h3 className="text-base uppercase">{c.w.name}</h3>
+                    <h3 className="text-base uppercase">{t(c.w.name)}</h3>
                     <p className="text-sm text-muted">{t(STYLES[c.style].label)} · {(KITS.get(c.w.key) ?? ['Mat']).map((k) => t(k)).join(', ')}</p>
                     <p className="flex items-center gap-1.5 text-[13px] text-muted">
                       {[1, 2, 3].map((n) => <i key={n} className={`h-2 w-2 rounded-full border-[1.5px] border-ink ${n <= c.level ? 'bg-ink' : ''}`} />)}
@@ -178,7 +179,7 @@ export function ClassLibrary({ signedIn, onRecord, preview = false }: { signedIn
                     </p>
                   </div>
                 </button>
-                <button type="button" onClick={() => toggleSave(c.w.key)} aria-pressed={isSaved} aria-label={isSaved ? t('Remove {name} from saved', { name: c.w.name }) : t('Save {name}', { name: c.w.name })}
+                <button type="button" onClick={() => toggleSave(c.w.key)} aria-pressed={isSaved} aria-label={isSaved ? t('Remove {name} from saved', { name: t(c.w.name) }) : t('Save {name}', { name: t(c.w.name) })}
                   className="absolute right-2.5 top-2.5 grid h-8 w-8 place-items-center rounded-full bg-white text-black">
                   <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill={isSaved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>
                 </button>
@@ -201,13 +202,13 @@ export function ClassLibrary({ signedIn, onRecord, preview = false }: { signedIn
       )}
 
       {open && (
-        <div role="dialog" aria-modal="true" aria-label={open.w.name} className="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-3 sm:p-6" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+        <div role="dialog" aria-modal="true" aria-label={t(open.w.name)} className="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-3 sm:p-6" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
           <div className="mx-auto w-full max-w-lg rounded-3xl bg-bg p-3 sm:p-4" style={{ marginTop: 'max(12px, env(safe-area-inset-top, 0px))' }}>
             <div className="flex items-start justify-between gap-3 px-1 pb-3">
               <div className="min-w-0">
                 <p className="eyebrow">{t(STYLES[open.style].label)} · {open.minutes} min</p>
-                <h2 className="mt-1 text-[26px] leading-tight">{open.w.name}</h2>
-                <p className="mt-1 text-sm text-muted">{open.w.summary}</p>
+                <h2 className="mt-1 text-[26px] leading-tight">{t(open.w.name)}</h2>
+                <p className="mt-1 text-sm text-muted">{classWords(open.w, t).summary}</p>
               </div>
               <button type="button" onClick={close} aria-label={t('Close')} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-stone bg-surface text-lg hover:border-ink">×</button>
             </div>
@@ -219,7 +220,7 @@ export function ClassLibrary({ signedIn, onRecord, preview = false }: { signedIn
                 <div className="overflow-hidden rounded-2xl bg-bg"><MoveThumb move={thumbMove(open.w)} t={0.7} className="block w-full" /></div>
                 <ol className="mt-4 grid gap-1 text-sm">
                   {open.w.blocks.slice(0, 6).map((b, i) => (
-                    <li key={i} className="flex justify-between gap-2 border-t border-stone py-1.5"><span>{i + 1}. {EXERCISES[b.ex]?.name}</span><em className="not-italic text-muted">{b.seconds}s</em></li>
+                    <li key={i} className="flex justify-between gap-2 border-t border-stone py-1.5"><span>{i + 1}. {t(EXERCISES[b.ex]?.name ?? '')}</span><em className="not-italic text-muted">{b.seconds}s</em></li>
                   ))}
                   {open.w.blocks.length > 6 && <li className="border-t border-stone py-1.5 text-muted">{t('+ {n} more moves', { n: open.w.blocks.length - 6 })}</li>}
                 </ol>

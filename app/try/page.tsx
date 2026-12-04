@@ -11,6 +11,7 @@ import { EXERCISES, workoutMinutes } from '@/lib/workouts/catalog';
 import { MoveThumb } from '@/components/workout/MoveThumb';
 import { HeroInstructor } from '@/components/site/HeroInstructor';
 import { getI18n } from '@/lib/i18n/server';
+import { classWords } from '@/lib/workouts/wording';
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -78,7 +79,7 @@ export default async function Try() {
           </div>
           <div className="border border-stone p-4 sm:p-5">
             <p className="eyebrow">{t('Your workout')}</p>
-            <p className="mt-1 text-2xl font-bold uppercase">{EXAMPLE.name}</p>
+            <p className="mt-1 text-2xl font-bold uppercase">{classWords(EXAMPLE, t).name}</p>
             <p className="text-sm text-muted">{workoutMinutes(EXAMPLE)} min · {t('{n} moves', { n: EXAMPLE.blocks.length })} · {t('Steady')}</p>
             <ol className="mt-4 grid gap-2 sm:grid-cols-2">
               {EXAMPLE.blocks.slice(0, 8).map((b, i) => {
@@ -86,7 +87,7 @@ export default async function Try() {
                 return (
                   <li key={i} className="flex items-center gap-3 border border-stone p-2">
                     <div className="w-20 shrink-0 overflow-hidden"><MoveThumb move={e.move} className="block w-full" /></div>
-                    <div className="min-w-0"><p className="text-sm font-semibold">{i + 1}. {e.name}</p><p className="text-xs text-muted">{t('{n} sec', { n: b.seconds })}</p></div>
+                    <div className="min-w-0"><p className="text-sm font-semibold">{i + 1}. {t(e.name)}</p><p className="text-xs text-muted">{t('{n} sec', { n: b.seconds })}</p></div>
                   </li>
                 );
               })}

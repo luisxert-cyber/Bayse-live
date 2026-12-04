@@ -8,6 +8,7 @@ import { VIDEO_STYLES, coverUrl } from '@/lib/video';
 import { OPEN_STAGE_PROGRAMMES } from '@/lib/workouts/stages';
 import { LIBRARY, ON_DEMAND_CLASSES } from '@/lib/site/offer';
 import { getI18n } from '@/lib/i18n/server';
+import { classWords } from '@/lib/workouts/wording';
 import type { Translate } from '@/lib/i18n/translate';
 
 export async function generateMetadata() {
@@ -17,13 +18,14 @@ export async function generateMetadata() {
 
 function Row({ w, t }: { w: Workout; t: Translate }) {
   const ex = EXERCISES[w.blocks[Math.min(2, w.blocks.length - 1)].ex];
+  const words = classWords(w, t);
   return (
     <Link href={`/train/${w.key}`} className="flex items-center gap-4 rounded-card border border-stone bg-surface p-3 hover:border-ink">
       <div className="w-24 shrink-0 overflow-hidden rounded-xl bg-bg"><MoveThumb move={ex.move} t={0.7} className="block w-full" /></div>
       <div className="min-w-0">
-        <p className="font-display text-lg font-extrabold uppercase leading-tight">{w.name}</p>
+        <p className="font-display text-lg font-extrabold uppercase leading-tight">{words.name}</p>
         <p className="text-sm text-muted">{t('{n} min', { n: workoutMinutes(w) })} · {t(w.level)}</p>
-        <p className="mt-0.5 line-clamp-2 text-sm">{w.summary}</p>
+        <p className="mt-0.5 line-clamp-2 text-sm">{words.summary}</p>
       </div>
     </Link>
   );
@@ -66,7 +68,7 @@ export default async function Train() {
           {OPEN_STAGE_PROGRAMMES.map((p) => (
             <Link key={p.key} href={`/train/programmes/${p.key}`} className="block border border-stone p-4 hover:border-ink" data-stage-programme>
               <p className="font-display text-lg font-extrabold uppercase leading-tight">{p.name}</p>
-              <p className="text-sm text-muted">{p.tagline}</p>
+              <p className="text-sm text-muted">{t(p.tagline)}</p>
               <p className="mt-1 text-xs text-muted">{t('{n} weeks', { n: p.weeks })} · {t('{n} sessions a week', { n: p.perWeek })}</p>
             </Link>
           ))}
