@@ -8,8 +8,11 @@
 // It only ever READS. It never signs anyone up, books, cancels, posts in a chat or touches payments.
 // If the site starts failing, it stops instead of pushing harder.
 //
-// Members need a test account: set LOAD_TEST_EMAIL and LOAD_TEST_PASSWORD (GitHub → Settings → Secrets).
-// Without them only the public website is tested. Use an ordinary test member, never a staff login.
+// Members need an account. By default the test makes its own throwaway one, the same way the live site test
+// does on every publish: it walks the real sign-up journey with an @example.com address and a random password
+// that is never stored. That account has no membership, so pages that need one show as "sent elsewhere".
+// To test as a member WITH a membership, set LOAD_TEST_EMAIL and LOAD_TEST_PASSWORD (GitHub → Settings →
+// Secrets) to a test member's login. Never a staff login.
 //
 //   node scripts/load-test.mjs
 //   BASE_URL=https://www.thebayseclub.com STEPS=25,50,100,200 STEP_SECONDS=60 node scripts/load-test.mjs
@@ -38,19 +41,59 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const between = (a, b) => a + Math.random() * (b - a);
 
-/** Signs the test member in through the real sign-in page and returns their cookies. */
-async function signIn() {
+/** Signs a given test member in through the real sign-in page. */
+async function signInAs(page) {
+  await page.goto(`${BASE}/sign-in`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+  await page.fill('#email', EMAIL);
+  await page.fill('#password', PASSWORD);
+  await page.locator('form:has(#password) button:not([type="button"])').first().click();
+  await page.waitForURL((url) => !url.pathname.endsWith('/sign-in'), { timeout: 60_000 });
+}
+
+/** Makes a throwaway member by walking the real sign-up journey (the same steps as tests/e2e/live-site.spec.ts). */
+async function signUpFresh(page) {
+  const at = (re) => page.waitForURL(re, { timeout: 30_000 });
+  const cont = () => page.getByRole('button', { name: 'Continue' }).click();
+  await page.goto(`${BASE}/start/welcome`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+  await page.getByRole('button', { name: 'Build my plan' }).click();
+  await at(/\/start\/name/);
+  await page.getByLabel('First name').fill('Load');
+  await page.getByLabel(/display name/i).fill('Load Test');
+  await page.getByLabel(/18 or over/).check();
+  await cont();
+  await at(/\/start\/goals/);
+  await page.getByText('Develop core strength').click();
+  await cont();
+  await at(/\/start\/experience/);
+  await page.getByText('A little').click();
+  await cont();
+  await at(/\/start\/sessions/);
+  await cont();
+  await at(/\/start\/programme/);
+  await page.getByRole('button', { name: 'Start this programme' }).click();
+  await at(/\/start\/health/);
+  for (const group of await page.locator('[data-health-form] [role="radiogroup"]').all()) await group.getByText('No').click();
+  await page.locator('input[name="consent"]').check();
+  await page.locator('input[name="agree"]').check();
+  await page.locator('input[name="signed_name"]').fill('Load Test');
+  await page.getByRole('button', { name: 'Agree and continue' }).click();
+  await at(/\/start\/account/);
+  await page.locator('#email').fill(`bayse.loadtest+${Date.now()}@example.com`);
+  await page.locator('#password').fill(`Lt-${randomUUID()}-9a!`);
+  await page.locator('input[name="terms"]').check();
+  await page.getByRole('button', { name: 'Create my account' }).click();
+  await at(/\/join/);
+}
+
+/** A signed-in member's cookies: the given test member, or a throwaway one made for this run. */
+async function memberCookies() {
   const { chromium } = await import('@playwright/test');
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext();
-    await context.addCookies([{ name: 'bayse_device', value: DEVICE, url: BASE }]);
+    await context.addCookies([{ name: 'bayse_device', value: EMAIL ? DEVICE : randomUUID(), url: BASE }]);
     const page = await context.newPage();
-    await page.goto(`${BASE}/sign-in`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-    await page.fill('#email', EMAIL);
-    await page.fill('#password', PASSWORD);
-    await page.locator('form:has(#password) button:not([type="button"])').first().click();
-    await page.waitForURL((url) => !url.pathname.endsWith('/sign-in'), { timeout: 60_000 });
+    if (EMAIL && PASSWORD) await signInAs(page); else await signUpFresh(page);
     const cookies = await context.cookies(BASE);
     return cookies.map((c) => `${c.name}=${c.value}`).join('; ');
   } finally {
@@ -133,12 +176,17 @@ async function main() {
   say();
 
   let cookie = '';
-  if (EMAIL && PASSWORD) {
-    try { cookie = await signIn(); } catch (e) { say(`**Could not sign the test member in** (${String(e?.message || e).split('\n')[0]}). Testing the public website only.`); say(); }
+  if (process.env.WEBSITE_ONLY === '1') {
+    say('Public website only (WEBSITE_ONLY=1).');
   } else {
-    say('No test member set (LOAD_TEST_EMAIL / LOAD_TEST_PASSWORD), so only the public website is tested.');
-    say();
+    try {
+      cookie = await memberCookies();
+      say(EMAIL ? 'Members: signed in as the saved test member.' : 'Members: a throwaway test account made for this run (no membership, so pages that need one show as "sent elsewhere").');
+    } catch (e) {
+      say(`**Could not get a signed-in member** (${String(e?.message || e).split('\n')[0]}). Testing the public website only.`);
+    }
   }
+  say();
 
   say('| People at once | What they are doing | Requests | Typical | Slowest 1 in 20 | Worst | Failed | Verdict |');
   say('|---|---|---|---|---|---|---|---|');

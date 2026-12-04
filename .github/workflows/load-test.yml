@@ -5,9 +5,9 @@ name: Load test
 # It only reads pages (the public website, the member app and the live class chat). It never signs anyone up,
 # books, posts or touches payments, and it stops by itself if the site starts failing.
 #
-# To include the member app and the class chat, save a TEST member's login as repository secrets
-# LOAD_TEST_EMAIL and LOAD_TEST_PASSWORD (Settings → Secrets and variables → Actions). Never a staff login.
-# Without them only the public website is tested.
+# For the member app and the class chat it makes its own throwaway account through the real sign-up journey
+# (an @example.com address, as the live site test does). To test as a member WITH a membership instead, save a
+# TEST member's login as the secrets LOAD_TEST_EMAIL and LOAD_TEST_PASSWORD. Never a staff login.
 on:
   workflow_dispatch:
     inputs:
@@ -45,8 +45,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
-      - name: Browser for signing the test member in
-        if: env.LOAD_TEST_EMAIL != ''
+      - name: Browser for the test member
         run: npx playwright install --with-deps chromium
       - name: Run the load test
         run: node scripts/load-test.mjs
