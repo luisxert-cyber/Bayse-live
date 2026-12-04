@@ -363,7 +363,8 @@ test.describe('languages', () => {
         const menu = await header.getByRole('button').last().boundingBox();
         const logo = await header.locator('a').first().boundingBox();
         expect(globe!.x, `${home} at ${width}: language button clear of the logo`).toBeGreaterThanOrEqual(logo!.x + logo!.width);
-        for (const link of await header.locator('a[href="/sign-in"], a[href="/start/welcome"]').all()) {
+        await expect(header.locator('a[href="/start/welcome"]'), `${home} at ${width}: free trial button shows`).toBeVisible();
+        for (const link of await header.locator('a[href="/sign-in"]:visible, a[href="/start/welcome"]:visible').all()) {
           const box = await link.boundingBox();
           expect(box!.height, `${home} at ${width}: button wording stays on one line`).toBeLessThanOrEqual(42);
           expect(box!.x + box!.width, `${home} at ${width}: buttons clear of the menu`).toBeLessThanOrEqual(menu!.x + 1);
