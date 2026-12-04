@@ -1,7 +1,7 @@
 'use client';
 // The language button in the header: a globe and the language being read ("EN"). Tapping it opens a short
 // list of the languages; choosing one remembers it and opens the same page in it, like the picker in the
-// menu and the footer. Hidden until the languages are launched (LANGUAGES_LIVE in lib/i18n/config.ts).
+// menu and the footer. Shown while the languages are switched on (LANGUAGES_LIVE in lib/i18n/config.ts).
 // A globe, not flags: a flag is a country, and Spanish, French, German and Dutch are each spoken in several.
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';

@@ -328,3 +328,47 @@ test('live classes: the room and the Zoom join token are members only', async ({
   expect(again.headers()['cache-status'] ?? '').not.toMatch(/hit/i);
   expect((await request.get('/api/live/join')).status()).toBe(405);
 });
+
+// Languages. These start as a brand-new visitor, without the remembered language the other tests begin with.
+test.describe('languages', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('languages: a new visitor is asked once, and the choice opens the site in that language', async ({ page }) => {
+    await page.goto('/');
+    const ask = page.locator('[data-language-chooser]');
+    await expect(ask).toBeVisible();
+    await ask.locator('[data-language="de"]').click();
+    await expect(page).toHaveURL(/\/de$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+    await expect(ask).toHaveCount(0); // not asked again
+    // The header button changes language and keeps the page
+    await page.goto('/de/pricing');
+    await page.locator('[data-header-language] button').click();
+    await page.locator('[data-header-language] a[hreflang="es"]').click();
+    await expect(page).toHaveURL(/\/es\/pricing$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  });
+
+  for (const width of [360, 375, 390]) {
+    test(`languages: the header fits a ${width}px phone in every language`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      for (const home of ['/', '/es', '/de', '/fr', '/it', '/nl']) {
+        await page.goto(home);
+        const pick = page.locator(`[data-language-chooser] [data-language="${home.slice(1) || 'en'}"]`);
+        if (await pick.count()) { await pick.click(); await expect(page.locator('[data-language-chooser]')).toHaveCount(0); }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1), `${home} at ${width}: no sideways scroll`).toBe(false);
+        const header = page.locator('header').first();
+        const globe = await header.locator('[data-header-language] button').boundingBox();
+        expect(globe, `${home} at ${width}: language button shows`).not.toBeNull();
+        const menu = await header.getByRole('button').last().boundingBox();
+        const logo = await header.locator('a').first().boundingBox();
+        expect(globe!.x, `${home} at ${width}: language button clear of the logo`).toBeGreaterThanOrEqual(logo!.x + logo!.width);
+        for (const link of await header.locator('a[href="/sign-in"], a[href="/start/welcome"]').all()) {
+          const box = await link.boundingBox();
+          expect(box!.height, `${home} at ${width}: button wording stays on one line`).toBeLessThanOrEqual(42);
+          expect(box!.x + box!.width, `${home} at ${width}: buttons clear of the menu`).toBeLessThanOrEqual(menu!.x + 1);
+        }
+      }
+    });
+  }
+});
