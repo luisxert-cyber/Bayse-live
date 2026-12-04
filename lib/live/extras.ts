@@ -2,11 +2,12 @@
 // quick replies for the BAYSE side, and what the finish screen says about points.
 // Pure logic (no React, no database) so it can be unit tested and used in the browser and on the server.
 import { weekIndex } from '../daily/progress';
+import { makeT, tx, type Translate } from '../i18n/translate';
 
 export const REACTIONS = [
-  { kind: 'heart', emoji: '❤️', label: 'Send love' },
-  { kind: 'fire', emoji: '🔥', label: 'Send fire' },
-  { kind: 'clap', emoji: '👏', label: 'Send a clap' },
+  { kind: 'heart', emoji: '❤️', label: tx('Send love') },
+  { kind: 'fire', emoji: '🔥', label: tx('Send fire') },
+  { kind: 'clap', emoji: '👏', label: tx('Send a clap') },
 ] as const;
 export type ReactionKind = (typeof REACTIONS)[number]['kind'];
 const KINDS: readonly string[] = REACTIONS.map((r) => r.kind);
@@ -73,9 +74,9 @@ export function burst(reactions: Partial<Record<ReactionKind, number>>): Reactio
  * The little "in class" line over the video. Members see it once there is company (a room of one is not
  * worth announcing); the BAYSE side always sees the number.
  */
-export function hereLabel(here: number, bayse: boolean): string | null {
-  if (bayse) return here === 0 ? 'No one in yet' : `${here} in class`;
-  return here >= 2 ? `${here} in class with you` : null;
+export function hereLabel(here: number, bayse: boolean, t: Translate = makeT(null)): string | null {
+  if (bayse) return here === 0 ? t('No one in yet') : t('{n} in class', { n: here });
+  return here >= 2 ? t('{n} in class with you', { n: here }) : null;
 }
 
 /** One-tap lines for whoever is running the chat for BAYSE. Friendly, and right for any class. */
@@ -109,4 +110,4 @@ export function classSummary(rows: LiveAttendance[], date: string, now = new Dat
 }
 
 /** What goes out when a member shares a class they have just finished. */
-export const shareText = (className: string) => `I just finished ${className} with The BAYSE Club.`;
+export const shareText = (className: string, t: Translate = makeT(null)) => t('I just finished {name} with The BAYSE Club.', { name: className });
