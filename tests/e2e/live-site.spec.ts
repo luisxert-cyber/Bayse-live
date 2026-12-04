@@ -358,8 +358,8 @@ test.describe('languages', () => {
         if (await pick.count()) { await pick.click(); await expect(page.locator('[data-language-chooser]')).toHaveCount(0); }
         expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1), `${home} at ${width}: no sideways scroll`).toBe(false);
         const header = page.locator('header').first();
+        await expect(header.locator('[data-header-language] button'), `${home} at ${width}: language button shows`).toBeVisible();
         const globe = await header.locator('[data-header-language] button').boundingBox();
-        expect(globe, `${home} at ${width}: language button shows`).not.toBeNull();
         const menu = await header.getByRole('button').last().boundingBox();
         const logo = await header.locator('a').first().boundingBox();
         expect(globe!.x, `${home} at ${width}: language button clear of the logo`).toBeGreaterThanOrEqual(logo!.x + logo!.width);
