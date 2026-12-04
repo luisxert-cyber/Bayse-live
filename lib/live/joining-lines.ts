@@ -1,3 +1,4 @@
+import { tx } from '../i18n/translate';
 // The light-hearted lines shown under the joining steps, 40 for each kind of live class (the class type set in
 // the back office) and 40 general ones for a class with no type. Keep each line short: it sits on one or two
 // lines of a phone screen and is only up for a few seconds. Plain text only.
@@ -342,6 +343,13 @@ export const JOINING_LINES: Readonly<Record<string, readonly string[]>> = {
     'Gently now. Here we go.',
   ],
 };
+
+/** The lines shown in the other languages: a short set that translates well. English keeps the full sets above. */
+export const TRANSLATED_LINES: readonly string[] = [
+  tx('Shoulders down, deep breath.'), tx('Your mat missed you.'), tx('Forty minutes that are just yours.'), tx('You showed up. Hardest part done.'),
+  tx('Water within reach? Good.'), tx('Breathe in. Class is about to begin.'), tx('Best seat in the house: your mat.'), tx('Future you says thank you.'),
+  tx('Your to-do list is on pause.'), tx('One deep breath before we start.'), tx('Good things happen on this mat.'), tx('Right then. Let us move.'),
+];
 
 /** The lines for a class: its own type's set, or the general set when the class has no type. */
 export function joiningLines(classType: string | null | undefined): readonly string[] {

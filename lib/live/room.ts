@@ -1,6 +1,7 @@
 // The live class room page: which Zoom view to use, how big the video is, and what the class clock says.
 // Pure logic only (no React, no database) so it can be unit tested.
 import { countdownText } from '../daily/countdown';
+import { makeT, tx, type Translate } from '../i18n/translate';
 
 /**
  * Zoom has two ways to show a meeting on a web page:
@@ -37,10 +38,10 @@ export type RoomClock = {
 
 /** What the clock in the room header shows at a given moment. */
 export function roomClock(nowMs: number, startsMs: number, endsMs: number): RoomClock {
-  if (nowMs >= endsMs) return { phase: 'finished', label: 'Finished', value: '', progress: 1 };
-  if (nowMs < startsMs) return { phase: 'before', label: 'Starts in', value: countdownText(startsMs - nowMs), progress: 0 };
+  if (nowMs >= endsMs) return { phase: 'finished', label: tx('Finished'), value: '', progress: 1 };
+  if (nowMs < startsMs) return { phase: 'before', label: tx('Starts in'), value: countdownText(startsMs - nowMs), progress: 0 };
   const length = Math.max(1, endsMs - startsMs);
-  return { phase: 'on', label: 'Time left', value: countdownText(endsMs - nowMs), progress: Math.min(1, Math.max(0, (nowMs - startsMs) / length)) };
+  return { phase: 'on', label: tx('Time left'), value: countdownText(endsMs - nowMs), progress: Math.min(1, Math.max(0, (nowMs - startsMs) / length)) };
 }
 
 /**
@@ -66,9 +67,8 @@ export function isHoldingScreen(text: string | null | undefined): boolean {
 }
 
 /** What the BAYSE waiting screen says while the instructor has not opened the room. */
-export function holdingText(clock: RoomClock, instructorFirstName: string | null): { title: string; body: string } {
-  if (clock.phase === 'finished') return { title: 'This class has finished', body: 'The room did not open for this class. Head back to Live for your next one.' };
-  const who = instructorFirstName || 'Your instructor';
-  if (clock.phase === 'before') return { title: `Class starts in ${clock.value}`, body: `${who} will open the room shortly. Stay here and you will go straight in.` };
-  return { title: instructorFirstName ? `Your instructor ${instructorFirstName} is setting up the room` : 'Your instructor is setting up the room', body: 'Stay here and you will go straight in. There is nothing you need to do.' };
+export function holdingText(clock: RoomClock, instructorFirstName: string | null, t: Translate = makeT(null)): { title: string; body: string } {
+  if (clock.phase === 'finished') return { title: t('This class has finished'), body: t('The room did not open for this class. Head back to Live for your next one.') };
+  if (clock.phase === 'before') return { title: t('Class starts in {time}', { time: clock.value }), body: instructorFirstName ? t('{name} will open the room shortly. Stay here and you will go straight in.', { name: instructorFirstName }) : t('Your instructor will open the room shortly. Stay here and you will go straight in.') };
+  return { title: instructorFirstName ? t('Your instructor {name} is setting up the room', { name: instructorFirstName }) : t('Your instructor is setting up the room'), body: t('Stay here and you will go straight in. There is nothing you need to do.') };
 }
