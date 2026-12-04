@@ -17,11 +17,18 @@ import { enterTestMode } from './actions';
 import { redeemStudioCode } from '@/app/(member)/you/membership/actions';
 import { pricesFor, INCLUDED_PLAN_KEY } from '@/lib/billing/studio-pricing';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { ANNUAL_OFFER, ANNUAL_SAVING_NOTE, INTERVAL_LABEL, PLAN_COOKIE, RETIRED_PLAN_KEYS, annualSaving, isSellablePlan, monthlyEquivalent, parseInterval, parsePlanChoice, perText, planCta } from '@/lib/billing/offer-math';
+import { ANNUAL_OFFER, ANNUAL_SAVING_NOTE, INTERVAL_LABEL, PLAN_COOKIE, RETIRED_PLAN_KEYS, annualSaving, isSellablePlan, monthlyEquivalent, parseInterval, parsePlanChoice, perText } from '@/lib/billing/offer-math';
 import { DROP_IN_MINOR, currencyForLocale, money } from '@/lib/billing/currency';
 import { getI18n } from '@/lib/i18n/server';
+import { tx } from '@/lib/i18n/translate';
+import { rich } from '@/lib/i18n/rich';
+import { HTML_LANG } from '@/lib/i18n/config';
+import { planCtaText } from '@/lib/billing/offer-text';
 
-export const metadata = { title: 'Choose your membership' };
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: t('Choose your membership') };
+}
 export const dynamic = 'force-dynamic';
 
 // Joining BAYSE, inside the app. Two steps on one screen: pick a membership and how to pay for it (annually
@@ -31,17 +38,16 @@ export const dynamic = 'force-dynamic';
 // through sign-up) and open the payment step for that exact price. The price is always looked up again here
 // from the prices this member may buy; checkout checks it once more on the server.
 
-const day = (ms: number) => new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/London' }).format(new Date(ms));
 const per = (p: Price) => perText(p.billing_interval);
-const intervalName = (i: string) => (i === 'year' || i === '28_days' ? INTERVAL_LABEL[i] : 'Monthly');
+const intervalName = (i: string) => (i === 'year' || i === '28_days' ? INTERVAL_LABEL[i] : tx('Monthly'));
 
 const CODE_MSG: Record<string, string> = {
-  invalid: 'That code was not recognised. Check it and try again: codes look like BOLT-AB12CD34.',
-  used: 'That code has already been used. Ask your studio team for a new one.',
-  expired: 'That code has expired. Ask your studio team for a new one.',
-  already: 'Your studio membership is already linked to this account.',
-  slow_down: 'Too many tries. Please wait an hour and try again, or ask your studio team.',
-  failed: 'We could not check that code just now. Please try again.',
+  invalid: tx('That code was not recognised. Check it and try again: codes look like BOLT-AB12CD34.'),
+  used: tx('That code has already been used. Ask your studio team for a new one.'),
+  expired: tx('That code has expired. Ask your studio team for a new one.'),
+  already: tx('Your studio membership is already linked to this account.'),
+  slow_down: tx('Too many tries. Please wait an hour and try again, or ask your studio team.'),
+  failed: tx('We could not check that code just now. Please try again.'),
 };
 
 export default async function Join({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -80,7 +86,9 @@ export default async function Join({ searchParams }: { searchParams: Promise<Rec
   // Pounds on the English site, euros in the other languages. Studio member prices are pounds only, so a
   // studio member is always shown pounds. Only prices in that one currency are offered, so a member can
   // never be shown or sold the same membership twice.
-  const { locale } = await getI18n();
+  const { locale, t } = await getI18n();
+  // The first payment date, written the way the member's language writes dates.
+  const day = (ms: number) => new Intl.DateTimeFormat(HTML_LANG[locale], { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/London' }).format(new Date(ms));
   const currency = studioMember ? 'gbp' : currencyForLocale(locale);
   const fmt = (minor: number) => money(minor, currency, locale);
   const planIds = new Set(plans.map((p) => p.id));
@@ -113,86 +121,88 @@ export default async function Join({ searchParams }: { searchParams: Promise<Rec
   return (
     <div className="warm min-h-dvh">
       <main className="page space-y-5" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 1.5rem)' }}>
-        <Link href={chosen ? `/join?all=1&billing=${chosen.billing_interval}` : '/today'} className="text-sm text-muted hover:text-ink">← {chosen ? 'All memberships' : freeTrial ? 'Not now' : 'Back'}</Link>
+        <Link href={chosen ? `/join?all=1&billing=${chosen.billing_interval}` : '/today'} className="text-sm text-muted hover:text-ink">← {chosen ? t('All memberships') : freeTrial ? t('Not now') : t('Back')}</Link>
 
         {chosen && chosenPlan ? (
           <>
-            <h1 className="text-xl font-semibold">{firstPayment ? `Start your ${chosenTrialDays}-day free trial` : `Join ${chosenPlan.name.replace(/^BAYSE /, '')}`}</h1>
+            <h1 className="text-xl font-semibold">{firstPayment ? t('Start your {n}-day free trial', { n: chosenTrialDays }) : t('Join {plan}', { plan: chosenPlan.name.replace(/^BAYSE /, '') })}</h1>
             <Card>
               <div className="flex items-baseline justify-between gap-3">
                 <p className="font-semibold">{chosenPlan.name}</p>
-                <p className="text-sm" data-chosen-price><span className="font-serif text-xl">{fmt(chosen.amount_pence)}</span> <span className="text-muted">{per(chosen)}</span></p>
+                <p className="text-sm" data-chosen-price><span className="font-serif text-xl">{fmt(chosen.amount_pence)}</span> <span className="text-muted">{t(per(chosen))}</span></p>
               </div>
-              <p className="mt-2 text-sm font-medium" data-chosen-terms>{planCta(chosenPlan.name, chosen.amount_pence, chosen.billing_interval, chosenTrialDays, fmt).line}</p>
-              {chosen.billing_interval === 'year' && <p className="mt-1 text-sm text-muted">An annual membership is paid in one charge of {fmt(chosen.amount_pence)} and renews each year. That is {fmt(monthlyEquivalent(chosen.amount_pence))} a calendar month.</p>}
+              <p className="mt-2 text-sm font-medium" data-chosen-terms>{planCtaText(t, chosenPlan.name, chosen.amount_pence, chosen.billing_interval === 'year' ? 'year' : '28_days', chosenTrialDays, fmt).line}</p>
+              {chosen.billing_interval === 'year' && <p className="mt-1 text-sm text-muted">{t('An annual membership is paid in one charge of {price} and renews each year. That is {monthly} a calendar month.', { price: fmt(chosen.amount_pence), monthly: fmt(monthlyEquivalent(chosen.amount_pence)) })}</p>}
               <p className="mt-2 text-sm text-muted">
                 {firstPayment
-                  ? <><strong className="text-ink">Nothing to pay today.</strong> Add your card to start your free trial. Your first payment of <strong className="text-ink">{fmt(chosen.amount_pence)}</strong> is taken on <strong className="text-ink">{day(firstPayment)}</strong>, and not at all if you cancel before then.</>
-                  : <><strong className="text-ink">{fmt(chosen.amount_pence)} is due today</strong> and your membership starts straight away. It then renews {per(chosen)}.</>}
-                {chosen.audience === 'studio' && <> This is your BAYSE studio member price, half the standard price, for as long as your studio membership is active.</>}
-                {' '}Manage or cancel from You → Membership.
+                  ? rich(t('<b>Nothing to pay today.</b> Add your card to start your free trial. Your first payment of <b>{price}</b> is taken on <b>{date}</b>, and not at all if you cancel before then.', { price: fmt(chosen.amount_pence), date: day(firstPayment) }))
+                  : rich(chosen.billing_interval === 'year'
+                    ? t('<b>{price} is due today</b> and your membership starts straight away. It then renews every year.', { price: fmt(chosen.amount_pence) })
+                    : t('<b>{price} is due today</b> and your membership starts straight away. It then renews every 28 days.', { price: fmt(chosen.amount_pence) }))}
+                {chosen.audience === 'studio' && <> {t('This is your BAYSE studio member price, half the standard price, for as long as your studio membership is active.')}</>}
+                {' '}{t('Manage or cancel from You → Membership.')}
               </p>
             </Card>
             {ready && chosen.stripe_price_id ? (
               <>
                 <EmbeddedCheckout priceId={chosen.id} publishableKey={publishableKey} />
-                <p className="text-xs text-muted">Pay with Apple Pay, Google Pay or a card. Payments are handled securely by Stripe; BAYSE never sees your card number.{chosen.audience === 'studio' ? '' : <> Have a BAYSE code? Tap <strong>Add promotion code</strong> in the form.</>}</p>
+                <p className="text-xs text-muted">{t('Pay with Apple Pay, Google Pay or a card. Payments are handled securely by Stripe; BAYSE never sees your card number.')}{chosen.audience === 'studio' ? '' : <> {rich(t('Have a BAYSE code? Tap <b>Add promotion code</b> in the form.'), '')}</>}</p>
               </>
             ) : (
-              <Notice tone="warning" title="Payments are being switched on">This membership cannot be bought just yet. Please check back shortly.</Notice>
+              <Notice tone="warning" title={t('Payments are being switched on')}>{t('This membership cannot be bought just yet. Please check back shortly.')}</Notice>
             )}
           </>
         ) : (
           <>
             <div>
-              <h1 className="text-xl font-semibold">{studioMember ? 'Your studio member upgrades' : freeTrial ? 'Start your 7-day free trial' : 'Choose your membership'}</h1>
+              <h1 className="text-xl font-semibold">{studioMember ? t('Your studio member upgrades') : freeTrial ? t('Start your 7-day free trial') : t('Choose your membership')}</h1>
               <p className="mt-2 text-muted">
                 {studioMember
-                  ? <>BAYSE Foundation is included with your studio membership. Add on-demand classes, live classes, your personal plan, nutrition and progress with Inner Circle, at half the standard price.</>
+                  ? t('BAYSE Foundation is included with your studio membership. Add on-demand classes, live classes, your personal plan, nutrition and progress with Inner Circle, at half the standard price.')
                   : freeTrial
-                  ? <>Choose your membership and how you would like to pay, then add your card. <strong className="text-ink">Nothing is taken for 7 days</strong>, and you can cancel any time before then in a couple of taps.</>
-                  : <>Choose a membership to carry on where you left off. Your plan and progress are saved.</>}
+                  ? rich(t('Choose your membership and how you would like to pay, then add your card. <b>Nothing is taken for 7 days</b>, and you can cancel any time before then in a couple of taps.'))
+                  : t('Choose a membership to carry on where you left off. Your plan and progress are saved.')}
               </p>
             </div>
-            {sp.welcome && <Notice tone="success" title="Account created">Your plan is saved. One last step to start your free trial.</Notice>}
-            {sp.checkout === 'open' && <Notice title="Payment not finished">Nothing was charged. Choose a membership to try again.</Notice>}
-            {sp.code === 'ok' && <Notice tone="success" title="Code accepted">Your studio membership is linked. BAYSE Foundation is free, and Inner Circle is at your studio member price below.</Notice>}
-            {sp.code && sp.code !== 'ok' && <Notice tone="error">{CODE_MSG[sp.code] ?? CODE_MSG.failed}</Notice>}
+            {sp.welcome && <Notice tone="success" title={t('Account created')}>{t('Your plan is saved. One last step to start your free trial.')}</Notice>}
+            {sp.checkout === 'open' && <Notice title={t('Payment not finished')}>{t('Nothing was charged. Choose a membership to try again.')}</Notice>}
+            {sp.code === 'ok' && <Notice tone="success" title={t('Code accepted')}>{t('Your studio membership is linked. BAYSE Foundation is free, and Inner Circle is at your studio member price below.')}</Notice>}
+            {sp.code && sp.code !== 'ok' && <Notice tone="error">{t(CODE_MSG[sp.code] ?? CODE_MSG.failed)}</Notice>}
             {!studioMember && (
               // Asked before anyone pays: studio members enter the code their studio gave them and see their prices.
               <Card data-studio-question>
-                <h2 className="text-lg font-semibold">Are you a BAYSE studio member?</h2>
-                <p className="mt-1 text-sm text-muted">On a £99 or £148 membership at one of our reformer studios? BAYSE Foundation (usually £19.99) is <strong className="text-ink">free for you</strong>, and Inner Circle is half price. Enter your studio code and your prices change straight away.</p>
+                <h2 className="text-lg font-semibold">{t('Are you a BAYSE studio member?')}</h2>
+                <p className="mt-1 text-sm text-muted">{rich(t('On a £99 or £148 membership at one of our reformer studios? BAYSE Foundation (usually £19.99) is <b>free for you</b>, and Inner Circle is half price. Enter your studio code and your prices change straight away.'))}</p>
                 <details className="group mt-3" open={Boolean(sp.code && sp.code !== 'ok')}>
-                  <summary className={`${buttonClass('secondary', true)} cursor-pointer list-none group-open:hidden`}>Yes, I have a studio code</summary>
+                  <summary className={`${buttonClass('secondary', true)} cursor-pointer list-none group-open:hidden`}>{t('Yes, I have a studio code')}</summary>
                   <form action={redeemStudioCode} className="mt-1 flex flex-wrap items-end gap-2">
                     <input type="hidden" name="back" value="join" />
-                    <label className="block min-w-0 flex-1 text-sm">Your studio member code
-                      <input name="code" required maxLength={40} autoComplete="off" autoCapitalize="characters" placeholder="e.g. BOLT-AB12CD34" className="mt-1 block min-h-tap w-full rounded-2xl border border-stone bg-surface px-3 text-sm uppercase" />
+                    <label className="block min-w-0 flex-1 text-sm">{t('Your studio member code')}
+                      <input name="code" required maxLength={40} autoComplete="off" autoCapitalize="characters" placeholder={t('e.g. BOLT-AB12CD34')} className="mt-1 block min-h-tap w-full rounded-2xl border border-stone bg-surface px-3 text-sm uppercase" />
                     </label>
-                    <button className={buttonClass('primary')}>Use code</button>
+                    <button className={buttonClass('primary')}>{t('Use code')}</button>
                   </form>
-                  <p className="mt-2 text-xs text-muted">No code yet? Ask at your studio. You can also add it later under You → Membership.</p>
+                  <p className="mt-2 text-xs text-muted">{t('No code yet? Ask at your studio. You can also add it later under You → Membership.')}</p>
                 </details>
-                <p className="mt-3 text-xs text-muted">Not a studio member? Choose your membership below.</p>
+                <p className="mt-3 text-xs text-muted">{t('Not a studio member? Choose your membership below.')}</p>
               </Card>
             )}
             {studioMember && (
               <Card>
-                <p className="eyebrow">Included with your studio membership</p>
-                <h2 className="mt-1 text-lg font-semibold">BAYSE Foundation · Free</h2>
-                <p className="mt-1 text-sm text-muted">The workout builder and the community. Nothing to pay and nothing to set up.</p>
+                <p className="eyebrow">{t('Included with your studio membership')}</p>
+                <h2 className="mt-1 text-lg font-semibold">BAYSE Foundation · {t('Free')}</h2>
+                <p className="mt-1 text-sm text-muted">{t('The workout builder and the community. Nothing to pay and nothing to set up.')}</p>
               </Card>
             )}
             {intervals.length > 1 && (
               // Both ways to pay are always visible. Every 28 days is selected to begin with.
               <div data-billing-toggle>
-                <div className="grid grid-cols-2 gap-2" role="group" aria-label="How would you like to pay?">
+                <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('How would you like to pay?')}>
                   {intervals.map((i) => (
                     <Link key={i} href={`/join?all=1&billing=${i}`} aria-current={i === interval ? 'true' : undefined} data-billing={i}
                       className={`flex min-h-[56px] flex-col items-center justify-center rounded-2xl border px-3 py-2 text-center ${i === interval ? 'border-ink bg-ink text-bg' : 'border-stone hover:border-ink'}`}>
-                      <span className="text-sm font-bold uppercase">{intervalName(i)}</span>
-                      <span className="text-[11px] opacity-80">{i === 'year' ? ANNUAL_OFFER : i === '28_days' ? '13 payments a year' : ''}</span>
+                      <span className="text-sm font-bold uppercase">{t(intervalName(i))}</span>
+                      <span className="text-[11px] opacity-80">{i === 'year' ? t(ANNUAL_OFFER) : i === '28_days' ? t('13 payments a year') : ''}</span>
                     </Link>
                   ))}
                 </div>
@@ -204,28 +214,28 @@ export default async function Join({ searchParams }: { searchParams: Promise<Rec
               const annual = p.billing_interval === 'year';
               const was = studioMember ? standardFor(plan.id, p.billing_interval) : null;
               const every28 = annual ? standardFor(plan.id, '28_days') : null;
-              const tier = TIERS.find((t) => t.key === plan.key);
+              const tier = TIERS.find((x) => x.key === plan.key);
               const featured = plan.key === 'club';
               const trialDays = trialDaysFor(billing.hadMembership, p.trial_days);
-              const cta = planCta(plan.name, p.amount_pence, p.billing_interval, trialDays, fmt);
-              const highlight = studioMember ? tier?.studioHighlight : annual && every28 ? `Save ${fmt(annualSaving(every28.amount_pence, p.amount_pence))} a year` : tier?.highlight ? `The full BAYSE Club for ${fmt(Math.round(p.amount_pence / 28))} a day` : '';
+              const cta = planCtaText(t, plan.name, p.amount_pence, annual ? 'year' : '28_days', trialDays, fmt);
+              const highlight = studioMember ? (tier?.studioHighlight ? t(tier.studioHighlight) : '') : annual && every28 ? t('Save {amount} a year', { amount: fmt(annualSaving(every28.amount_pence, p.amount_pence)) }) : tier?.highlight ? t('The full BAYSE Club for {price} a day', { price: fmt(Math.round(p.amount_pence / 28)) }) : '';
               return (
                 <Card key={plan.id} className={featured ? 'border-ink' : undefined} data-plan-card={plan.key} data-interval={p.billing_interval}>
-                  {featured && <p className="eyebrow mb-2">{annual ? 'Most popular · best value' : 'Most popular'}</p>}
+                  {featured && <p className="eyebrow mb-2">{annual ? t('Most popular · best value') : t('Most popular')}</p>}
                   <div className="flex items-baseline justify-between gap-3">
                     <h2 className="text-lg font-semibold">{plan.name}</h2>
-                    <p className="text-sm"><span className="font-serif text-xl">{fmt(p.amount_pence)}</span> <span className="text-muted">{per(p)}</span></p>
+                    <p className="text-sm"><span className="font-serif text-xl">{fmt(p.amount_pence)}</span> <span className="text-muted">{t(per(p))}</span></p>
                   </div>
-                  {annual && <p className="mt-1 text-sm text-muted">Works out at {fmt(monthlyEquivalent(p.amount_pence))} a calendar month. The full {fmt(p.amount_pence)} is billed once a year.</p>}
-                  {was && <p className="mt-1 text-sm"><strong>50% studio member discount.</strong> <span className="text-muted">Standard price <span className="line-through">{formatPence(was.amount_pence, was.currency)}</span>.</span></p>}
-                  <p className="mt-1 text-sm text-muted">{tier?.bestFor ?? plan.description}</p>
+                  {annual && <p className="mt-1 text-sm text-muted">{t('Works out at {monthly} a calendar month. The full {annual} is billed once a year.', { monthly: fmt(monthlyEquivalent(p.amount_pence)), annual: fmt(p.amount_pence) })}</p>}
+                  {was && <p className="mt-1 text-sm"><strong>{t('50% studio member discount.')}</strong> <span className="text-muted">{t('Standard price')} <span className="line-through">{formatPence(was.amount_pence, was.currency)}</span>.</span></p>}
+                  <p className="mt-1 text-sm text-muted">{t(tier?.bestFor ?? plan.description ?? '')}</p>
                   {highlight && <p className="mt-3 border border-stone px-3 py-2 text-sm font-bold">{highlight}</p>}
-                  {tier && <ul className="mt-3 space-y-1 text-sm">{(tier.items as readonly string[]).map((i) => <li key={i}>· {i}</li>)}</ul>}
+                  {tier && <ul className="mt-3 space-y-1 text-sm">{(tier.items as readonly string[]).map((i) => <li key={i}>· {t(i)}</li>)}</ul>}
                   <div className="mt-4 space-y-2">
                     {p.stripe_price_id && ready ? (
                       <Link href={`/join?price=${p.id}`} className={buttonClass(featured ? 'solid' : 'primary', true)} data-plan-cta>{cta.button}</Link>
                     ) : (
-                      <span aria-disabled className={`${buttonClass('secondary', true)} cursor-not-allowed opacity-50`}>Available soon</span>
+                      <span aria-disabled className={`${buttonClass('secondary', true)} cursor-not-allowed opacity-50`}>{t('Available soon')}</span>
                     )}
                     {/* The full price and how often it is taken, beside the button. */}
                     <p className="text-center text-sm" data-plan-terms>{cta.line}</p>
@@ -233,9 +243,9 @@ export default async function Join({ searchParams }: { searchParams: Promise<Rec
                 </Card>
               );
             })}
-            {intervals.includes('year') && interval === 'year' && <p className="text-xs text-muted">{ANNUAL_SAVING_NOTE}</p>}
-            {!studioMember && singleOnSale === true && <p className="text-center text-sm"><Link href="/live" className="font-medium underline" data-single-class-link>Book a single live class · {fmt(DROP_IN_MINOR[currency])}</Link></p>}
-            <p className="text-xs text-muted">Pay in the app with Apple Pay, Google Pay or a card. {studioMember ? 'Your member price applies while your studio membership is active. If it ends we tell you at least 28 days ahead and never raise your payment without your agreement.' : <>Have a BAYSE code? Choose a membership, then tap <strong>Add promotion code</strong> on the payment step. </>} Manage or cancel from your account.</p>
+            {intervals.includes('year') && interval === 'year' && <p className="text-xs text-muted">{t(ANNUAL_SAVING_NOTE)}</p>}
+            {!studioMember && singleOnSale === true && <p className="text-center text-sm"><Link href="/live" className="font-medium underline" data-single-class-link>{t('Book a single live class')} · {fmt(DROP_IN_MINOR[currency])}</Link></p>}
+            <p className="text-xs text-muted">{t('Pay in the app with Apple Pay, Google Pay or a card.')} {studioMember ? t('Your member price applies while your studio membership is active. If it ends we tell you at least 28 days ahead and never raise your payment without your agreement.') : rich(t('Have a BAYSE code? Choose a membership, then tap <b>Add promotion code</b> on the payment step.'), '')} {t('Manage or cancel from your account.')}</p>
             {testFlag?.enabled === true && (
               // TEMPORARY: skip payment while the platform is being tested. Switch off the test_mode flag in Admin → Feature flags.
               <form action={enterTestMode} className="space-y-2 border-t border-stone pt-5">

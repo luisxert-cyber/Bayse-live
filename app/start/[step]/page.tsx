@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { STEPS, FLOW, stepIndex, prevStepId, PERSONALISE_PATH } from '@/lib/onboarding/steps';
+import { STEPS, FLOW, stepIndex, prevStepId, PERSONALISE_PATH, localiseStep } from '@/lib/onboarding/steps';
+import { getI18n } from '@/lib/i18n/server';
 import { createClient } from '@/lib/supabase/server';
 import { hasAccount } from '@/lib/auth/account';
 import { loadOnboarding } from '@/lib/data/onboarding';
@@ -27,14 +28,18 @@ type Props = { params: Promise<{ step: string }>; searchParams: Promise<Record<s
 
 export async function generateMetadata({ params }: Props) {
   const { step } = await params;
-  return { title: STEPS.find((s) => s.id === step)?.title ?? 'Build my plan' };
+  const { t } = await getI18n();
+  return { title: t(STEPS.find((s) => s.id === step)?.title ?? 'Build my plan') };
 }
 
 export default async function StepPage({ params, searchParams }: Props) {
   const { step: stepId } = await params;
   const sp = await searchParams;
-  const step = STEPS.find((s) => s.id === stepId);
-  if (!step) notFound();
+  const found = STEPS.find((s) => s.id === stepId);
+  if (!found) notFound();
+  // The question, its hint and its answers in the visitor's language. What gets saved is the answer's id, as before.
+  const { t } = await getI18n();
+  const step = localiseStep(found, t);
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -48,12 +53,12 @@ export default async function StepPage({ params, searchParams }: Props) {
         <img src="/images/studio-bird-dog.webp" alt="" className="aspect-[5/4] w-full rounded-3xl object-cover" />
         <div className="mt-8">
           <StepShell title={step.title} subtitle={step.subtitle}>
-            {sp.error === 'anon' && <div className="mb-4"><Notice tone="error" title="We could not start your plan">Please try again in a moment. If it keeps happening, contact the BAYSE team.</Notice></div>}
-            {sp.expired && <div className="mb-4"><Notice tone="warning" title="Your session ended">Start again, or sign in to pick up where you left off.</Notice></div>}
+            {sp.error === 'anon' && <div className="mb-4"><Notice tone="error" title={t('We could not start your plan')}>{t('Please try again in a moment. If it keeps happening, contact the BAYSE team.')}</Notice></div>}
+            {sp.expired && <div className="mb-4"><Notice tone="warning" title={t('Your session ended')}>{t('Start again, or sign in to pick up where you left off.')}</Notice></div>}
             <form action={startOnboarding}>
-              <button className={buttonClass('primary', true)}>Build my plan</button>
+              <button className={buttonClass('primary', true)}>{t('Build my plan')}</button>
             </form>
-            <p className="mt-4 text-center text-sm text-muted">Already a member? <Link href="/sign-in" className="text-ink underline">Sign in</Link></p>
+            <p className="mt-4 text-center text-sm text-muted">{t('Already a member?')} <Link href="/sign-in" className="text-ink underline">{t('Sign in')}</Link></p>
           </StepShell>
         </div>
       </div>
@@ -67,17 +72,17 @@ export default async function StepPage({ params, searchParams }: Props) {
   const header = step.later ? (
     <div className="mb-8 pt-2">
       <div className="flex items-center justify-between text-sm text-muted">
-        <Link href={PERSONALISE_PATH} className="-ml-2 rounded-pill px-2 py-1 hover:text-ink">← Personalise</Link>
-        <span>Optional</span>
+        <Link href={PERSONALISE_PATH} className="-ml-2 rounded-pill px-2 py-1 hover:text-ink">← {t('Personalise')}</Link>
+        <span>{t('Optional')}</span>
       </div>
     </div>
   ) : (
     <div className="mb-8 pt-2" data-step-head>
       <div className="mb-4 flex items-center justify-between text-sm text-muted">
-        {back ? <Link href={`/start/${back}`} className="-ml-2 rounded-pill px-2 py-1 hover:text-ink">← Back</Link> : <span />}
-        <span>{idx} of {FLOW.length - 1}</span>
+        {back ? <Link href={`/start/${back}`} className="-ml-2 rounded-pill px-2 py-1 hover:text-ink">← {t('Back')}</Link> : <span />}
+        <span>{t('{n} of {total}', { n: idx, total: FLOW.length - 1 })}</span>
       </div>
-      <Progress value={idx} max={FLOW.length - 1} label="Onboarding progress" />
+      <Progress value={idx} max={FLOW.length - 1} label={t('Onboarding progress')} />
     </div>
   );
 
@@ -110,12 +115,12 @@ export default async function StepPage({ params, searchParams }: Props) {
       body = (
         <div className="space-y-5">
           <ProgrammeResult name={rec.programmeName} weeks={rec.weeks} sessionsPerWeek={rec.sessionsPerWeek} reasons={rec.reasons} />
-          <p className="text-xs text-muted">This is a training suggestion based on your answers, not medical advice. If you are pregnant, recovering from injury or have a health condition, check with a qualified professional before starting.</p>
+          <p className="text-xs text-muted">{t('This is a training suggestion based on your answers, not medical advice. If you are pregnant, recovering from injury or have a health condition, check with a qualified professional before starting.')}</p>
           <form action={acceptProgramme}>
             <input type="hidden" name="recommendation_id" value={rec.id} />
-            <button className={buttonClass('primary', true)}>Start this programme</button>
+            <button className={buttonClass('primary', true)}>{t('Start this programme')}</button>
           </form>
-          <Link href="/start/goals" className="block text-center text-sm text-muted hover:text-ink">Change my answers</Link>
+          <Link href="/start/goals" className="block text-center text-sm text-muted hover:text-ink">{t('Change my answers')}</Link>
         </div>
       );
       break;
@@ -140,9 +145,9 @@ export default async function StepPage({ params, searchParams }: Props) {
       if (!hasAccount(user)) redirect('/start/account');
       body = (
         <div className="space-y-5">
-          {sp.check_email && <Notice tone="success" title="Account created">We have sent a link to confirm your email. You can carry on now.</Notice>}
-          <p className="text-muted">Your plan is saved. Next: open your Today screen to see your programme and what is coming up.</p>
-          <form action={finishOnboarding}><button className={buttonClass('primary', true)}>Go to Today</button></form>
+          {sp.check_email && <Notice tone="success" title={t('Account created')}>{t('We have sent a link to confirm your email. You can carry on now.')}</Notice>}
+          <p className="text-muted">{t('Your plan is saved. Next: open your Today screen to see your programme and what is coming up.')}</p>
+          <form action={finishOnboarding}><button className={buttonClass('primary', true)}>{t('Go to Today')}</button></form>
         </div>
       );
       break;
@@ -152,7 +157,7 @@ export default async function StepPage({ params, searchParams }: Props) {
   return (
     <>
       {header}
-      <StepShell title={step.kind === 'done' && data.profile?.first_name ? `Welcome, ${data.profile.first_name}` : step.title} subtitle={step.subtitle}>{body}</StepShell>
+      <StepShell title={step.kind === 'done' && data.profile?.first_name ? t('Welcome, {name}', { name: data.profile.first_name }) : step.title} subtitle={step.subtitle}>{body}</StepShell>
     </>
   );
 }

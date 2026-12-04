@@ -1,3 +1,4 @@
+import { makeT, tx, type Translate } from '../i18n/translate';
 // BAYSE programme recommendation engine (spec sections 6.15 and 10).
 // Simple, explainable rules: it scores each published programme against the member's
 // answers and explains why it picked one. It is a sensible training suggestion,
@@ -49,16 +50,16 @@ const GOAL_TO_FOCUS: Record<string, string[]> = {
 };
 
 const GOAL_LABEL: Record<string, string> = {
-  strength_tone: 'build strength and tone',
-  fitness: 'improve your fitness',
-  core: 'strengthen your core',
-  posture: 'improve your posture',
-  mobility: 'move more freely',
-  confidence: 'build confidence',
-  healthy_eating: 'eat well',
-  healthy_weight: 'support a healthy weight',
-  consistency: 'be more consistent',
-  feel_better: 'feel better day to day',
+  strength_tone: tx('build strength and tone'),
+  fitness: tx('improve your fitness'),
+  core: tx('strengthen your core'),
+  posture: tx('improve your posture'),
+  mobility: tx('move more freely'),
+  confidence: tx('build confidence'),
+  healthy_eating: tx('eat well'),
+  healthy_weight: tx('support a healthy weight'),
+  consistency: tx('be more consistent'),
+  feel_better: tx('feel better day to day'),
 };
 
 const TRAINING_TO_PROGRAMME: Record<string, string> = {
@@ -119,7 +120,8 @@ export function pickSessions(a: Answers): number {
   return Math.max(1, Math.min(asked, cap));
 }
 
-export function recommend(a: Answers, programmes: Programme[]): Recommendation {
+// `t` writes the reasons in the member's language (they are saved as written). Without it they are in English.
+export function recommend(a: Answers, programmes: Programme[], t: Translate = makeT(null)): Recommendation {
   if (programmes.length === 0) throw new Error('No programmes to recommend from');
   const exp = a.experience ?? 'beginner';
   const scored = programmes
@@ -134,20 +136,21 @@ export function recommend(a: Answers, programmes: Programme[]): Recommendation {
   const sessionsPerWeek = pickSessions(a);
 
   const reasons: string[] = [];
-  const goals = best.matchedGoals.slice(0, 2).map((g) => GOAL_LABEL[g]).filter(Boolean);
-  if (goals.length) reasons.push(`It is designed to help you ${goals.join(' and ')}.`);
+  const goals = best.matchedGoals.slice(0, 2).map((g) => GOAL_LABEL[g]).filter(Boolean).map((goal) => t(goal));
+  if (goals.length === 1) reasons.push(t('It is designed to help you {goal}.', { goal: goals[0] }));
+  if (goals.length > 1) reasons.push(t('It is designed to help you {first} and {second}.', { first: goals[0], second: goals[1] }));
   if (p.level !== 'all') {
     const fit = LEVEL_RANK[p.level as Experience] === LEVEL_RANK[exp];
-    reasons.push(fit ? 'It matches your experience level.' : 'It starts gently and builds week by week.');
+    reasons.push(fit ? t('It matches your experience level.') : t('It starts gently and builds week by week.'));
   } else {
-    reasons.push('It suits every level and adapts as you go.');
+    reasons.push(t('It suits every level and adapts as you go.'));
   }
   if (sessionsPerWeek < (a.sessions_per_week ?? sessionsPerWeek)) {
-    reasons.push(`We have started you on ${sessionsPerWeek} sessions a week so you can build the habit, and you can add more any time.`);
+    reasons.push(t('We have started you on {n} sessions a week so you can build the habit, and you can add more any time.', { n: sessionsPerWeek }));
   } else {
-    reasons.push(`${sessionsPerWeek} session${sessionsPerWeek === 1 ? '' : 's'} a week fits what you told us.`);
+    reasons.push(sessionsPerWeek === 1 ? t('{n} session a week fits what you told us.', { n: sessionsPerWeek }) : t('{n} sessions a week fits what you told us.', { n: sessionsPerWeek }));
   }
-  if (p.needs_equipment.filter((e) => !SOFT_EQUIPMENT.has(e)).length === 0) reasons.push('You will not need any special equipment.');
+  if (p.needs_equipment.filter((e) => !SOFT_EQUIPMENT.has(e)).length === 0) reasons.push(t('You will not need any special equipment.'));
 
   return {
     programmeKey: p.key,
