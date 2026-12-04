@@ -3,7 +3,7 @@ import { Wordmark } from '@/components/ui';
 import { SiteMenu } from './SiteMenu';
 import { HeaderLanguage } from './HeaderLanguage';
 import { getI18n } from '@/lib/i18n/server';
-import { LANGUAGES_LIVE } from '@/lib/i18n/config';
+import { DEFAULT_LOCALE, LANGUAGES_LIVE } from '@/lib/i18n/config';
 
 // Studio-brand header: BAYSE logo, the language button, the free-trial button and a full-screen menu.
 // The first three are the main pages and show larger in the menu.
@@ -13,7 +13,10 @@ const PAD = LANGUAGES_LIVE ? 'whitespace-nowrap px-2 text-[11px] min-[400px]:px-
 const GAP = LANGUAGES_LIVE ? 'gap-1.5 min-[400px]:gap-2' : 'gap-2';
 
 export async function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
-  const { t, l } = await getI18n();
+  const { t, l, locale } = await getI18n();
+  // In the other languages the wording is longer, so on a phone the header keeps the language button and the
+  // free trial; logging in is in the menu. English fits all three.
+  const logIn = locale === DEFAULT_LOCALE ? 'inline-flex' : 'hidden sm:inline-flex';
   const menu = [
     [l('/pricing'), t('Pricing')],
     [l('/features'), t('Features')],
@@ -40,7 +43,7 @@ export async function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
             <Link href="/today" className="inline-flex min-h-[38px] items-center bg-white px-4 text-[12px] font-bold uppercase tracking-[0.02em] text-black hover:opacity-90 sm:text-[13px]">{t('My BAYSE')}</Link>
           ) : (
             <>
-              <Link href="/sign-in" className={`inline-flex min-h-[38px] items-center border border-white ${PAD} font-bold uppercase tracking-[0.02em] hover:bg-white hover:text-black sm:px-5 sm:text-[13px]`}>{t('Log in')}</Link>
+              <Link href="/sign-in" className={`${logIn} min-h-[38px] items-center border border-white ${PAD} font-bold uppercase tracking-[0.02em] hover:bg-white hover:text-black sm:px-5 sm:text-[13px]`}>{t('Log in')}</Link>
               <Link href="/start/welcome" className={`inline-flex min-h-[38px] items-center bg-white ${PAD} font-bold uppercase tracking-[0.02em] text-black hover:opacity-90 sm:px-5 sm:text-[13px]`}>{t('Free trial')}</Link>
             </>
           )}
