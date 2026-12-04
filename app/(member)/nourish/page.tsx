@@ -22,7 +22,7 @@ export const dynamic = 'force-dynamic';
 
 const TABS = [['', tx('Recipes')], ['plan', tx('My plan')], ['diary', tx('Food diary')], ['saved', tx('Saved')], ['list', tx('Shopping list')]] as const;
 
-export default async function Nourish({ searchParams }: { searchParams: Promise<{ tab?: string; tag?: string; e?: string; d?: string; edit?: string }> }) {
+export default async function Nourish({ searchParams }: { searchParams: Promise<{ tab?: string; tag?: string; e?: string; ok?: string; d?: string; edit?: string }> }) {
   const { t } = await getI18n();
   const user = await requireUser('/nourish');
   const sp = await searchParams;
@@ -60,7 +60,7 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
   const hide = (filters?.hide_allergens ?? []) as Allergen[];
   const maxMinutes = prefs?.cooking_time && prefs.cooking_time !== '60+' ? Number(prefs.cooking_time) : null;
   const mine = forMember({ pattern: prefs?.dietary_pattern, avoid: hide, avoidWords: (prefs?.foods_to_avoid as string[] | null) ?? [], maxMinutes });
-  const tag = sp.tag && sp.tag in TAG_LABELS ? (sp.tag as Tag) : null;
+  const tag = sp.tag && Object.hasOwn(TAG_LABELS, sp.tag) ? (sp.tag as Tag) : null;
   const savedKeys = new Set((saved ?? []).map((s) => s.recipe_key as string));
   const tab = sp.tab === 'saved' || sp.tab === 'list' || sp.tab === 'plan' || sp.tab === 'diary' ? sp.tab : '';
   const todayIndex = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday = 0
@@ -73,10 +73,11 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
         <h1 className="text-[30px] leading-none">{t('Nourish')}</h1>
         <p className="mt-2 text-muted">{t('Real food that fits real life. Never a crash diet.')}</p>
       </div>
-      <nav className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0" aria-label={t('Nourish')}>
-        {TABS.map(([k, l]) => <Link key={k} href={k ? `/nourish?tab=${k}` : '/nourish'} aria-current={tab === k ? 'page' : undefined} className="shrink-0 whitespace-nowrap border border-stone px-4 py-2 text-sm aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:font-bold aria-[current=page]:text-bg">{t(l)}{k === 'list' && (items ?? []).filter((i) => !i.done).length ? ` (${(items ?? []).filter((i) => !i.done).length})` : ''}</Link>)}
+      <nav className="flex flex-wrap gap-1" aria-label={t('Nourish')}>
+        {TABS.map(([k, l]) => <Link key={k} href={k ? `/nourish?tab=${k}` : '/nourish'} aria-current={tab === k ? 'page' : undefined} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-stone px-3 text-sm aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:font-bold aria-[current=page]:text-bg">{t(l)}{k === 'list' && (items ?? []).filter((i) => !i.done).length ? ` (${(items ?? []).filter((i) => !i.done).length})` : ''}</Link>)}
       </nav>
       {sp.e && <Notice tone="error">{t('Sorry, that didn’t save. Please try again.')}</Notice>}
+      {tab === 'diary' && sp.ok === 'logged' && <Notice tone="success">{t('Meal added to your diary.')}</Notice>}
 
       {tab === 'list' ? (
         <section className="space-y-3">
@@ -92,14 +93,14 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
                 <li key={i.id}>
                   <form action={toggleItem} className="flex">
                     <input type="hidden" name="id" value={i.id} /><input type="hidden" name="done" value={i.done ? '1' : '0'} /><input type="hidden" name="back" value="/nourish?tab=list" />
-                    <FormButton className={`flex w-full items-center gap-3 py-3 text-left ${i.done ? 'text-muted line-through' : ''}`}>
+                    <FormButton aria-pressed={i.done} className={`flex w-full items-center gap-3 py-3 text-left ${i.done ? 'text-muted line-through' : ''}`}>
                       <span aria-hidden className={`grid h-5 w-5 shrink-0 place-items-center border ${i.done ? 'border-muted bg-muted text-black' : 'border-ink'}`}>{i.done ? '✓' : ''}</span>{t(i.item)}
                     </FormButton>
                   </form>
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-muted">{t('Your list is empty. Open a recipe and tap “Add ingredients”.')}</p>}
+          ) : <p className="text-sm text-muted">{t('Your list is empty. Open a recipe and tap “Add ingredients”.')}{' '}<Link href="/nourish" className="font-semibold text-ink underline">{t('Recipes')}</Link></p>}
           {(items ?? []).some((i) => i.done) && <form action={clearDone}><input type="hidden" name="back" value="/nourish?tab=list" /><FormButton className="text-sm text-muted underline">{t('Clear ticked items')}</FormButton></form>}
         </section>
       ) : tab === 'plan' ? (
@@ -146,7 +147,7 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
             <ul className="grid gap-x-8 border-t border-stone md:grid-cols-2">
               {shown.map((r) => (
                 <li key={r.key} className="border-b border-stone">
-                  <Link href={`/nourish/${r.key}`} className="flex items-center justify-between gap-3 py-3">
+                  <Link href={`/nourish/${r.key}${tab === 'saved' || tag ? `?from=${tab === 'saved' ? tab : tag}` : ''}`} className="flex items-center justify-between gap-3 py-3">
                     <span className="min-w-0"><span className="block text-xs uppercase tracking-[0.12em] text-muted">{t(r.meal)}</span><span className="block font-bold">{t(r.name)}</span><span className="block text-sm text-muted">{t('{n} min', { n: r.minutes })} · {t('serves {n}', { n: r.serves })}{r.tags.includes('high-protein') ? ` · ${t('high protein')}` : ''}{r.video ? ` · ▶ ${t('video')}` : ''}</span></span>
                     <span aria-hidden className="text-muted">{savedKeys.has(r.key) ? '♥' : '›'}</span>
                   </Link>

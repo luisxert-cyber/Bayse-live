@@ -5,17 +5,17 @@ import { createClient } from '@/lib/supabase/server';
 import { RECIPES, ALLERGEN_LABELS, forMember, type Allergen } from '@/lib/nourish/recipes';
 import { buildPlan, planIngredients, isGoal, isTracking } from '@/lib/nourish/plan';
 import { weekIndex } from '@/lib/daily/progress';
+import { nourishRedirect } from '@/lib/nourish/navigation';
 
-const back = (f: FormData) => { const b = String(f.get('back') ?? '/nourish'); return b.startsWith('/nourish') ? b : '/nourish'; };
 async function db() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/sign-in?next=/nourish');
   return { supabase, me: user.id };
 }
-function done(f: FormData, error?: { message: string } | null): never {
+function done(f: FormData, error?: { message: string } | null, success?: 'ingredients' | 'logged'): never {
   revalidatePath('/nourish', 'layout');
-  redirect(error ? `${back(f).split('?')[0]}?e=1` : back(f));
+  redirect(nourishRedirect(String(f.get('back') ?? '/nourish'), error ? 'error' : success));
 }
 
 export async function toggleSave(f: FormData) {
@@ -32,7 +32,7 @@ export async function addIngredients(f: FormData) {
   const r = RECIPES.find((x) => x.key === String(f.get('key')));
   if (!r) done(f, { message: 'unknown' });
   const { error } = await supabase.from('shopping_items').insert(r.ingredients.map((item) => ({ user_id: me, item, recipe_key: r.key })));
-  done(f, error);
+  done(f, error, 'ingredients');
 }
 export async function addItem(f: FormData) {
   const { supabase, me } = await db();
@@ -118,7 +118,7 @@ export async function addDiary(f: FormData) {
     carbs_g: num(f, 'carbs_g', 0, 1000) ?? r?.per.carbs ?? null,
     fat_g: num(f, 'fat_g', 0, 500) ?? r?.per.fat ?? null,
   });
-  done(f, error);
+  done(f, error, 'logged');
 }
 export async function removeDiary(f: FormData) {
   const { supabase, me } = await db();

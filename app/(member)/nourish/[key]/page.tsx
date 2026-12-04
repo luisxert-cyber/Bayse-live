@@ -3,17 +3,18 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
-import { buttonClass } from '@/components/ui';
+import { Notice, buttonClass } from '@/components/ui';
 import { RECIPES, TAG_LABELS, ALLERGEN_LABELS } from '@/lib/nourish/recipes';
 import { toggleSave, addIngredients, addDiary } from '../actions';
 import { ukToday } from '@/lib/daily/day';
 import { isTracking } from '@/lib/nourish/plan';
 import { getI18n } from '@/lib/i18n/server';
 import { tx } from '@/lib/i18n/translate';
+import { recipeOrigin, recipeReturn } from '@/lib/nourish/navigation';
 
 export const dynamic = 'force-dynamic';
 
-export default async function RecipePage({ params, searchParams }: { params: Promise<{ key: string }>; searchParams: Promise<{ e?: string }> }) {
+export default async function RecipePage({ params, searchParams }: { params: Promise<{ key: string }>; searchParams: Promise<{ e?: string; ok?: string; from?: string }> }) {
   const { t } = await getI18n();
   const { key } = await params;
   const r = RECIPES.find((x) => x.key === key);
@@ -26,25 +27,29 @@ export default async function RecipePage({ params, searchParams }: { params: Pro
   const { data: saved } = await supabase.from('nourish_saved').select('recipe_key').eq('user_id', user.id).eq('recipe_key', key).maybeSingle();
   const { data: settings } = await supabase.from('nourish_settings').select('tracking').eq('user_id', user.id).maybeSingle();
   const tracking = settings && isTracking(String(settings.tracking)) ? String(settings.tracking) : 'none';
-  const back = `/nourish/${key}`;
+  const today = ukToday();
+  const origin = recipeOrigin(sp.from);
+  const back = `/nourish/${key}${origin ? `?from=${origin}` : ''}`;
+  const returnLabel = origin === 'plan' ? t('My plan') : origin === 'saved' ? t('Saved') : t('Recipes');
   return (
     <main className="page space-y-5">
-      <Link href="/nourish" className="text-sm text-muted hover:text-ink">{t('← Nourish')}</Link>
+      <Link href={recipeReturn(origin)} className="inline-flex min-h-11 items-center gap-2 text-sm text-muted hover:text-ink"><span aria-hidden>←</span>{returnLabel}</Link>
       <div>
         <p className="eyebrow">{t(r.meal)} · {t('{n} min', { n: r.minutes })} · {t('serves {n}', { n: r.serves })}</p>
         <h1 className="mt-2 text-[30px] leading-none">{t(r.name)}</h1>
         <p className="mt-3 flex flex-wrap gap-1.5">{r.tags.map((k) => <span key={k} className="border border-stone px-2 py-0.5 text-xs">{t(TAG_LABELS[k])}</span>)}</p>
       </div>
-      {sp.e && <p className="text-sm">{t('Sorry, that didn’t save. Please try again.')}</p>}
+      {sp.e && <Notice tone="error">{t('Sorry, that didn’t save. Please try again.')}</Notice>}
+      {sp.ok === 'ingredients' && <Notice tone="success" title={t('Ingredients added to your shopping list.')}><Link href="/nourish?tab=list" className="inline-flex min-h-11 items-center font-semibold text-ink underline">{t('Shopping list')}</Link></Notice>}
       <div className="flex flex-wrap gap-2">
         <form action={toggleSave}><input type="hidden" name="key" value={r.key} /><input type="hidden" name="on" value={saved ? '1' : '0'} /><input type="hidden" name="back" value={back} />
           <FormButton className={buttonClass(saved ? 'solid' : 'primary')}>{saved ? `♥ ${t('Saved')}` : `♡ ${t('Save')}`}</FormButton></form>
-        <form action={addIngredients}><input type="hidden" name="key" value={r.key} /><input type="hidden" name="back" value="/nourish?tab=list" />
+        <form action={addIngredients}><input type="hidden" name="key" value={r.key} /><input type="hidden" name="back" value={back} />
           <FormButton className={buttonClass('secondary')}>{t('Add ingredients to my list')}</FormButton></form>
       </div>
       {tracking !== 'none' && (
         <form action={addDiary} className="flex flex-wrap items-end gap-2 border border-stone p-3">
-          <input type="hidden" name="recipe_key" value={r.key} /><input type="hidden" name="day" value={ukToday()} /><input type="hidden" name="back" value="/nourish?tab=diary" />
+          <input type="hidden" name="recipe_key" value={r.key} /><input type="hidden" name="day" value={today} /><input type="hidden" name="back" value={`/nourish?tab=diary&d=${today}`} />
           <label className="grid gap-1 text-sm"><span className="text-muted">{t('Add to today’s food diary as')}</span>
             <select name="meal" defaultValue={r.meal} className="min-h-[44px] border border-stone bg-bg px-3 text-base">{[tx('Breakfast'), tx('Lunch'), tx('Dinner'), tx('Snack')].map((m) => <option key={m} value={m}>{t(m)}</option>)}</select></label>
           <FormButton className={buttonClass('secondary')}>{t('Add to diary')}</FormButton>

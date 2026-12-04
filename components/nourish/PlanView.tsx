@@ -24,7 +24,7 @@ export async function PlanView({ plan, goals, today }: { plan: PlanDay[]; goals:
             <ul className="mt-2 divide-y divide-stone">
               {d.meals.map((m) => (
                 <li key={m.meal}>
-                  <Link href={`/nourish/${m.recipe.key}`} className="flex items-center justify-between gap-3 py-2">
+                  <Link href={`/nourish/${m.recipe.key}?from=plan`} className="flex items-center justify-between gap-3 py-2">
                     <span className="min-w-0"><span className="block text-[11px] uppercase tracking-[0.12em] text-muted">{t(m.meal)}</span><span className="block font-semibold leading-tight">{t(m.recipe.name)}</span></span>
                     <span className="shrink-0 text-xs text-muted">{t('{n} min', { n: m.recipe.minutes })}</span>
                   </Link>

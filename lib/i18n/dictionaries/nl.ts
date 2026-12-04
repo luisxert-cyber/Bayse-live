@@ -1862,7 +1862,6 @@ export const nl: Dictionary = {
   "Coming up for you": "Binnenkort voor jou",
   "Nothing planned for your interests yet.": "Nog niets gepland voor jouw interesses.",
   "Start one in Clubs": "Start er een in Clubs",
-  "← Nourish": "← Nourish",
   "serves {n}": "voor {n}",
   "Sorry, that didn’t save. Please try again.": "Sorry, dat is niet opgeslagen. Probeer het opnieuw.",
   "Saved": "Bewaard",
@@ -2688,4 +2687,6 @@ export const nl: Dictionary = {
   "Pick a class for me": "Kies een les voor me",
   "Pick another class": "Kies een andere les",
   "Class picked for you: {name}": "Les voor je gekozen: {name}",
+  "Ingredients added to your shopping list.": "Ingrediënten toegevoegd aan je boodschappenlijst.",
+  "Meal added to your diary.": "Maaltijd toegevoegd aan je dagboek.",
 };

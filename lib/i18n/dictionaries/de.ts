@@ -1862,7 +1862,6 @@ export const de: Dictionary = {
   "Coming up for you": "Demnächst für dich",
   "Nothing planned for your interests yet.": "Für deine Interessen ist noch nichts geplant.",
   "Start one in Clubs": "Starte eine in Clubs",
-  "← Nourish": "← Nourish",
   "serves {n}": "für {n}",
   "Sorry, that didn’t save. Please try again.": "Das wurde leider nicht gespeichert. Bitte versuch es noch einmal.",
   "Saved": "Gespeichert",
@@ -2688,4 +2687,6 @@ export const de: Dictionary = {
   "Pick a class for me": "Wähle einen Kurs für mich",
   "Pick another class": "Wähle einen anderen Kurs",
   "Class picked for you: {name}": "Kurs für dich ausgewählt: {name}",
+  "Ingredients added to your shopping list.": "Zutaten zur Einkaufsliste hinzugefügt.",
+  "Meal added to your diary.": "Mahlzeit zum Ernährungstagebuch hinzugefügt.",
 };
