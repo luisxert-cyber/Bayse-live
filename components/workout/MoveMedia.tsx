@@ -12,7 +12,6 @@ let cache: Promise<Map<string, string>> | null = null;
 
 /** Every uploaded clip, as move key → public URL. Loaded once per page. */
 export function loadClips(): Promise<Map<string, string>> {
-  const { t } = useI18n();
   if (!cache) {
     cache = (async () => {
       const map = new Map<string, string>();
