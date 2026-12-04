@@ -16,7 +16,7 @@ export async function ReviewsBadge() {
     <section className={`${wrap} py-10`} aria-label={`${t('Over 3,000')} ${t('five-star reviews')}`}>
       <div className="flex flex-col items-center gap-3 border border-stone px-5 py-8 text-center" data-reviews-badge>
         <div className="flex gap-1.5" role="img" aria-label={t('Five stars')}>{[0, 1, 2, 3, 4].map((i) => <Star key={i} />)}</div>
-        <p className="font-display text-[34px] font-bold uppercase leading-[1.02] sm:text-[52px]">{t('Over 3,000')}<br className="sm:hidden" /> {t('five-star reviews')}</p>
+        <p className="break-words font-display text-[34px] font-bold uppercase leading-[1.02] sm:text-[52px]">{t('Over 3,000')}<br className="sm:hidden" /> {t('five-star reviews')}</p>
         <p className="max-w-[44ch] text-sm text-muted">{t('From members of our BAYSE Reformer Pilates studios, on Google. The same team now coaches you at home.')}</p>
       </div>
     </section>

@@ -101,7 +101,7 @@ export const nl: Dictionary = {
   "Follow the BAYSE instructor, move by move": "Volg de BAYSE instructeur, oefening voor oefening",
   "Voice cues · timer": "Gesproken aanwijzingen · timer",
   "Over 3,000": "Meer dan 3.000",
-  "five-star reviews": "vijfsterrenreviews",
+  "five-star reviews": "reviews met vijf sterren",
   "Five stars": "Vijf sterren",
   "From members of our BAYSE Reformer Pilates studios, on Google. The same team now coaches you at home.": "Van leden van onze BAYSE Reformer Pilates studio’s, op Google. Hetzelfde team coacht je nu thuis.",
   "In person": "In het echt",
