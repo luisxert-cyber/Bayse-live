@@ -1,5 +1,6 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
+import { tx } from '@/lib/i18n/translate';
 
 export async function loadMember(userId: string) {
   const supabase = await createClient();
@@ -21,13 +22,14 @@ export async function loadMember(userId: string) {
 
 export function greeting(now = new Date()) {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Europe/London' }).format(now));
-  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  return hour < 12 ? tx('Good morning') : hour < 18 ? tx('Good afternoon') : tx('Good evening');
 }
 
 /** As fmtDate, with the year added when the date is not in the current year (annual renewals). */
-export const fmtDateY = (iso: string, now: Date = new Date()) => {
+export const fmtDateY = (iso: string, now: Date = new Date(), tag = 'en-GB') => {
   const d = new Date(iso);
   const year = (x: Date) => new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone: 'Europe/London' }).format(x);
-  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', ...(year(d) !== year(now) ? { year: 'numeric' as const } : {}), timeZone: 'Europe/London' }).format(d);
+  return new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', ...(year(d) !== year(now) ? { year: 'numeric' as const } : {}), timeZone: 'Europe/London' }).format(d);
 };
-export const fmtDate = (iso: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/London' }).format(new Date(iso));
+/** "4 December". `tag` is the language to write it in (HTML_LANG[locale]); English when left out. */
+export const fmtDate = (iso: string, tag = 'en-GB') => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', timeZone: 'Europe/London' }).format(new Date(iso));

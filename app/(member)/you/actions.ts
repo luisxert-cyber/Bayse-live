@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getStripe } from '@/lib/billing/stripe';
 import { portalConfiguration } from '@/lib/billing/portal';
+import { tx } from '@/lib/i18n/translate';
 
 export type YouState = { error?: string; ok?: string } | undefined;
 
@@ -25,12 +26,12 @@ const ProfileSchema = z.object({
 
 export async function updateProfile(_prev: YouState, form: FormData): Promise<YouState> {
   const parsed = ProfileSchema.safeParse({ first_name: form.get('first_name'), display_name: form.get('display_name') });
-  if (!parsed.success) return { error: 'Please check your name and display name (letters, numbers and spaces).' };
+  if (!parsed.success) return { error: tx('Please check your name and display name (letters, numbers and spaces).') };
   const { supabase, user } = await me();
   const { error } = await supabase.from('profiles').update(parsed.data).eq('id', user.id);
-  if (error) return { error: 'We could not save your changes.' };
+  if (error) return { error: tx('We could not save your changes.') };
   revalidatePath('/you');
-  return { ok: 'Saved.' };
+  return { ok: tx('Saved.') };
 }
 
 /**
@@ -91,7 +92,7 @@ export async function withdrawConsent(form: FormData) {
 
 /** Permanently deletes the account and everything linked to it (cascades). Stripe subscriptions are cancelled first. */
 export async function deleteAccount(_prev: YouState, form: FormData): Promise<YouState> {
-  if (String(form.get('confirm') ?? '').trim().toUpperCase() !== 'DELETE') return { error: 'Type DELETE to confirm.' };
+  if (String(form.get('confirm') ?? '').trim().toUpperCase() !== 'DELETE') return { error: tx('Type DELETE to confirm.') };
   const { supabase, user } = await me();
   const admin = createAdminClient();
   const { data: subs } = await admin.from('subscriptions').select('stripe_subscription_id').eq('user_id', user.id).in('status', ['trialing', 'active', 'past_due', 'unpaid', 'paused']);
@@ -101,12 +102,12 @@ export async function deleteAccount(_prev: YouState, form: FormData): Promise<Yo
       for (const s of subs) await stripe.subscriptions.cancel(s.stripe_subscription_id);
     } catch (e) {
       console.error('[delete] stripe cancel failed', e instanceof Error ? e.message : e);
-      return { error: 'We could not cancel your subscription automatically, so nothing was deleted. Please contact us and we will do it for you.' };
+      return { error: tx('We could not cancel your subscription automatically, so nothing was deleted. Please contact us and we will do it for you.') };
     }
   }
   await admin.from('audit_log').insert({ actor_id: user.id, action: 'delete', entity: 'account', entity_id: user.id, detail: {} });
   const { error } = await admin.auth.admin.deleteUser(user.id);
-  if (error) return { error: 'We could not delete your account. Please contact us.' };
+  if (error) return { error: tx('We could not delete your account. Please contact us.') };
   await supabase.auth.signOut();
   redirect('/?deleted=1');
 }

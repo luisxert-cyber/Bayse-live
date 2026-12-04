@@ -1,3 +1,4 @@
+import { makeT, type Translate } from '../i18n/translate';
 // BAYSE Progress: totals, weekly streaks, sessions per week and milestones, worked out from
 // finished workouts. Pure functions, so the app, the website preview and tests all agree.
 // Deliberately nothing about weight: consistency and milestones are the measure of success.
@@ -17,7 +18,7 @@ export type Milestone = { key: string; label: string; detail: string; earned: bo
 export const CLASS_MILESTONES = [1, 5, 10, 25, 50, 100, 200] as const;
 export const STREAK_MILESTONES = [3, 6, 12] as const;
 
-export function computeProgress(rows: Completion[], now = new Date()) {
+export function computeProgress(rows: Completion[], now = new Date(), t: Translate = makeT(null)) {
   const sorted = [...rows].sort((a, b) => a.at.localeCompare(b.at));
   const classes = sorted.length;
   const minutes = sorted.reduce((n, r) => n + r.minutes, 0);
@@ -40,10 +41,10 @@ export function computeProgress(rows: Completion[], now = new Date()) {
   for (let i = 1; i < sorted.length; i++) if (new Date(sorted[i].at).getTime() - new Date(sorted[i - 1].at).getTime() >= 14 * DAY) comeback = true;
 
   const milestones: Milestone[] = [
-    ...CLASS_MILESTONES.map((n) => ({ key: `classes-${n}`, label: n === 1 ? 'First class' : `${n} classes`, detail: n === 1 ? 'You showed up. The hardest part.' : `${n} BAYSE sessions finished.`, earned: classes >= n })),
-    ...STREAK_MILESTONES.map((n) => ({ key: `streak-${n}`, label: `${n}-week streak`, detail: `Moved at least once a week for ${n} weeks in a row.`, earned: best >= n })),
-    { key: 'hours-10', label: '10 hours', detail: 'Ten hours of Pilates and counting.', earned: minutes >= 600 },
-    { key: 'comeback', label: 'Welcome back', detail: 'Came back after a break. That takes more than starting.', earned: comeback },
+    ...CLASS_MILESTONES.map((n) => ({ key: `classes-${n}`, label: n === 1 ? t('First class') : t('{n} classes', { n }), detail: n === 1 ? t('You showed up. The hardest part.') : t('{n} BAYSE sessions finished.', { n }), earned: classes >= n })),
+    ...STREAK_MILESTONES.map((n) => ({ key: `streak-${n}`, label: t('{n}-week streak', { n }), detail: t('Moved at least once a week for {n} weeks in a row.', { n }), earned: best >= n })),
+    { key: 'hours-10', label: t('10 hours'), detail: t('Ten hours of Pilates and counting.'), earned: minutes >= 600 },
+    { key: 'comeback', label: t('Welcome back'), detail: t('Came back after a break. That takes more than starting.'), earned: comeback },
   ];
   return { classes, minutes, hours: Math.round((minutes / 60) * 10) / 10, streak, best, perWeek, daysSince, milestones };
 }

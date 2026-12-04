@@ -1,4 +1,5 @@
 'use client';
+import { useI18n } from '@/lib/i18n/client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { countdownText, currentSlot, phaseOf, whenLabel, type BarSlot } from '@/lib/daily/countdown';
@@ -12,6 +13,7 @@ import { countdownText, currentSlot, phaseOf, whenLabel, type BarSlot } from '@/
  */
 export function LiveCountdown({ slots, serverNow }: { slots: BarSlot[]; serverNow: number }) {
   // Start from the server's clock so the first paint matches, then tick on the phone's clock every second.
+  const { t, locale } = useI18n();
   const [now, setNow] = useState(serverNow);
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -26,9 +28,9 @@ export function LiveCountdown({ slots, serverNow }: { slots: BarSlot[]; serverNo
   if (!slot) return null;
   const phase = phaseOf(slot, now);
   const left = countdownText(slot.startsMs - now);
-  const when = whenLabel(slot, now);
-  const label = phase === 'on' ? 'Live now' : phase === 'open' ? 'Room open' : 'Next live';
-  const spoken = phase === 'on' ? `Live now: ${slot.name}. Open live classes` : `Next live class: ${slot.name}, ${when}. Open live classes`;
+  const when = whenLabel(slot, now, t, locale);
+  const label = phase === 'on' ? t('Live now') : phase === 'open' ? t('Room open') : t('Next live');
+  const spoken = phase === 'on' ? t('Live now: {name}. Open live classes', { name: slot.name }) : t('Next live class: {name}, {when}. Open live classes', { name: slot.name, when });
 
   return (
     <Link href="/live" aria-label={spoken} data-live-countdown={phase} className="block border-b border-stone hover:bg-stone/30">
@@ -39,13 +41,13 @@ export function LiveCountdown({ slots, serverNow }: { slots: BarSlot[]; serverNo
         </span>
         <span className="min-w-0 flex-1 truncate">
           <span className="text-xs font-bold uppercase tracking-[0.1em]">{label}</span>
-          <span className="text-muted"> · {phase === 'upcoming' ? `${when} · ` : ''}{slot.name}{slot.mine ? ' · ✓ Booked' : ''}</span>
+          <span className="text-muted"> · {phase === 'upcoming' ? `${when} · ` : ''}{slot.name}{slot.mine ? ` · ✓ ${t('Booked')}` : ''}</span>
         </span>
         {phase === 'on'
-          ? <span className="shrink-0 text-xs font-bold uppercase underline">Join</span>
+          ? <span className="shrink-0 text-xs font-bold uppercase underline">{t('Join')}</span>
           : (
             <span className="flex shrink-0 items-baseline gap-2">
-              {phase === 'open' && <span className="text-xs font-bold uppercase underline">Join</span>}
+              {phase === 'open' && <span className="text-xs font-bold uppercase underline">{t('Join')}</span>}
               <span className="font-display text-base font-extrabold tabular-nums" aria-hidden>{left}</span>
             </span>
           )}

@@ -1,34 +1,35 @@
 // Shared formatting for staff, instructor and 1-to-1 screens. UK time throughout.
 import { publicEnv } from '@/lib/env';
+import { tx } from '@/lib/i18n/translate';
 
 export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export const money = (pence: number | null | undefined) => `£${((pence ?? 0) / 100).toFixed(2)}`;
 
-export const ukDateTime = (iso: string) =>
-  new Date(iso).toLocaleString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-export const ukDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short', year: 'numeric' });
+export const ukDateTime = (iso: string, tag = 'en-GB') =>
+  new Date(iso).toLocaleString(tag, { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+export const ukDate = (iso: string, tag = 'en-GB') =>
+  new Date(iso).toLocaleDateString(tag, { timeZone: 'Europe/London', day: 'numeric', month: 'short', year: 'numeric' });
 export const ukTime = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' });
 export const ukDayKey = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 
 export const STATUS: Record<string, string> = {
-  requested: 'Waiting for instructor',
-  confirmed: 'Confirmed',
-  declined: 'Declined',
-  cancelled: 'Cancelled',
-  late_cancelled: 'Cancelled late (lost)',
-  completed: 'Completed',
-  no_show: 'No-show',
+  requested: tx('Waiting for instructor'),
+  confirmed: tx('Confirmed'),
+  declined: tx('Declined'),
+  cancelled: tx('Cancelled'),
+  late_cancelled: tx('Cancelled late (lost)'),
+  completed: tx('Completed'),
+  no_show: tx('No-show'),
 };
 export const PAYMENT: Record<string, string> = {
-  unpaid: 'Awaiting payment',
-  paid: 'Paid',
-  credit: 'Personal Coaching credit',
-  refund_due: 'Refund due',
-  refunded: 'Refunded',
-  none: 'No charge',
+  unpaid: tx('Awaiting payment'),
+  paid: tx('Paid'),
+  credit: tx('Personal Coaching credit'),
+  refund_due: tx('Refund due'),
+  refunded: tx('Refunded'),
+  none: tx('No charge'),
 };
 
 export const ROLE_LABEL: Record<string, string> = {

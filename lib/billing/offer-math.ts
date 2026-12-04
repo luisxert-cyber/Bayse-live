@@ -55,7 +55,7 @@ export const ANNUAL_SAVING_NOTE = 'Saving compared with 13 payments at the every
 
 /** "billed yearly", "billed every 28 days". Any other interval (old monthly test rows) reads as monthly. */
 export function billedText(interval: string): string {
-  return interval === 'year' ? 'billed yearly' : interval === '28_days' ? 'billed every 28 days' : 'billed monthly';
+  return interval === 'year' ? tx('billed yearly') : interval === '28_days' ? tx('billed every 28 days') : tx('billed monthly');
 }
 /** "a year", "every 28 days". */
 export function perText(interval: string): string {
