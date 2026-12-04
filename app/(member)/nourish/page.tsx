@@ -11,13 +11,19 @@ import { ukToday, isDay, shiftDay } from '@/lib/daily/day';
 import { GoalsForm, type NourishSettings } from '@/components/nourish/GoalsForm';
 import { PlanView } from '@/components/nourish/PlanView';
 import { DiaryView, type DiaryRow } from '@/components/nourish/DiaryView';
+import { tx } from '@/lib/i18n/translate';
+import { getI18n } from '@/lib/i18n/server';
 
-export const metadata = { title: 'Nourish' };
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: t('Nourish') };
+}
 export const dynamic = 'force-dynamic';
 
-const TABS = [['', 'Recipes'], ['plan', 'My plan'], ['diary', 'Food diary'], ['saved', 'Saved'], ['list', 'Shopping list']] as const;
+const TABS = [['', tx('Recipes')], ['plan', tx('My plan')], ['diary', tx('Food diary')], ['saved', tx('Saved')], ['list', tx('Shopping list')]] as const;
 
 export default async function Nourish({ searchParams }: { searchParams: Promise<{ tab?: string; tag?: string; e?: string; d?: string; edit?: string }> }) {
+  const { t } = await getI18n();
   const user = await requireUser('/nourish');
   const sp = await searchParams;
   const supabase = await createClient();
@@ -25,9 +31,9 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
   if (allowed !== true) {
     return (
       <main className="page space-y-4">
-        <h1 className="text-[30px] leading-none">Nourish</h1>
-        <p className="text-muted">Recipes with videos, a weekly food plan built around your goals, an optional food diary and a shopping list that fills itself. Part of BAYSE Inner Circle, including its 7-day free trial.</p>
-        <Link href="/you/membership" className={buttonClass('primary')}>See memberships</Link>
+        <h1 className="text-[30px] leading-none">{t('Nourish')}</h1>
+        <p className="text-muted">{t('Recipes with videos, a weekly food plan built around your goals, an optional food diary and a shopping list that fills itself. Part of BAYSE Inner Circle, including its 7-day free trial.')}</p>
+        <Link href="/you/membership" className={buttonClass('primary')}>{t('See memberships')}</Link>
       </main>
     );
   }
@@ -62,21 +68,21 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
   return (
     <main className="page space-y-5">
       <div>
-        <h1 className="text-[30px] leading-none">Nourish</h1>
-        <p className="mt-2 text-muted">Real food that fits real life. Never a crash diet.</p>
+        <h1 className="text-[30px] leading-none">{t('Nourish')}</h1>
+        <p className="mt-2 text-muted">{t('Real food that fits real life. Never a crash diet.')}</p>
       </div>
-      <nav className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0" aria-label="Nourish">
-        {TABS.map(([t, l]) => <Link key={t} href={t ? `/nourish?tab=${t}` : '/nourish'} aria-current={tab === t ? 'page' : undefined} className="shrink-0 whitespace-nowrap border border-stone px-4 py-2 text-sm aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:font-bold aria-[current=page]:text-bg">{l}{t === 'list' && (items ?? []).filter((i) => !i.done).length ? ` (${(items ?? []).filter((i) => !i.done).length})` : ''}</Link>)}
+      <nav className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0" aria-label={t('Nourish')}>
+        {TABS.map(([k, l]) => <Link key={k} href={k ? `/nourish?tab=${k}` : '/nourish'} aria-current={tab === k ? 'page' : undefined} className="shrink-0 whitespace-nowrap border border-stone px-4 py-2 text-sm aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:font-bold aria-[current=page]:text-bg">{t(l)}{k === 'list' && (items ?? []).filter((i) => !i.done).length ? ` (${(items ?? []).filter((i) => !i.done).length})` : ''}</Link>)}
       </nav>
-      {sp.e && <Notice tone="error">Sorry, that didn&rsquo;t save. Please try again.</Notice>}
+      {sp.e && <Notice tone="error">{t('Sorry, that didn’t save. Please try again.')}</Notice>}
 
       {tab === 'list' ? (
         <section className="space-y-3">
           <form action={addItem} className="flex gap-2">
             <input type="hidden" name="back" value="/nourish?tab=list" />
-            <label htmlFor="item" className="sr-only">Add an item</label>
-            <input id="item" name="item" maxLength={120} placeholder="Add an item" className="min-h-[44px] w-full border border-stone bg-bg px-3 text-base" />
-            <FormButton className={buttonClass('primary')}>Add</FormButton>
+            <label htmlFor="item" className="sr-only">{t('Add an item')}</label>
+            <input id="item" name="item" maxLength={120} placeholder={t('Add an item')} className="min-h-[44px] w-full border border-stone bg-bg px-3 text-base" />
+            <FormButton className={buttonClass('primary')}>{t('Add')}</FormButton>
           </form>
           {(items ?? []).length ? (
             <ul className="divide-y divide-stone border-y border-stone">
@@ -91,25 +97,25 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-muted">Your list is empty. Open a recipe and tap &ldquo;Add ingredients&rdquo;.</p>}
-          {(items ?? []).some((i) => i.done) && <form action={clearDone}><input type="hidden" name="back" value="/nourish?tab=list" /><FormButton className="text-sm text-muted underline">Clear ticked items</FormButton></form>}
+          ) : <p className="text-sm text-muted">{t('Your list is empty. Open a recipe and tap “Add ingredients”.')}</p>}
+          {(items ?? []).some((i) => i.done) && <form action={clearDone}><input type="hidden" name="back" value="/nourish?tab=list" /><FormButton className="text-sm text-muted underline">{t('Clear ticked items')}</FormButton></form>}
         </section>
       ) : tab === 'plan' ? (
         !settings || sp.edit ? (
           <section className="space-y-3">
-            <p className="text-muted">{settings ? 'Change your goals or how you track at any time.' : 'Two quick questions and BAYSE builds your week of meals from recipes that fit how you eat.'}</p>
+            <p className="text-muted">{settings ? t('Change your goals or how you track at any time.') : t('Two quick questions and BAYSE builds your week of meals from recipes that fit how you eat.')}</p>
             <GoalsForm settings={settings} back="/nourish?tab=plan" />
           </section>
         ) : <PlanView plan={buildPlan(mine, settings.goals, weekIndex(new Date()))} goals={settings.goals} today={todayIndex} />
       ) : tab === 'diary' ? (
         !settings || settings.tracking === 'none' ? (
           <section className="space-y-3">
-            <p className="text-muted">{settings ? 'You chose not to track your food, which is absolutely fine. If you would like a diary, pick how you want to track below.' : 'A food diary is optional. Choose a simple log with no numbers, protein only, or full calories and macros.'}</p>
+            <p className="text-muted">{settings ? t('You chose not to track your food, which is absolutely fine. If you would like a diary, pick how you want to track below.') : t('A food diary is optional. Choose a simple log with no numbers, protein only, or full calories and macros.')}</p>
             <GoalsForm settings={settings} back="/nourish?tab=diary" />
           </section>
         ) : (
           <>
-            <p className="text-sm text-muted">{TRACKING[settings.tracking].label}. {TRACKING[settings.tracking].about}</p>
+            <p className="text-sm text-muted">{t(TRACKING[settings.tracking].label)}. {t(TRACKING[settings.tracking].about)}</p>
             <DiaryView day={day} today={today} rows={diaryRows.filter((r) => r.day === day)} loggedDays={new Set(diaryRows.map((r) => r.day))}
               tracking={settings.tracking} proteinTarget={settings.protein_target} calorieTarget={settings.calorie_target} recipes={mine} />
           </>
@@ -118,19 +124,19 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
         <>
           {tab === '' && !settings && (
             <Link href="/nourish?tab=plan" className="block border border-ink p-4 hover:bg-surface">
-              <span className="block font-bold">Tell us your goals and get a plan for the week →</span>
-              <span className="mt-1 block text-sm text-muted">Two quick questions. You can also choose to keep a food diary, or not.</span>
+              <span className="block font-bold">{t('Tell us your goals and get a plan for the week →')}</span>
+              <span className="mt-1 block text-sm text-muted">{t('Two quick questions. You can also choose to keep a food diary, or not.')}</span>
             </Link>
           )}
           {tab === '' && (
             <div className="space-y-3">
               <p className="text-sm text-muted">
-                {prefs?.dietary_pattern ? `${prefs.dietary_pattern}. ` : ''}{maxMinutes ? `Up to ${maxMinutes} minutes. ` : ''}{hide.length ? `Hiding: ${hide.map((h) => ALLERGEN_LABELS[h].toLowerCase()).join(', ')}. ` : ''}
-                <Link href="/start/dietary" className="underline">Change how you eat</Link>
+                {prefs?.dietary_pattern ? `${t(prefs.dietary_pattern)}. ` : ''}{maxMinutes ? `${t('Up to {n} minutes.', { n: maxMinutes })} ` : ''}{hide.length ? `${t('Hiding: {items}.', { items: hide.map((h) => t(ALLERGEN_LABELS[h])).join(', ') })} ` : ''}
+                <Link href="/start/dietary" className="underline">{t('Change how you eat')}</Link>
               </p>
               <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-                <Link href="/nourish" aria-current={!tag ? 'true' : undefined} className="shrink-0 border border-stone px-3 py-1.5 text-sm aria-[current=true]:border-ink aria-[current=true]:font-bold">All</Link>
-                {(Object.keys(TAG_LABELS) as Tag[]).map((t) => <Link key={t} href={`/nourish?tag=${t}`} aria-current={tag === t ? 'true' : undefined} className="shrink-0 border border-stone px-3 py-1.5 text-sm aria-[current=true]:border-ink aria-[current=true]:font-bold">{TAG_LABELS[t]}</Link>)}
+                <Link href="/nourish" aria-current={!tag ? 'true' : undefined} className="shrink-0 border border-stone px-3 py-1.5 text-sm aria-[current=true]:border-ink aria-[current=true]:font-bold">{t('All')}</Link>
+                {(Object.keys(TAG_LABELS) as Tag[]).map((k) => <Link key={k} href={`/nourish?tag=${k}`} aria-current={tag === k ? 'true' : undefined} className="shrink-0 border border-stone px-3 py-1.5 text-sm aria-[current=true]:border-ink aria-[current=true]:font-bold">{t(TAG_LABELS[k])}</Link>)}
               </div>
             </div>
           )}
@@ -139,28 +145,28 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
               {shown.map((r) => (
                 <li key={r.key} className="border-b border-stone">
                   <Link href={`/nourish/${r.key}`} className="flex items-center justify-between gap-3 py-3">
-                    <span className="min-w-0"><span className="block text-xs uppercase tracking-[0.12em] text-muted">{r.meal}</span><span className="block font-bold">{r.name}</span><span className="block text-sm text-muted">{r.minutes} min · serves {r.serves}{r.tags.includes('high-protein') ? ' · high protein' : ''}{r.video ? ' · ▶ video' : ''}</span></span>
+                    <span className="min-w-0"><span className="block text-xs uppercase tracking-[0.12em] text-muted">{t(r.meal)}</span><span className="block font-bold">{r.name}</span><span className="block text-sm text-muted">{t('{n} min', { n: r.minutes })} · {t('serves {n}', { n: r.serves })}{r.tags.includes('high-protein') ? ` · ${t('high protein')}` : ''}{r.video ? ` · ▶ ${t('video')}` : ''}</span></span>
                     <span aria-hidden className="text-muted">{savedKeys.has(r.key) ? '♥' : '›'}</span>
                   </Link>
                 </li>
               ))}
             </ul>
-          ) : <p className="border border-dashed border-stone p-4 text-sm text-muted">{tab === 'saved' ? 'Nothing saved yet. Tap the heart on any recipe.' : 'No recipes match. Try another filter, or change what you are hiding below.'}</p>}
+          ) : <p className="border border-dashed border-stone p-4 text-sm text-muted">{tab === 'saved' ? t('Nothing saved yet. Tap the heart on any recipe.') : t('No recipes match. Try another filter, or change what you are hiding below.')}</p>}
 
           {tab === '' && (
             <details className="border border-stone p-4">
-              <summary className="cursor-pointer font-bold">Hide recipes containing…</summary>
+              <summary className="cursor-pointer font-bold">{t('Hide recipes containing…')}</summary>
               <form action={saveFilters} className="mt-3 space-y-3">
                 <input type="hidden" name="back" value={back} />
                 <div className="flex flex-wrap gap-2">
                   {(Object.keys(ALLERGEN_LABELS) as Allergen[]).map((a) => (
                     <label key={a} className="cursor-pointer border border-stone px-3 py-1.5 text-sm has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-bg">
-                      <input type="checkbox" name="hide" value={a} defaultChecked={hide.includes(a)} className="sr-only" />{ALLERGEN_LABELS[a]}
+                      <input type="checkbox" name="hide" value={a} defaultChecked={hide.includes(a)} className="sr-only" />{t(ALLERGEN_LABELS[a])}
                     </label>
                   ))}
                 </div>
-                <p className="text-xs text-muted">Private to you. A helpful filter, not a guarantee: always check labels, and follow your doctor or dietitian for allergies and medical diets.</p>
-                <FormButton className={buttonClass('primary')}>Save</FormButton>
+                <p className="text-xs text-muted">{t('Private to you. A helpful filter, not a guarantee: always check labels, and follow your doctor or dietitian for allergies and medical diets.')}</p>
+                <FormButton className={buttonClass('primary')}>{t('Save')}</FormButton>
               </form>
             </details>
           )}

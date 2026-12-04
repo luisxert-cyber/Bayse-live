@@ -4,6 +4,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { tx } from '@/lib/i18n/translate';
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 const back = (f: FormData) => { const p = str(f, 'back'); return p.startsWith('/community') ? p : '/community'; };
@@ -15,8 +16,8 @@ function done(f: FormData, error?: { message: string } | null, okPath?: string):
 }
 function friendly(m: string) {
   if (/row-level security|not allowed|42501/i.test(m)) return 'Sorry, you can’t do that here.';
-  if (/check constraint|violates/i.test(m)) return 'Please check what you entered and try again.';
-  return m.length < 120 ? m : 'Something went wrong. Please try again.';
+  if (/check constraint|violates/i.test(m)) return tx('Please check what you entered and try again.');
+  return m.length < 120 ? m : tx('Something went wrong. Please try again.');
 }
 async function db() {
   const supabase = await createClient();
@@ -28,7 +29,7 @@ async function db() {
 export async function createPost(f: FormData) {
   const { supabase, me } = await db();
   const body = str(f, 'body');
-  if (!body) done(f, { message: 'Write something first.' });
+  if (!body) done(f, { message: tx('Write something first.') });
   const { error } = await supabase.from('posts').insert({ group_id: str(f, 'group_id'), author_id: me, body: body.slice(0, 2000) });
   done(f, error);
 }
@@ -50,7 +51,7 @@ export async function toggleClap(f: FormData) {
 export async function addComment(f: FormData) {
   const { supabase, me } = await db();
   const body = str(f, 'body');
-  if (!body) done(f, { message: 'Write a reply first.' });
+  if (!body) done(f, { message: tx('Write a reply first.') });
   const { error } = await supabase.from('comments').insert({ post_id: str(f, 'post_id'), author_id: me, body: body.slice(0, 1000) });
   done(f, error);
 }
@@ -65,14 +66,14 @@ const TARGETS = ['post', 'comment', 'activity', 'activity_message', 'profile', '
 export async function report(f: FormData) {
   const { supabase, me } = await db();
   const reason = str(f, 'reason'), type = str(f, 'target_type');
-  if (!REASONS.includes(reason) || !TARGETS.includes(type)) done(f, { message: 'Choose a reason.' });
+  if (!REASONS.includes(reason) || !TARGETS.includes(type)) done(f, { message: tx('Choose a reason.') });
   const { error } = await supabase.from('reports').insert({ reporter_id: me, target_type: type, target_id: str(f, 'target_id'), reason, details: str(f, 'details').slice(0, 1000) || null });
   done(f, error, error ? undefined : `${back(f).split('?')[0]}?ok=reported`);
 }
 export async function block(f: FormData) {
   const { supabase, me } = await db();
   const other = str(f, 'user_id');
-  if (other === me) done(f, { message: 'You can’t block yourself.' });
+  if (other === me) done(f, { message: tx('You can’t block yourself.') });
   const { error } = await supabase.from('blocks').upsert({ blocker_id: me, blocked_id: other }, { onConflict: 'blocker_id,blocked_id', ignoreDuplicates: true });
   done(f, error, error ? undefined : `${back(f).split('?')[0]}?ok=blocked`);
 }
@@ -90,7 +91,7 @@ export async function createCircle(f: FormData) {
 export async function joinCircle(f: FormData) {
   const { supabase, me } = await db();
   const { error } = await supabase.from('group_members').insert({ group_id: str(f, 'group_id'), user_id: me, role: 'member' });
-  done(f, error ? { message: 'That Circle is full or not open to you.' } : null);
+  done(f, error ? { message: tx('That Circle is full or not open to you.') } : null);
 }
 export async function leaveCircle(f: FormData) {
   const { supabase, me } = await db();
@@ -102,11 +103,11 @@ const KINDS = ['padel', 'walk', 'social'];
 export async function createActivity(f: FormData) {
   const { supabase, me } = await db();
   const kind = str(f, 'kind');
-  if (!KINDS.includes(kind)) done(f, { message: 'Choose Padel, Walk or Social.' });
+  if (!KINDS.includes(kind)) done(f, { message: tx('Choose Padel, Walk or Social.') });
   const date = str(f, 'date'), time = str(f, 'time');
   // The form is in UK time; work out the UTC instant for that London wall-clock time.
   const guess = new Date(`${date}T${time}:00Z`);
-  if (Number.isNaN(guess.getTime())) done(f, { message: 'Choose a date and time.' });
+  if (Number.isNaN(guess.getTime())) done(f, { message: tx('Choose a date and time.') });
   const london = new Date(guess.toLocaleString('en-US', { timeZone: 'Europe/London' }));
   const offset = london.getTime() - new Date(guess.toLocaleString('en-US', { timeZone: 'UTC' })).getTime();
   const starts = new Date(guess.getTime() - offset);
@@ -140,7 +141,7 @@ export async function cancelActivity(f: FormData) {
 export async function sendMessage(f: FormData) {
   const { supabase, me } = await db();
   const body = str(f, 'body');
-  if (!body) done(f, { message: 'Write a message first.' });
+  if (!body) done(f, { message: tx('Write a message first.') });
   const { error } = await supabase.from('activity_messages').insert({ activity_id: str(f, 'activity_id'), author_id: me, body: body.slice(0, 1000) });
   done(f, error);
 }
@@ -165,7 +166,7 @@ export async function savePrefs(f: FormData) {
 export async function sendChat(f: FormData) {
   const { supabase, me } = await db();
   const body = str(f, 'body');
-  if (!body) done(f, { message: 'Write a message first.' });
+  if (!body) done(f, { message: tx('Write a message first.') });
   const { error } = await supabase.from('room_messages').insert({ group_id: str(f, 'group_id'), author_id: me, body: body.slice(0, 1000) });
   done(f, error);
 }
