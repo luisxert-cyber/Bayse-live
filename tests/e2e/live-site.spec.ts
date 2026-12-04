@@ -373,3 +373,32 @@ test.describe('languages', () => {
     });
   }
 });
+
+// TEMPORARY, never merged: finds what makes the Dutch home page scroll sideways on a small phone now and then.
+test('diagnose sideways scroll', async ({ page }) => {
+  test.setTimeout(300_000);
+  const found: string[] = [];
+  for (const home of ['/nl', '/de', '/es']) {
+    for (const width of [360, 375, 390]) {
+      for (let run = 0; run < 6; run++) {
+        await page.setViewportSize({ width, height: 700 });
+        await page.goto(home);
+        const pick = page.locator(`[data-language-chooser] [data-language="${home.slice(1)}"]`);
+        if (await pick.count()) { await pick.click(); await expect(page.locator('[data-language-chooser]')).toHaveCount(0); }
+        for (const wait of [0, 150, 400, 1000, 2500]) {
+          if (wait) await page.waitForTimeout(wait);
+          const over = await page.evaluate(() => {
+            const w = window.innerWidth;
+            if (document.documentElement.scrollWidth <= w + 1) return null;
+            const bad = [...document.querySelectorAll('body *')].map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width > 0 && (r.right > w + 1 || r.left < -1));
+            // Keep the deepest offenders: the ones with no offending child.
+            const set = new Set(bad.map((b) => b.el));
+            return { scroll: document.documentElement.scrollWidth, w, items: bad.filter(({ el }) => ![...el.children].some((c) => set.has(c))).slice(0, 8).map(({ el, r }) => `${el.tagName} L${Math.round(r.left)} R${Math.round(r.right)} W${Math.round(r.width)} y${Math.round(r.top + window.scrollY)} class="${(el.getAttribute('class') ?? '').slice(0, 90)}" text="${(el.textContent ?? '').trim().slice(0, 50)}"`) };
+          });
+          if (over) { const line = `OVERFLOW ${home} ${width}px run${run} +${wait}ms scroll=${over.scroll} :: ${over.items.join(' || ')}`; found.push(line); console.log(line); break; }
+        }
+      }
+    }
+  }
+  console.log(`DIAGNOSE DONE: ${found.length} overflow(s) seen`);
+});
