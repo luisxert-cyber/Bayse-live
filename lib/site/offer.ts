@@ -2,6 +2,7 @@
 // Update here when the offer changes.
 import { STANDARD_PENCE, annualSaving, gbp, monthlyEquivalent, yearAt28DayRate } from '../billing/offer-math';
 import { DROP_IN_PENCE } from '../live/drop-in';
+import { tx } from '../i18n/translate';
 
 const P = STANDARD_PENCE;
 const saving = (k: 'essential' | 'club') => gbp(annualSaving(P[k]['28_days'], P[k].year));
@@ -13,34 +14,34 @@ export const LIVE_CLASS_MINUTES = 40;
 export const LIVE_CLASSES_PLANNED = 27;
 // Inner Circle members can book every live class on the timetable: there is no cap on how many (owner brief, 3 Dec 2026).
 export const LIVE_CLASSES_UNLIMITED = `Unlimited live classes: up to ${LIVE_CLASSES_PLANNED} a week with BAYSE instructors`;
-export const LIVE_CLASS_STRUCTURE = '5-minute warm-up, 30-minute main class, 5-minute cool-down';
+export const LIVE_CLASS_STRUCTURE = tx('5-minute warm-up, 30-minute main class, 5-minute cool-down');
 
 // Fallback only: the live count shown to visitors comes from the database timetable, so launching a class updates it.
 export const LIVE_CLASSES_PER_WEEK = 17;
 
 export const ON_DEMAND = [
-  { name: 'Mat Pilates', note: 'The BAYSE method, on the mat' },
-  { name: 'Full Body Sculpt', note: 'Pilates with light weights' },
-  { name: 'Strength', note: 'Build strong, capable muscles' },
-  { name: 'Core and Abs', note: 'Deep core, every level' },
-  { name: 'Glutes and Lower Body', note: 'Shape and stability' },
-  { name: 'Mobility and Stretch', note: 'Move and feel better' },
-  { name: 'Express', note: '10 to 15 minutes, any day' },
-  { name: 'Beginner Pilates', note: 'Start from the very first breath' },
+  { name: 'Mat Pilates', note: tx('The BAYSE method, on the mat') },
+  { name: 'Full Body Sculpt', note: tx('Pilates with light weights') },
+  { name: 'Strength', note: tx('Build strong, capable muscles') },
+  { name: 'Core and Abs', note: tx('Deep core, every level') },
+  { name: 'Glutes and Lower Body', note: tx('Shape and stability') },
+  { name: 'Mobility and Stretch', note: tx('Move and feel better') },
+  { name: 'Express', note: tx('10 to 15 minutes, any day') },
+  { name: 'Beginner Pilates', note: tx('Start from the very first breath') },
 ];
 
 export const PROGRAMMES = [
-  { name: 'Pilates Foundations', weeks: '4, 6 or 8 weeks', for: 'New to Pilates? Learn breath, alignment and control.', level: 'Beginner',
+  { name: 'Pilates Foundations', weeks: tx('4, 6 or 8 weeks'), for: tx('New to Pilates? Learn breath, alignment and control.'), level: tx('Beginner'),
     sessions: [['Breath & Alignment', 15], ['Mat Fundamentals', 25], ['Core Ignition', 15], ['Gentle Full Body', 25], ['Sunrise Stretch', 10]] },
-  { name: 'Strong & Sculpt', weeks: '4 to 12 weeks', for: 'Pilates and strength for tone and full-body strength.', level: 'Intermediate',
+  { name: 'Strong & Sculpt', weeks: tx('4 to 12 weeks'), for: tx('Pilates and strength for tone and full-body strength.'), level: tx('Intermediate'),
     sessions: [['Full Body Sculpt', 30], ['Glute Burn', 25], ['Long Lean Arms', 20], ['Signature Sculpt', 45], ['Core Burner', 15]] },
-  { name: 'Core & Posture', weeks: '4, 6 or 8 weeks', for: 'A stronger centre and a taller, easier posture.', level: 'All levels',
+  { name: 'Core & Posture', weeks: tx('4, 6 or 8 weeks'), for: tx('A stronger centre and a taller, easier posture.'), level: tx('All levels'),
     sessions: [['Deep Core', 20], ['Desk Release', 12], ['Spine Mobility', 15], ['Core & Glutes', 25]] },
-  { name: 'Mobility & Restore', weeks: '4, 6 or 8 weeks', for: 'Ease stiffness and recover well.', level: 'All levels',
+  { name: 'Mobility & Restore', weeks: tx('4, 6 or 8 weeks'), for: tx('Ease stiffness and recover well.'), level: tx('All levels'),
     sessions: [['Slow Flow', 30], ['Hip Opener', 15], ['Stretch & Restore', 20], ['Wind-down', 10]] },
-  { name: 'Healthy Habits', weeks: '6 to 12 weeks', for: 'Movement, simple nutrition and habits that last.', level: 'All levels',
+  { name: 'Healthy Habits', weeks: tx('6 to 12 weeks'), for: tx('Movement, simple nutrition and habits that last.'), level: tx('All levels'),
     sessions: [['Express Full Body', 15], ['Walk & Talk', 30], ['Core Burner', 15], ['Slow Flow', 30]] },
-  { name: 'Move More', weeks: '4, 6 or 8 weeks', for: 'Gentle movement and walking, no equipment.', level: 'Beginner',
+  { name: 'Move More', weeks: tx('4, 6 or 8 weeks'), for: tx('Gentle movement and walking, no equipment.'), level: tx('Beginner'),
     sessions: [['Wake-up Flow', 10], ['Gentle Full Body', 25], ['Walk & Talk', 30], ['Wind-down', 10]] },
 ] as const;
 
@@ -63,10 +64,10 @@ export const LIBRARY: LibraryClass[] = [
 ];
 
 export const CLUBS = [
-  { name: 'Padel Club', body: 'Members set up games, choose a level and fill the court. The app keeps track of places and the waiting list.' },
-  { name: 'Walk Club', body: 'Weekly walks from public meeting points near you, with distance and pace shown up front.' },
-  { name: 'Social Club', body: 'Coffee, brunch and evenings out, arranged by members for members.' },
-  { name: 'BAYSE Circles', body: 'Small groups of 10 to 20 who train at similar times and want to keep each other going.' },
+  { name: 'Padel Club', body: tx('Members set up games, choose a level and fill the court. The app keeps track of places and the waiting list.') },
+  { name: 'Walk Club', body: tx('Weekly walks from public meeting points near you, with distance and pace shown up front.') },
+  { name: 'Social Club', body: tx('Coffee, brunch and evenings out, arranged by members for members.') },
+  { name: 'BAYSE Circles', body: tx('Small groups of 10 to 20 who train at similar times and want to keep each other going.') },
 ];
 
 export const FAQS = [
@@ -82,7 +83,7 @@ export const FAQS = [
 ];
 
 // One line used across the website.
-export const STRAPLINE = 'More than Pilates. Your community, your movement, your BAYSE.';
+export const STRAPLINE = tx('More than Pilates. Your community, your movement, your BAYSE.');
 
 // Online membership (brief 3 Dec 2026): two memberships, BAYSE Foundation and BAYSE Inner Circle, each paid
 // every 28 days or once a year. BAYSE Black is no longer sold; members already on it keep it.
@@ -129,4 +130,4 @@ export const SINGLE_CLASS_PRICE = gbp(DROP_IN_PENCE);
 export const SINGLE_CLASS_LINK = `Book a single live class · ${SINGLE_CLASS_PRICE}`;
 
 // Parts of BAYSE that open in stages after launch. The website labels them honestly.
-export const OPENING_IN_STAGES = 'Opening in stages';
+export const OPENING_IN_STAGES = tx('Opening in stages');

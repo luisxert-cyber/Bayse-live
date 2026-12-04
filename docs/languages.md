@@ -13,8 +13,11 @@ Live classes stay in English.
   `t('Start my 7-day free trial')` for wording and `l('/pricing')` for links. In a client component: `useI18n()`.
   Numbers go in curly brackets: `t('Up to {n} live classes per week', { n })`.
 - **Dictionaries.** One file per language in `lib/i18n/dictionaries/`. Anything missing shows in English.
-- **Wording kept in lists** (the questions and answers in `lib/site/offer.ts`) is translated where it is shown, with `t(f.q)`.
-  The test checks those too, so changing a price in an answer means updating its five translations.
+- **Wording kept in lists** is marked where it is written with `tx('…')` and translated where it is shown: either
+  `t(value)`, or `localise(LIST, t, WORDS)` for a whole list at once (see `app/features/page.tsx`). Numbers and prices go in
+  `{curly brackets}` and are filled from `WORDS`, so a price change never needs the translations touching.
+- **Class names, programme names and feature names** (Strong & Sculpt, BAYSE Begin, Inner Circle, Circles) are product
+  names and stay in English.
 - **Safety net.** `tests/unit/i18n.test.ts` fails the build if any `t('…')` phrase is missing in any language.
 - **Choosing a language.** A new visitor's first screen asks them to choose a language (`LanguageChooser`). The
   language their phone or computer is set to is offered first, but they make the choice; nobody is moved
@@ -29,9 +32,9 @@ Live classes stay in English.
 | --- | --- | --- |
 | 1 | Foundation, header, menu, footer, home page wording | Live (hidden) |
 | 2a | Home page: on demand intro, features heading, questions, reviews, "anywhere", studio finder, free class window | Live (hidden) |
-| 2b | Home page: pricing chooser, the six features, trial window; "choose your language" first screen | Built, in review |
-| 2b-2 | Home page: class library and phone tour | Not started |
-| 2c | The other public pages | Not started |
+| 2b | Home page: pricing chooser, the six features, trial window, class library, phone tour; "choose your language" first screen | Live (hidden) |
+| 2c | Public pages: pricing, features, community, who it's for, free trial, live classes, classes, programmes, instructors, reformer, benefits, questions, workout builder preview | Built, in review |
+| 2d | Blog, legal pages (terms, privacy, community guidelines), instructor profile pages | Not started |
 | 3 | Sign-up, plan questionnaire, payment and sign-in screens | Not started |
 | 4 | Member area (Today, Train, Live, Community, Nourish, You) and the live class room | Not started |
 | 5 | Content held in the database (programmes, class names, recipes), emails, legal pages | Not started |

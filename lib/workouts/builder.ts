@@ -3,25 +3,26 @@
 // so "Shuffle" gives a fresh order and the same choices + seed always give the same workout.
 import { AVAILABLE, EXERCISES, WORKOUTS, type Area, type Exercise, type Style, type Workout } from './catalog';
 import { STAGE_WORKOUTS } from './stages';
+import { tx } from '../i18n/translate';
 
 export type Level = 1 | 2 | 3;
 export type Equipment = 'weights' | 'band' | 'ball';
 export type BuildChoices = { areas: Area[]; minutes: number; level: Level; avoid: ('knees' | 'wrists')[]; seed?: number; style?: Style; equipment?: Equipment[] };
 
 export const STYLES: Record<Style, { label: string; blurb: string; work: Record<Level, number>; rest: Record<Level, number>; maxLevel?: Level }> = {
-  mat: { label: 'Mat Pilates', blurb: 'Classic BAYSE mat work: control, breath and core.', work: { 1: 30, 2: 40, 3: 45 }, rest: { 1: 20, 2: 15, 3: 10 } },
-  sculpt: { label: 'Sculpt', blurb: 'Pilates with strength work, weights if you have them.', work: { 1: 40, 2: 45, 3: 50 }, rest: { 1: 20, 2: 15, 3: 10 } },
-  standing: { label: 'Standing Pilates', blurb: 'Barre-inspired standing work for legs, glutes and posture.', work: { 1: 35, 2: 40, 3: 45 }, rest: { 1: 20, 2: 15, 3: 10 } },
-  cardio: { label: 'Cardio Sculpt', blurb: 'Low-impact, heart-rate-raising intervals. No jumping.', work: { 1: 30, 2: 40, 3: 45 }, rest: { 1: 25, 2: 20, 3: 15 } },
-  flow: { label: 'Slow Flow & Stretch', blurb: 'Long, slow holds to release and restore.', work: { 1: 50, 2: 60, 3: 60 }, rest: { 1: 8, 2: 5, 3: 5 } },
-  gentle: { label: 'Gentle', blurb: 'Kind, simple moves. Good for returning to exercise.', work: { 1: 30, 2: 30, 3: 35 }, rest: { 1: 20, 2: 20, 3: 15 }, maxLevel: 1 },
+  mat: { label: tx('Mat Pilates'), blurb: tx('Classic BAYSE mat work: control, breath and core.'), work: { 1: 30, 2: 40, 3: 45 }, rest: { 1: 20, 2: 15, 3: 10 } },
+  sculpt: { label: tx('Sculpt'), blurb: tx('Pilates with strength work, weights if you have them.'), work: { 1: 40, 2: 45, 3: 50 }, rest: { 1: 20, 2: 15, 3: 10 } },
+  standing: { label: tx('Standing Pilates'), blurb: tx('Barre-inspired standing work for legs, glutes and posture.'), work: { 1: 35, 2: 40, 3: 45 }, rest: { 1: 20, 2: 15, 3: 10 } },
+  cardio: { label: tx('Cardio Sculpt'), blurb: tx('Low-impact, heart-rate-raising intervals. No jumping.'), work: { 1: 30, 2: 40, 3: 45 }, rest: { 1: 25, 2: 20, 3: 15 } },
+  flow: { label: tx('Slow Flow & Stretch'), blurb: tx('Long, slow holds to release and restore.'), work: { 1: 50, 2: 60, 3: 60 }, rest: { 1: 8, 2: 5, 3: 5 } },
+  gentle: { label: tx('Gentle'), blurb: tx('Kind, simple moves. Good for returning to exercise.'), work: { 1: 30, 2: 30, 3: 35 }, rest: { 1: 20, 2: 20, 3: 15 }, maxLevel: 1 },
 };
-export const EQUIPMENT_LABELS: Record<Equipment, string> = { weights: 'Light weights', band: 'Resistance band', ball: 'Pilates ball' };
+export const EQUIPMENT_LABELS: Record<Equipment, string> = { weights: tx('Light weights'), band: tx('Resistance band'), ball: tx('Pilates ball') };
 
 export const AREA_LABELS: Record<Area, string> = {
-  core: 'Core', glutes: 'Glutes & legs', back: 'Back & posture', upper: 'Arms & upper body', mobility: 'Mobility', full: 'Full body',
+  core: tx('Core'), glutes: tx('Glutes & legs'), back: tx('Back & posture'), upper: tx('Arms & upper body'), mobility: tx('Mobility'), full: tx('Full body'),
 };
-export const LEVEL_LABELS: Record<Level, string> = { 1: 'Gentle', 2: 'Steady', 3: 'Strong' };
+export const LEVEL_LABELS: Record<Level, string> = { 1: tx('Gentle'), 2: tx('Steady'), 3: tx('Strong') };
 export const TIME_OPTIONS = [5, 10, 15, 20, 30] as const;
 
 
