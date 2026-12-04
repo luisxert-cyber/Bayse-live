@@ -56,12 +56,13 @@ Live classes open inside the Club with Zoom's Web Meeting SDK, for members and f
 3. The assigned instructor opens the class room from their Club account and taps **Start class** in a browser signed out of Zoom. Confirm they see host controls. A test member on Inner Circle or Black books the class and taps **Join live class**. Check the instructor and member flows on a laptop and a phone.
 4. Check the three refusals on the live site: signed out (401 `signed_out`), a member with no live classes (403 `not_entitled`), an entitled member with no booking (403 `not_booked`).
 
-## Email (Resend connection built; member workflows still off)
+## Email (Resend transport and member workflows built; switch remains off until launch)
 
 - The server-only sender uses `RESEND_API_KEY` and sends through the Resend API. Set `RESEND_FROM_EMAIL` in Netlify to override the default `The BAYSE Club <hello@thebayseclub.com>` sender. Do not expose the API key with a `NEXT_PUBLIC_` prefix.
 - Admin → Launch checklist has **Test Resend delivery**. It sends one test message only to the signed-in administrator's own email address. A successful response means Resend accepted the message; check the inbox and spam folder to confirm arrival.
-- The test does not send anything to members and does not change `member_emails`. Keep that flag off until the member-facing templates and sending rules have been reviewed.
-- Trial reminders, booking reminders and “class launched” notifications are not implemented yet. Sign-in, magic-link and password-reset emails continue to use Supabase Auth's email provider; configuring Resend SMTP there is a separate Supabase project setting.
+- Member messages are implemented behind the `member_emails` feature flag and use `email_deliveries` for idempotency: account welcome; membership started; payment failed; cancellation; live booking and cancellation; class cancellation; and “class launched” notices for members who asked to be told. Provider errors are recorded and never break a booking or Stripe webhook.
+- Before enabling the flag, apply `supabase/migrations/20261204000500_member_email_delivery.sql`, run the admin-only Resend test, and confirm the sender/domain in the inbox. The flag stays off until that launch check is complete.
+- Sign-in, magic-link and password-reset emails continue to use Supabase Auth's email provider; configuring Resend SMTP there is a separate Supabase project setting. Scheduled community/activity reminders still need a scheduler to call the existing queue function; they are not silently claimed as live email until that job is configured.
 
 ## Studio booking system (Phase 6, not started)
 

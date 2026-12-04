@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { tx } from '@/lib/i18n/translate';
+import { sendMemberEmail } from '@/lib/email/member';
+import { londonWallClockIso } from '@/lib/email/templates';
 
 const args = (f: FormData) => ({
   p_class: z.string().uuid().parse(f.get('class_id')),
@@ -12,18 +14,36 @@ const args = (f: FormData) => ({
 });
 const fail = (message: string) => `/live?e=${encodeURIComponent(message.slice(0, 160))}`;
 
+async function classDetails(supabase: Awaited<ReturnType<typeof createClient>>, classId: string, date: string) {
+  const { data: schedule } = await supabase.rpc('live_schedule', { p_days: 14 });
+  const slot = ((schedule ?? []) as Array<{ class_id: string; class_date: string; name: string; minutes: number; starts_ts: string }>).find((x) => x.class_id === classId && x.class_date === date);
+  if (slot) return { className: slot.name, minutes: slot.minutes, startsAt: slot.starts_ts };
+  const { data: row } = await supabase.from('live_classes').select('name, minutes, starts_at').eq('id', classId).maybeSingle();
+  return row ? { className: row.name as string, minutes: row.minutes as number, startsAt: londonWallClockIso(date, String(row.starts_at)) } : {};
+}
+
 export async function bookClass(f: FormData) {
-  await requireUser('/live');
+  const user = await requireUser('/live');
   const supabase = await createClient();
-  const { error } = await supabase.rpc('book_live_class', args(f));
+  const values = args(f);
+  const { error } = await supabase.rpc('book_live_class', values);
+  if (!error) {
+    const detail = await classDetails(supabase, values.p_class, values.p_date);
+    await sendMemberEmail({ userId: user.id, kind: 'live_booking', dedupeKey: `${values.p_class}:${values.p_date}`, data: detail });
+  }
   revalidatePath('/live');
   redirect(error ? fail(error.message) : '/live?ok=booked#bookings');
 }
 
 export async function cancelBooking(f: FormData) {
-  await requireUser('/live');
+  const user = await requireUser('/live');
   const supabase = await createClient();
-  const { error } = await supabase.rpc('cancel_live_booking', args(f));
+  const values = args(f);
+  const { error } = await supabase.rpc('cancel_live_booking', values);
+  if (!error) {
+    const detail = await classDetails(supabase, values.p_class, values.p_date);
+    await sendMemberEmail({ userId: user.id, kind: 'live_booking_cancelled', dedupeKey: `${values.p_class}:${values.p_date}`, data: detail });
+  }
   revalidatePath('/live');
   revalidatePath('/you');
   if (f.get('back') === '/you') redirect(error ? `/you?error=${encodeURIComponent(error.message.slice(0, 120))}` : '/you?cancelled=class');

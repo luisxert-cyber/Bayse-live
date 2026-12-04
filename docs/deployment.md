@@ -15,4 +15,4 @@
 - Switch Stripe to live keys, then switch on `live_billing` in Admin → Feature flags (typed confirmation).
 - Check the library numbers on the website (`ON_DEMAND_CLASSES` 250+ and `BUILDER_MOVES` 200+ in `lib/site/offer.ts`) against what is really in the app. On 19 Nov 2026 there were 35 guided classes, no filmed classes and 26 moves with a demo. Change the numbers if the filming is not finished.
 - Remove `robots: noindex` in `app/layout.tsx`.
-- Switch on `member_emails` only when templates are approved.
+- Apply `supabase/migrations/20261204000500_member_email_delivery.sql`, run the admin-only Resend test, and switch on `member_emails` only when the templates and sender have been approved. The flag requires typed confirmation in Admin → Feature flags.
