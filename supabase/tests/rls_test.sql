@@ -564,6 +564,34 @@ select public._t_ok('offer: members are not shown Black prices', (select count(*
 reset role;
 delete from public.subscriptions where stripe_subscription_id = 'sub_rls_legacy_black';
 
+-- Saved classes belong to each member and saving twice is harmless.
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', false);
+set role authenticated;
+insert into public.member_saved_classes (class_key) values ('guided:wake-up-6') on conflict (user_id, class_key) do nothing;
+insert into public.member_saved_classes (class_key) values ('guided:wake-up-6') on conflict (user_id, class_key) do nothing;
+select public._t_ok('saved classes: owner reads a single saved workout', (select count(*) = 1 from public.member_saved_classes where class_key = 'guided:wake-up-6'));
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', false);
+set role authenticated;
+delete from public.member_saved_classes where class_key = 'guided:wake-up-6';
+select public._t_ok('saved classes: another member cannot see the owner’s saves', (select count(*) = 0 from public.member_saved_classes));
+select public._t_ok('saved classes: user cannot create a save for another member', public._t_try($q$insert into public.member_saved_classes (user_id, class_key) values ('11111111-1111-4111-8111-111111111111', 'video:pilates')$q$) = '42501');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","is_anonymous":true}', false);
+set role authenticated;
+select public._t_ok('saved classes: anonymous sessions cannot see or save workouts', (select count(*) = 0 from public.member_saved_classes)
+  and public._t_try($q$insert into public.member_saved_classes (class_key) values ('video:pilates')$q$) = '42501');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', false);
+set role authenticated;
+select public._t_ok('saved classes: another member did not delete the save', (select count(*) = 1 from public.member_saved_classes));
+delete from public.member_saved_classes where class_key = 'guided:wake-up-6';
+select public._t_ok('saved classes: owner can remove a saved workout', (select count(*) = 0 from public.member_saved_classes));
+reset role;
+
 -- Anonymous visitor ------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"role":"anon"}', false);
 set role anon;

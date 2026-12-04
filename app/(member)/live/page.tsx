@@ -15,6 +15,9 @@ import { loadBilling } from '@/lib/billing/trial';
 import { InnerCirclePitch } from '@/components/live/InnerCirclePitch';
 import { DAYS, equipmentText, type TimetableClass } from '@/lib/site/timetable';
 import { getI18n } from '@/lib/i18n/server';
+import { shiftDay, ukToday } from '@/lib/daily/day';
+import { getLiveSchedule, type LiveScheduleSlot as Slot } from '@/lib/live/schedule';
+import { CalendarLink } from '@/components/live/CalendarLink';
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -24,10 +27,6 @@ export const dynamic = 'force-dynamic';
 
 // A single class the member has paid for on its own (not through a membership).
 type Paid = { purchase_id: string; class_id: string; class_date: string; name: string; minutes: number; starts_ts: string; status: string; amount_pence: number; finished: boolean };
-type Slot = { class_id: string; class_date: string; starts_at: string; name: string; minutes: number; starts_ts: string; booked: number; mine: boolean; state: 'upcoming' | 'open' | 'finished' | 'cancelled' };
-
-
-
 function Hidden({ s }: { s: Slot }) {
   return <><input type="hidden" name="class_id" value={s.class_id} /><input type="hidden" name="class_date" value={s.class_date} /></>;
 }
@@ -35,7 +34,6 @@ function Hidden({ s }: { s: Slot }) {
 /** Opens the class inside the Club (the Zoom meeting, embedded). Only shown on a class the member has booked, once the room is open. */
 function JoinLink({ s, t, size = '!min-h-[38px] !px-4 text-sm' }: { s: Slot; t: Translate; size?: string }) {
   // A plain link, so the room always starts from a full page load (Zoom takes over the whole window).
-  // eslint-disable-next-line @next/next/no-html-link-for-pages
   return <a href={roomPath(s.class_id, s.class_date)} data-join-live className={`${buttonClass('solid')} ${size} whitespace-nowrap`}>{t('Join live class')}</a>;
 }
 
@@ -60,14 +58,16 @@ function Action({ s, canJoin, paid, onSale, t, label, big = false }: { s: Slot; 
   return <form action={bookClass}><Hidden s={s} /><FormButton className={`${buttonClass('secondary')} ${size}`}>{t('Book')}</FormButton></form>;
 }
 
-export default async function Live({ searchParams }: { searchParams: Promise<{ e?: string; ok?: string }> }) {
+export default async function Live({ searchParams }: { searchParams: Promise<{ e?: string; ok?: string; session?: string }> }) {
   const { t, locale } = await getI18n();
   const user = await requireUser('/live');
   await requireHealthCheck('/live');
   const sp = await searchParams;
   const tag = HTML_LANG[locale];
   const at = (time: string) => clockTime(time, locale);
-  const dayLabel = (iso: string, i: number) => (i === 0 ? t('Today') : i === 1 ? t('Tomorrow') : new Date(`${iso}T12:00:00Z`).toLocaleDateString(tag, { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }));
+  const today = ukToday();
+  const tomorrow = shiftDay(today, 1);
+  const dayLabel = (iso: string) => (iso === today ? t('Today') : iso === tomorrow ? t('Tomorrow') : new Date(`${iso}T12:00:00Z`).toLocaleDateString(tag, { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }));
   const shortDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(tag, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   const going = (n: number, mine: boolean) => (n === 0 ? t('Be the first to book') : mine ? (n === 1 ? t('You are booked') : t('You + {n} booked', { n: n - 1 })) : t('{n} booked', { n }));
   // A single class costs £9.99, or €11.99 for someone using the Club in a euro language.
@@ -75,8 +75,8 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
   const classPrice = money(DROP_IN_MINOR[cur], cur, locale);
   const buyLabel = t('Book this live class · {price}', { price: classPrice });
   const supabase = await createClient();
-  const [{ data }, { data: entitled }, { data: roles }, { data: timetable }, { data: interest }, { data: bought }, billing, { data: single }] = await Promise.all([
-    supabase.rpc('live_schedule', { p_days: 7 }),
+  const [{ slots, error: scheduleError }, { data: entitled }, { data: roles }, { data: timetable }, { data: interest }, { data: bought }, billing, { data: single }] = await Promise.all([
+    getLiveSchedule(),
     supabase.rpc('has_entitlement', { k: 'live_classes' }),
     supabase.from('user_roles').select('role'),
     supabase.rpc('public_timetable'),
@@ -90,10 +90,10 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
   const info = new Map(all.map((c) => [c.id, c]));
   const soon = all.filter((c) => c.status === 'coming_soon');
   const wanted = new Set((interest ?? []).map((i) => i.class_id as string));
-  const slots = (data ?? []) as Slot[];
   const canJoin = entitled === true || (roles ?? []).some((r) => ['admin', 'super_admin', 'virtual_assistant'].includes(r.role as string));
-  const days = [...new Set(slots.map((s) => s.class_date))];
-  const next = slots.find((s) => s.state !== 'finished' && s.state !== 'cancelled' && (s.state === 'open' || s.class_date === days[0]));
+  const upcoming = slots.filter((slot) => slot.state === 'upcoming' || slot.state === 'open');
+  const days = [...new Set(upcoming.map((slot) => slot.class_date))];
+  const next = upcoming[0];
   // Single classes paid for on their own: these can be joined without a membership, for that class only.
   const purchases = (bought ?? []) as Paid[];
   const paidFor = new Set(purchases.filter((p) => p.status === 'paid').map((p) => sessionId(p.class_id, p.class_date)));
@@ -104,14 +104,14 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
   const upsell = innerCircleUpsell({ subscribed: billing.subscribed, hadMembership: billing.hadMembership, hasLiveAccess: canJoin });
 
   return (
-    <main className="page space-y-5">
+    <main className="page space-y-6">
       <div>
-        <h1 className="text-[30px] leading-none">{t('Live')}</h1>
+        <h1 className="text-[38px] leading-none sm:text-[52px]">{t('Live')}</h1>
         <p className="mt-2 text-muted">{t('Live classes, UK time. Book your place, then join here in the Club from 15 minutes before the start.')}</p>
       </div>
 
       {sp.e && <Notice tone="error">{t(sp.e)}</Notice>}
-      {sp.ok === 'booked' && <Notice tone="success" title={t('You are booked')}>{mine.some((s) => s.state === 'open') ? t('The room is open. Tap Join live class in My bookings.') : t('The Join live class button appears here 15 minutes before the class starts.')}</Notice>}
+      {sp.ok === 'booked' && <Notice tone="success" title={t('You are booked')}>{mine.some((s) => s.state === 'open' && sessionId(s.class_id, s.class_date) === sp.session) ? t('The room is open. Tap Join live class in My bookings.') : t('The Join live class button appears here 15 minutes before the class starts.')}</Notice>}
       {sp.ok === 'left' && <Notice tone="success" title={t('You have left the class')}>{t('Well done for showing up. You can rejoin from My bookings until the class ends.')}</Notice>}
       {sp.ok === 'cancelled' && <Notice tone="success">{t('Booking cancelled.')}</Notice>}
       {sp.ok === 'notify' && <Notice tone="success" title={t('We’ll let you know')}>{t('You’ll get a notice in the app when that class launches. You can change your mind any time.')}</Notice>}
@@ -125,8 +125,8 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
 
       {next && (
         <div className="ink-panel p-5">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">{next.state === 'open' ? (new Date(next.starts_ts) <= new Date() ? t('On now') : t('Room open · starts soon')) : t('Next today')}</p>
-          <p className="mt-1 font-display text-2xl font-extrabold uppercase">{at(next.starts_at)} · {next.name}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">{next.state === 'open' ? (new Date(next.starts_ts) <= new Date() ? t('On now') : t('Room open · starts soon')) : next.class_date === today ? t('Next today') : t('Next live')}</p>
+          <p className="mt-1 font-display text-2xl font-extrabold uppercase">{next.class_date !== today ? `${shortDay(next.class_date)} · ` : ''}{at(next.starts_at)} · {next.name}</p>
           <p className="text-sm text-muted">{t('{n} min', { n: next.minutes })} · {going(next.booked, next.mine)} · {t('camera on for pointers, or off')}</p>
           <div className="mt-4"><Action s={next} canJoin={canJoin} paid={isPaid(next)} onSale={onSale} t={t} label={buyLabel} big /></div>
         </div>
@@ -137,13 +137,16 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
         {mine.length ? (
           <ul className="divide-y divide-stone border border-stone">
             {mine.map((s) => (
-              <li key={`${s.class_id}-${s.class_date}`} className="flex items-center gap-3 p-4">
-                <span className="min-w-0 flex-1"><span className="block font-semibold">{shortDay(s.class_date)} · {at(s.starts_at)}</span><span className="text-sm text-muted">{s.name} · {going(s.booked, true)}</span></span>
-                {s.state === 'open'
-                  ? <JoinLink s={s} t={t} />
-                  : s.state === 'cancelled' ? <span className="text-xs font-bold uppercase text-clay">{t('Class cancelled')}</span>
-                  : isPaid(s) ? <span className="inline-flex min-h-[38px] items-center border border-ink px-3 text-xs font-bold uppercase" data-paid-single>{t('✓ Paid')}</span>
-                  : <form action={cancelBooking}><Hidden s={s} /><FormButton className="px-2 py-2 text-sm text-muted underline">{t('Cancel')}</FormButton></form>}
+              <li key={sessionId(s.class_id, s.class_date)} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-4">
+                <span className="min-w-[155px] flex-1"><span className="block font-semibold">{s.name}</span><span className="text-sm text-muted">{shortDay(s.class_date)} · {at(s.starts_at)} · {going(s.booked, true)}</span></span>
+                {s.state === 'cancelled' ? <span className="text-xs font-bold uppercase text-clay">{t('Class cancelled')}</span> : (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <CalendarLink classId={s.class_id} date={s.class_date} label={t('Add to calendar')} />
+                    {s.state === 'open' ? <JoinLink s={s} t={t} />
+                      : isPaid(s) ? <span className="inline-flex min-h-[38px] items-center border border-ink px-3 text-xs font-bold uppercase" data-paid-single>{t('✓ Paid')}</span>
+                      : <form action={cancelBooking}><Hidden s={s} /><FormButton className="min-h-tap text-sm text-muted underline">{t('Cancel')}</FormButton></form>}
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -172,24 +175,36 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
       {/* Booking single classes: what Inner Circle adds and how the prices compare. Never shown to members. */}
       {!canJoin && onSale && <InnerCirclePitch upsell={upsell} when={past.some((p) => p.status === 'paid') ? 'after' : 'before'} />}
 
-      {days.map((d, i) => (
-        <section key={d}>
-          <h2 className="mb-2 text-sm font-bold uppercase tracking-[0.1em]">{dayLabel(d, i)}</h2>
-          <div className="space-y-2">
-            {slots.filter((s) => s.class_date === d).map((s) => (
-              <Card key={s.class_id} className={`flex flex-wrap items-center gap-x-4 gap-y-3 !p-4 ${s.state === 'finished' || s.state === 'cancelled' ? 'opacity-50' : ''}`}>
-                <span className="w-14 shrink-0 font-display text-lg font-extrabold">{at(s.starts_at)}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{s.name}</span>
-                  <span className="block text-sm text-muted">{t('{n} min', { n: s.minutes })} · {t(info.get(s.class_id)?.level ?? 'All levels')} · {t(info.get(s.class_id) ? equipmentText(info.get(s.class_id)!) : 'Mat')}{info.get(s.class_id)?.instructors.length ? ` · ${t('with {names}', { names: info.get(s.class_id)!.instructors.join(' & ') })}` : ''}</span>
-                  {s.state !== 'finished' && s.state !== 'cancelled' && <span className="mt-0.5 block text-xs text-muted">{going(s.booked, s.mine)}</span>}
-                </span>
-                <Action s={s} canJoin={canJoin} paid={isPaid(s)} onSale={onSale} t={t} label={buyLabel} />
-              </Card>
-            ))}
-          </div>
-        </section>
-      ))}
+      <section id="timetable" aria-labelledby="timetable-title" className="scroll-mt-16 space-y-4">
+        <h2 id="timetable-title" className="text-[26px]">{t('Live timetable')}</h2>
+        {days.length > 1 && (
+          <nav aria-label={t('Jump to a day')} className="grid grid-cols-3 gap-1 min-[370px]:grid-cols-4 md:grid-cols-7">
+            {days.map((day) => <a key={day} href={`#day-${day}`} className="grid min-h-tap place-items-center border border-stone bg-surface px-2 py-1 text-center text-xs font-semibold hover:border-ink">{day === today || day === tomorrow ? dayLabel(day) : shortDay(day)}</a>)}
+          </nav>
+        )}
+        {!days.length && <p className="border border-dashed border-stone p-4 text-sm text-muted">{scheduleError ? t('Live classes are unavailable right now') : t('No upcoming live classes')}</p>}
+        {days.map((day) => (
+          <section id={`day-${day}`} key={day} className="scroll-mt-16">
+            <h3 className="mb-2 text-sm font-bold uppercase tracking-[0.1em]">{dayLabel(day)}</h3>
+            <div className="space-y-2">
+              {upcoming.filter((slot) => slot.class_date === day).map((slot) => {
+                const details = info.get(slot.class_id);
+                return (
+                  <Card key={slot.class_id} className="flex flex-wrap items-center gap-x-4 gap-y-3 !p-4">
+                    <span className="w-14 shrink-0 font-display text-lg font-extrabold">{at(slot.starts_at)}</span>
+                    <span className="min-w-[120px] flex-1">
+                      <span className="block font-semibold">{slot.name}</span>
+                      <span className="block text-sm text-muted">{t('{n} min', { n: slot.minutes })} · {t(details?.level ?? 'All levels')} · {t(details ? equipmentText(details) : 'Mat')}{details?.instructors.length ? ` · ${t('with {names}', { names: details.instructors.join(' & ') })}` : ''}</span>
+                      <span className="mt-0.5 block text-xs text-muted">{going(slot.booked, slot.mine)}</span>
+                    </span>
+                    <Action s={slot} canJoin={canJoin} paid={isPaid(slot)} onSale={onSale} t={t} label={buyLabel} />
+                  </Card>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </section>
       {soon.length > 0 && (
         <section id="coming-soon" className="scroll-mt-16">
           <h2 className="text-sm font-bold uppercase tracking-[0.1em]">{t('Coming soon · {n} more classes a week', { n: soon.length })}</h2>

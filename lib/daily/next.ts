@@ -2,6 +2,7 @@
 // Uses their goals, usual session length, weekly goal, what they have already done and the live timetable.
 import { WORKOUTS, workoutMinutes, type Style, type Workout } from '@/lib/workouts/catalog';
 import { READY, READY_STYLE, READY_LEVEL } from '@/lib/workouts/builder';
+import { ukToday } from './day';
 import { weekIndex, type Completion } from './progress';
 import { makeT, type Translate } from '../i18n/translate';
 
@@ -33,7 +34,7 @@ const timeCost = (min: number, t: number) => (min > t ? (min - t) * 2 : t - min)
 const target = (len: string | null) => (len === '10-15' ? 12 : len === '20-30' ? 25 : len === '30-45' || len === '45-60' ? 30 : 15);
 
 function ukNow(now: Date) {
-  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(now);
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
   const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.find((x) => x.type === 'weekday')!.value) + 1;
   return { wd, mins: Number(p.find((x) => x.type === 'hour')!.value) * 60 + Number(p.find((x) => x.type === 'minute')!.value) };
 }
@@ -44,8 +45,8 @@ export function nextBestAction(i: DailyInput, t: Translate = makeT(null), locale
   const clock = (time: string) => (locale === 'en' ? pretty(time) : time.slice(0, 5));
   const now = i.now ?? new Date();
   const { wd, mins } = ukNow(now);
-  const today = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/London' })).toDateString();
-  const doneToday = i.completions.some((c) => new Date(new Date(c.at).toLocaleString('en-US', { timeZone: 'Europe/London' })).toDateString() === today);
+  const today = ukToday(now);
+  const doneToday = i.completions.some((c) => ukToday(new Date(c.at)) === today);
   const thisWeek = i.completions.filter((c) => weekIndex(new Date(c.at)) === weekIndex(now)).length;
   const last = [...i.completions].sort((a, b) => b.at.localeCompare(a.at))[0];
   const daysSince = last ? (now.getTime() - new Date(last.at).getTime()) / 86_400_000 : null;
@@ -57,7 +58,7 @@ export function nextBestAction(i: DailyInput, t: Translate = makeT(null), locale
       .sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
     if (slot) {
       const on = toMin(slot.starts_at) <= mins;
-      return { kind: 'live', title: on ? t('On now: {name}', { name: slot.name }) : t('Live at {time}: {name}', { time: clock(slot.starts_at), name: slot.name }), why: t('Two BAYSE instructors, one watching your form. The best session of the day to do together.'), href: '/live', minutes: slot.minutes };
+      return { kind: 'live', title: on ? t('On now: {name}', { name: slot.name }) : t('Live at {time}: {name}', { time: clock(slot.starts_at), name: slot.name }), why: t('Book your place and join from the Club.'), href: '/live', minutes: slot.minutes };
     }
   }
   // Foundation has the workout builder, not the class library: send them to build today's session.

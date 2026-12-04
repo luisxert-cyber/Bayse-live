@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { tx } from '@/lib/i18n/translate';
+import { sessionId } from '@/lib/live/session';
 
 const args = (f: FormData) => ({
   p_class: z.string().uuid().parse(f.get('class_id')),
@@ -15,9 +16,10 @@ const fail = (message: string) => `/live?e=${encodeURIComponent(message.slice(0,
 export async function bookClass(f: FormData) {
   await requireUser('/live');
   const supabase = await createClient();
-  const { error } = await supabase.rpc('book_live_class', args(f));
+  const booking = args(f);
+  const { error } = await supabase.rpc('book_live_class', booking);
   revalidatePath('/live');
-  redirect(error ? fail(error.message) : '/live?ok=booked#bookings');
+  redirect(error ? fail(error.message) : `/live?ok=booked&session=${sessionId(booking.p_class, booking.p_date)}#bookings`);
 }
 
 export async function cancelBooking(f: FormData) {
