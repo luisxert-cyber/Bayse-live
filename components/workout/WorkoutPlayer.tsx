@@ -7,6 +7,7 @@ import { MoveMedia } from './MoveMedia';
 import { loadVoice } from '@/lib/workouts/voice';
 import { EXERCISES, workoutMinutes, type Workout } from '@/lib/workouts/catalog';
 import { buttonClass } from '@/components/ui';
+import { useI18n } from '@/lib/i18n/client';
 
 // `cue` and `easier` are set when the class has its own wording for a move (for example in pregnancy).
 type Step = { kind: 'work' | 'rest'; ex: string; seconds: number; cue?: string; easier?: string };
@@ -63,6 +64,7 @@ function say(text: string, on: boolean) {
 }
 
 export function WorkoutPlayer({ workout, onComplete, exitHref, onExit }: { workout: Workout; onComplete?: () => Promise<void> | void; exitHref: string; onExit?: () => void }) {
+  const { t } = useI18n();
   const steps = useMemo<Step[]>(() => workout.blocks.flatMap((b, i) => {
     const s: Step[] = [{ kind: 'work', ex: b.ex, seconds: b.seconds, cue: b.cue, easier: b.easier }];
     if (i < workout.blocks.length - 1 && workout.rest > 0) s.push({ kind: 'rest', ex: workout.blocks[i + 1].ex, seconds: workout.rest });
@@ -147,13 +149,13 @@ export function WorkoutPlayer({ workout, onComplete, exitHref, onExit }: { worko
   if (done) {
     return (
       <div className="rounded-3xl border border-stone bg-surface p-6 text-center">
-        <p className="eyebrow">Workout complete</p>
-        <h2 className="mt-2 text-[32px]">Well done!</h2>
-        <p className="mt-2 text-muted">{workout.name} · {workoutMinutes(workout)} minutes{onComplete ? ' · added to your weekly progress' : ''}</p>
+        <p className="eyebrow">{t('Workout complete')}</p>
+        <h2 className="mt-2 text-[32px]">{t('Well done!')}</h2>
+        <p className="mt-2 text-muted">{workout.name} · {t('{n} minutes', { n: workoutMinutes(workout) })}{onComplete ? ` · ${t('added to your weekly progress')}` : ''}</p>
         <div className="mx-auto mt-4 max-w-[320px] overflow-hidden rounded-2xl"><MoveMedia move="childs" /></div>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
-          {onExit ? <button type="button" onClick={onExit} className={buttonClass('primary')}>Done</button> : <Link href={exitHref} className={buttonClass('primary')}>Done</Link>}
-          <button type="button" onClick={() => { saved.current = false; setDone(false); setStarted(false); setI(0); setLeft(steps[0].seconds); }} className={buttonClass('secondary')}>Do it again</button>
+          {onExit ? <button type="button" onClick={onExit} className={buttonClass('primary')}>{t('Done')}</button> : <Link href={exitHref} className={buttonClass('primary')}>{t('Done')}</Link>}
+          <button type="button" onClick={() => { saved.current = false; setDone(false); setStarted(false); setI(0); setLeft(steps[0].seconds); }} className={buttonClass('secondary')}>{t('Do it again')}</button>
         </div>
       </div>
     );
@@ -162,14 +164,14 @@ export function WorkoutPlayer({ workout, onComplete, exitHref, onExit }: { worko
   return (
     <div className="rounded-3xl border border-stone bg-surface p-4 sm:p-6">
       <div className="flex items-center justify-between gap-3 text-sm">
-        <span className="font-semibold">{step.kind === 'rest' ? 'Rest' : `Move ${steps.slice(0, i + 1).filter((s) => s.kind === 'work').length} of ${workout.blocks.length}`}</span>
-        <span className="text-muted">{mmss(totalLeft)} left</span>
+        <span className="font-semibold">{step.kind === 'rest' ? t('Rest') : t('Move {n} of {total}', { n: steps.slice(0, i + 1).filter((s) => s.kind === 'work').length, total: workout.blocks.length })}</span>
+        <span className="text-muted">{t('{time} left', { time: mmss(totalLeft) })}</span>
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone"><div className="h-full rounded-full bg-ink transition-[width]" style={{ width: `${((i + pct) / steps.length) * 100}%` }} /></div>
 
       <div className="relative mt-3 overflow-hidden rounded-2xl bg-bg">
         <MoveMedia move={step.kind === 'rest' ? 'childs' : ex.move} playing={started && !paused} className="block w-full" />
-        {step.kind === 'rest' && <span className="absolute left-3 top-3 rounded-full bg-ink px-3 py-1 text-xs font-bold text-bg">Rest · next {ex.name}</span>}
+        {step.kind === 'rest' && <span className="absolute left-3 top-3 rounded-full bg-ink px-3 py-1 text-xs font-bold text-bg">{t('Rest · next {name}', { name: ex.name })}</span>}
       </div>
 
       <div className="mt-4 flex items-center gap-4">
@@ -179,26 +181,26 @@ export function WorkoutPlayer({ workout, onComplete, exitHref, onExit }: { worko
           <text x="60" y="68" textAnchor="middle" fontSize="28" fontWeight="800" fill="rgb(var(--ink))">{left}</text>
         </svg>
         <div className="min-w-0" aria-live="polite">
-          <h2 className="text-[24px] leading-tight">{step.kind === 'rest' ? 'Breathe' : ex.name}</h2>
-          <p className="mt-1 text-sm">{step.kind === 'rest' ? `Get ready for ${ex.name}.` : step.cue ?? ex.cue}</p>
-          {step.kind === 'work' && <p className="mt-1 text-xs text-muted">Easier: {step.easier ?? ex.easier}</p>}
+          <h2 className="text-[24px] leading-tight">{step.kind === 'rest' ? t('Breathe') : ex.name}</h2>
+          <p className="mt-1 text-sm">{step.kind === 'rest' ? t('Get ready for {name}.', { name: ex.name }) : step.cue ?? ex.cue}</p>
+          {step.kind === 'work' && <p className="mt-1 text-xs text-muted">{t('Easier:')} {step.easier ?? ex.easier}</p>}
         </div>
       </div>
 
-      {nextWork && step.kind === 'work' && <p className="mt-3 text-sm text-muted">Next up: <span className="font-semibold text-ink">{EXERCISES[nextWork.ex].name}</span></p>}
+      {nextWork && step.kind === 'work' && <p className="mt-3 text-sm text-muted">{t('Next up:')} <span className="font-semibold text-ink">{EXERCISES[nextWork.ex].name}</span></p>}
 
       <div className="mt-5 flex flex-wrap items-center gap-2">
         {!started
-          ? <button type="button" onClick={begin} className={`${buttonClass("primary")} flex-1 whitespace-nowrap`}>Start workout</button>
-          : <button type="button" onClick={() => { setPaused((p) => !p); if (!paused) { window.speechSynthesis?.cancel(); stopRecorded(); } }} className={`${buttonClass('primary')} flex-1`}>{paused ? 'Resume' : 'Pause'}</button>}
-        <button type="button" onClick={() => go(i - 1)} disabled={!started || i === 0} className={buttonClass('secondary')} aria-label="Previous">‹ Back</button>
-        <button type="button" onClick={() => go(i + 1)} disabled={!started} className={buttonClass('secondary')} aria-label="Skip">Skip ›</button>
+          ? <button type="button" onClick={begin} className={`${buttonClass("primary")} flex-1 whitespace-nowrap`}>{t('Start workout')}</button>
+          : <button type="button" onClick={() => { setPaused((p) => !p); if (!paused) { window.speechSynthesis?.cancel(); stopRecorded(); } }} className={`${buttonClass('primary')} flex-1`}>{paused ? t('Resume') : t('Pause')}</button>}
+        <button type="button" onClick={() => go(i - 1)} disabled={!started || i === 0} className={buttonClass('secondary')} aria-label={t('Previous')}>{t('‹ Back')}</button>
+        <button type="button" onClick={() => go(i + 1)} disabled={!started} className={buttonClass('secondary')} aria-label={t('Skip')}>{t('Skip ›')}</button>
       </div>
       <div className="mt-3 flex gap-4 text-sm text-muted">
-        <label className="flex items-center gap-2"><input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} className="h-4 w-4 accent-ink" />Voice cues</label>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} className="h-4 w-4 accent-ink" />Beeps</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} className="h-4 w-4 accent-ink" />{t('Voice cues')}</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} className="h-4 w-4 accent-ink" />{t('Beeps')}</label>
       </div>
-      <p className="mt-4 text-xs text-muted">Stop if anything hurts. If you are pregnant, postnatal or injured, check with your doctor or physio first.</p>
+      <p className="mt-4 text-xs text-muted">{t('Stop if anything hurts. If you are pregnant, postnatal or injured, check with your doctor or physio first.')}</p>
     </div>
   );
 }

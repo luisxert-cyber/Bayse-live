@@ -7,6 +7,7 @@ import { EXERCISES, workoutMinutes, type Area, type Style } from '@/lib/workouts
 import { MoveThumb } from './MoveThumb';
 import { WorkoutPlayer } from './WorkoutPlayer';
 import { buttonClass } from '@/components/ui';
+import { useI18n } from '@/lib/i18n/client';
 
 const Pill = ({ on, children, onClick }: { on: boolean; children: React.ReactNode; onClick: () => void }) => (
   <button type="button" aria-pressed={on} onClick={onClick}
@@ -16,6 +17,7 @@ const Pill = ({ on, children, onClick }: { on: boolean; children: React.ReactNod
 );
 
 export function WorkoutBuilder({ initial, onComplete, exitHref }: { initial: BuildChoices; onComplete?: (minutes: number) => Promise<void> | void; exitHref: string }) {
+  const { t } = useI18n();
   const [c, setC] = useState<BuildChoices>(initial);
   const [playing, setPlaying] = useState(false);
   const workout = useMemo(() => buildWorkout(c), [c]);
@@ -27,7 +29,7 @@ export function WorkoutBuilder({ initial, onComplete, exitHref }: { initial: Bui
   if (playing) {
     return (
       <div className="space-y-3">
-        <button type="button" onClick={() => setPlaying(false)} className="text-sm text-muted hover:text-ink">← Change my workout</button>
+        <button type="button" onClick={() => setPlaying(false)} className="text-sm text-muted hover:text-ink">{t('← Change my workout')}</button>
         <WorkoutPlayer workout={workout} exitHref={exitHref} onComplete={onComplete ? () => onComplete(workoutMinutes(workout)) : undefined} />
       </div>
     );
@@ -36,60 +38,60 @@ export function WorkoutBuilder({ initial, onComplete, exitHref }: { initial: Bui
   return (
     <div className="space-y-6">
       <section>
-        <h2 className="text-sm font-bold uppercase tracking-[0.1em]">Choose a class style</h2>
+        <h2 className="text-sm font-bold uppercase tracking-[0.1em]">{t('Choose a class style')}</h2>
         <div className="mt-3 flex flex-wrap gap-2">
-          {(Object.keys(STYLES) as Style[]).map((st) => <Pill key={st} on={(c.style ?? 'mat') === st} onClick={() => set({ style: st })}>{STYLES[st].label}</Pill>)}
+          {(Object.keys(STYLES) as Style[]).map((st) => <Pill key={st} on={(c.style ?? 'mat') === st} onClick={() => set({ style: st })}>{t(STYLES[st].label)}</Pill>)}
         </div>
-        <p className="mt-2 text-xs text-muted">{STYLES[c.style ?? 'mat'].blurb}</p>
+        <p className="mt-2 text-xs text-muted">{t(STYLES[c.style ?? 'mat'].blurb)}</p>
       </section>
 
       <section>
-        <h2 className="text-sm font-bold uppercase tracking-[0.1em]">What do you want to work on?</h2>
-        <p className="mt-1 text-sm text-muted">Pick one or more.</p>
+        <h2 className="text-sm font-bold uppercase tracking-[0.1em]">{t('What do you want to work on?')}</h2>
+        <p className="mt-1 text-sm text-muted">{t('Pick one or more.')}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {(Object.keys(AREA_LABELS) as Area[]).map((a) => <Pill key={a} on={c.areas.includes(a)} onClick={() => toggleArea(a)}>{AREA_LABELS[a]}</Pill>)}
-        </div>
-      </section>
-
-      <section>
-        <h2 className="text-sm font-bold uppercase tracking-[0.1em]">How long have you got?</h2>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {TIME_OPTIONS.map((m) => <Pill key={m} on={c.minutes === m} onClick={() => set({ minutes: m })}>{m} min</Pill>)}
+          {(Object.keys(AREA_LABELS) as Area[]).map((a) => <Pill key={a} on={c.areas.includes(a)} onClick={() => toggleArea(a)}>{t(AREA_LABELS[a])}</Pill>)}
         </div>
       </section>
 
       <section>
-        <h2 className="text-sm font-bold uppercase tracking-[0.1em]">How should it feel?</h2>
+        <h2 className="text-sm font-bold uppercase tracking-[0.1em]">{t('How long have you got?')}</h2>
         <div className="mt-3 flex flex-wrap gap-2">
-          {([1, 2, 3] as Level[]).map((l) => <Pill key={l} on={c.level === l} onClick={() => set({ level: l })}>{LEVEL_LABELS[l]}</Pill>)}
-        </div>
-        <p className="mt-2 text-xs text-muted">{`${STYLES[c.style ?? 'mat'].work[c.level]} seconds a move, ${STYLES[c.style ?? 'mat'].rest[c.level]} seconds rest${c.level === 3 ? ', harder moves' : ''}.`}</p>
-      </section>
-
-      <section>
-        <h2 className="text-sm font-bold uppercase tracking-[0.1em]">What do you have at home?</h2>
-        <p className="mt-1 text-sm text-muted">Just a mat is fine. Add anything you have and we will use it.</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {(Object.keys(EQUIPMENT_LABELS) as Equipment[]).map((q) => <Pill key={q} on={(c.equipment ?? []).includes(q)} onClick={() => toggleEq(q)}>{EQUIPMENT_LABELS[q]}</Pill>)}
+          {TIME_OPTIONS.map((m) => <Pill key={m} on={c.minutes === m} onClick={() => set({ minutes: m })}>{t('{n} min', { n: m })}</Pill>)}
         </div>
       </section>
 
       <section>
-        <h2 className="text-sm font-bold uppercase tracking-[0.1em]">Anything to go easy on?</h2>
+        <h2 className="text-sm font-bold uppercase tracking-[0.1em]">{t('How should it feel?')}</h2>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Pill on={c.avoid.includes('knees')} onClick={() => toggleAvoid('knees')}>Knees</Pill>
-          <Pill on={c.avoid.includes('wrists')} onClick={() => toggleAvoid('wrists')}>Wrists</Pill>
+          {([1, 2, 3] as Level[]).map((l) => <Pill key={l} on={c.level === l} onClick={() => set({ level: l })}>{t(LEVEL_LABELS[l])}</Pill>)}
+        </div>
+        <p className="mt-2 text-xs text-muted">{c.level === 3 ? t('{work} seconds a move, {rest} seconds rest, harder moves.', { work: STYLES[c.style ?? 'mat'].work[c.level], rest: STYLES[c.style ?? 'mat'].rest[c.level] }) : t('{work} seconds a move, {rest} seconds rest.', { work: STYLES[c.style ?? 'mat'].work[c.level], rest: STYLES[c.style ?? 'mat'].rest[c.level] })}</p>
+      </section>
+
+      <section>
+        <h2 className="text-sm font-bold uppercase tracking-[0.1em]">{t('What do you have at home?')}</h2>
+        <p className="mt-1 text-sm text-muted">{t('Just a mat is fine. Add anything you have and we will use it.')}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {(Object.keys(EQUIPMENT_LABELS) as Equipment[]).map((q) => <Pill key={q} on={(c.equipment ?? []).includes(q)} onClick={() => toggleEq(q)}>{t(EQUIPMENT_LABELS[q])}</Pill>)}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-sm font-bold uppercase tracking-[0.1em]">{t('Anything to go easy on?')}</h2>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Pill on={c.avoid.includes('knees')} onClick={() => toggleAvoid('knees')}>{t('Knees')}</Pill>
+          <Pill on={c.avoid.includes('wrists')} onClick={() => toggleAvoid('wrists')}>{t('Wrists')}</Pill>
         </div>
       </section>
 
       <section className="rounded-3xl border border-stone bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="eyebrow">Your workout</p>
+            <p className="eyebrow">{t('Your workout')}</p>
             <p className="mt-1 font-display text-2xl font-extrabold uppercase leading-tight">{workout.name}</p>
-            <p className="text-sm text-muted">{workoutMinutes(workout)} min · {workout.blocks.length} moves · {LEVEL_LABELS[c.level]}</p>
+            <p className="text-sm text-muted">{t('{n} min', { n: workoutMinutes(workout) })} · {t('{n} moves', { n: workout.blocks.length })} · {t(LEVEL_LABELS[c.level])}</p>
           </div>
-          <button type="button" onClick={() => set({ seed: (c.seed ?? 1) + 1 })} className={`${buttonClass('secondary')} !min-h-[40px] !px-4 text-sm`}>↻ Shuffle</button>
+          <button type="button" onClick={() => set({ seed: (c.seed ?? 1) + 1 })} className={`${buttonClass('secondary')} !min-h-[40px] !px-4 text-sm`}>{t('↻ Shuffle')}</button>
         </div>
         <ol className="mt-4 grid gap-2 sm:grid-cols-2">
           {workout.blocks.map((b, i) => {
@@ -99,13 +101,13 @@ export function WorkoutBuilder({ initial, onComplete, exitHref }: { initial: Bui
                 <div className="w-20 shrink-0"><MoveThumb move={e.move} t={0.7} className="block w-full" /></div>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold">{i + 1}. {e.name}</p>
-                  <p className="text-xs text-muted">{b.seconds} sec{i === 0 ? ' · warm-up' : i === workout.blocks.length - 1 && e.role === 'cooldown' ? ' · cool-down' : ''}</p>
+                  <p className="text-xs text-muted">{t('{n} sec', { n: b.seconds })}{i === 0 ? ` · ${t('warm-up')}` : i === workout.blocks.length - 1 && e.role === 'cooldown' ? ` · ${t('cool-down')}` : ''}</p>
                 </div>
               </li>
             );
           })}
         </ol>
-        <button type="button" onClick={() => setPlaying(true)} className={`${buttonClass('primary', true)} mt-4`}>Start this workout</button>
+        <button type="button" onClick={() => setPlaying(true)} className={`${buttonClass('primary', true)} mt-4`}>{t('Start this workout')}</button>
       </section>
     </div>
   );

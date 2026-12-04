@@ -2,6 +2,7 @@
 // Pure rules only (no React, no database), so they can be unit-tested and used in the browser and on the server.
 // The payment record is public.live_class_purchases; see supabase/migrations/20261204000200_single_live_class.sql.
 import { gbp } from '../billing/offer-math';
+import { tx } from '../i18n/translate';
 
 /** What one class costs, in pence, and the currency. The server sets this; nothing from the browser is trusted. */
 export const DROP_IN_PENCE = 999;
@@ -27,10 +28,10 @@ export type Block = 'not_running' | 'too_far' | 'finished' | 'not_on_sale';
 export const SINGLE_CLASS_FLAG = 'single_class_sales';
 
 export const BLOCK_TEXT: Record<Block, { title: string; body: string }> = {
-  not_running: { title: 'This class is not running', body: 'It has been cancelled or is not on the timetable for that day. Nothing has been charged.' },
-  too_far: { title: 'This class is not open for booking', body: 'Classes can be booked up to two weeks ahead. Nothing has been charged.' },
-  finished: { title: 'This class has finished', body: 'Booking has closed for this class. Pick another class on the timetable.' },
-  not_on_sale: { title: 'Single classes are not on sale yet', body: 'Booking a class on its own opens soon. BAYSE Inner Circle includes unlimited live classes.' },
+  not_running: { title: tx('This class is not running'), body: tx('It has been cancelled or is not on the timetable for that day. Nothing has been charged.') },
+  too_far: { title: tx('This class is not open for booking'), body: tx('Classes can be booked up to two weeks ahead. Nothing has been charged.') },
+  finished: { title: tx('This class has finished'), body: tx('Booking has closed for this class. Pick another class on the timetable.') },
+  not_on_sale: { title: tx('Single classes are not on sale yet'), body: tx('Booking a class on its own opens soon. BAYSE Inner Circle includes unlimited live classes.') },
 };
 
 /** What a Stripe Checkout Session tells us about a single-class payment. */
@@ -78,6 +79,6 @@ export function innerCircleUpsell(o: { subscribed: boolean; hadMembership: boole
   if (o.subscribed || o.hasLiveAccess) return null;
   const href = '/join?plan=club&billing=28_days';
   return o.hadMembership
-    ? { text: 'Enjoyed your class?', cta: 'Explore Inner Circle', href }
-    : { text: 'Enjoyed your class?', cta: 'Try Inner Circle free for 7 days', href };
+    ? { text: tx('Enjoyed your class?'), cta: tx('Explore Inner Circle'), href }
+    : { text: tx('Enjoyed your class?'), cta: tx('Try Inner Circle free for 7 days'), href };
 }

@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
+import { tx } from '@/lib/i18n/translate';
 
 const args = (f: FormData) => ({
   p_class: z.string().uuid().parse(f.get('class_id')),
@@ -36,7 +37,7 @@ export async function joinClass(f: FormData) {
   const { data, error } = await supabase.rpc('join_live_class', args(f));
   if (error || typeof data !== 'string' || !/^https:\/\//.test(data)) {
     // Members are never shown the video provider's name, including in a message from the database.
-    const said = error?.message && !/zoom/i.test(error.message) ? error.message : 'The room for this class has not been set up yet.';
+    const said = error?.message && !/zoom/i.test(error.message) ? error.message : tx('The room for this class has not been set up yet.');
     redirect(fail(said));
   }
   redirect(data as string);
@@ -52,7 +53,7 @@ export async function toggleInterest(form: FormData) {
   if (form.get('on') === '1') {
     const { error } = await supabase.from('live_class_interest').upsert({ class_id: classId, user_id: user.id }, { onConflict: 'class_id,user_id', ignoreDuplicates: true });
     revalidatePath('/live');
-    redirect(error ? `/live?e=${encodeURIComponent('Could not save that. Please try again.')}#coming-soon` : '/live?ok=notify#coming-soon');
+    redirect(error ? `/live?e=${encodeURIComponent(tx('Could not save that. Please try again.'))}#coming-soon` : '/live?ok=notify#coming-soon');
   }
   await supabase.from('live_class_interest').delete().eq('class_id', classId).eq('user_id', user.id);
   revalidatePath('/live');

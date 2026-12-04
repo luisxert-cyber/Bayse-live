@@ -4,6 +4,7 @@
 import { STANDARD_PENCE, gbp } from '../billing/offer-math';
 import { LIVE_CLASSES_PLANNED, ON_DEMAND_CLASSES } from '../site/offer';
 import { DROP_IN_PENCE } from './drop-in';
+import { tx } from '../i18n/translate';
 
 const CLUB_28 = STANDARD_PENCE.club['28_days'];
 
@@ -28,4 +29,4 @@ export const PITCH = {
 } as const;
 
 /** The heading: before the class it is about value, afterwards about how the class went. */
-export const pitchTitle = (when: 'before' | 'after') => (when === 'after' ? 'Enjoyed your class? Make it unlimited' : 'Coming to more than one? Make it unlimited');
+export const pitchTitle = (when: 'before' | 'after') => (when === 'after' ? tx('Enjoyed your class? Make it unlimited') : tx('Coming to more than one? Make it unlimited'));

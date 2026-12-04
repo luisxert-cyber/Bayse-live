@@ -8,8 +8,10 @@ import { workoutMinutes } from '@/lib/workouts/catalog';
 import { findAnyWorkout } from '@/lib/workouts/builder';
 import { WorkoutPlayer } from '@/components/workout/WorkoutPlayer';
 import { recordCompletion } from '../actions';
+import { getI18n } from '@/lib/i18n/server';
 
 export default async function WorkoutPage({ params }: { params: Promise<{ key: string }> }) {
+  const { t } = await getI18n();
   const { key } = await params;
   const w = findAnyWorkout(key);
   if (!w) notFound();
@@ -21,10 +23,10 @@ export default async function WorkoutPage({ params }: { params: Promise<{ key: s
   if (isStageWorkout(key) && !(await hasEntitlement('programmes'))) redirect('/you/membership');
   return (
     <main className="page space-y-4">
-      <Link href="/train" className="text-sm text-muted hover:text-ink">← Train</Link>
+      <Link href="/train" className="text-sm text-muted hover:text-ink">{t('← Train')}</Link>
       <div>
         <h1 className="text-[28px] leading-none">{w.name}</h1>
-        <p className="mt-2 text-muted">{workoutMinutes(w)} min · {w.focus} · {w.blocks.length} moves</p>
+        <p className="mt-2 text-muted">{t('{n} min', { n: workoutMinutes(w) })} · {t(w.focus)} · {t('{n} moves', { n: w.blocks.length })}</p>
       </div>
       <WorkoutPlayer workout={w} exitHref="/today" onComplete={recordCompletion.bind(null, w.key)} />
     </main>
