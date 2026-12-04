@@ -14,22 +14,28 @@ import { CheckinForm } from '@/components/member/CheckinForm';
 import { recoveryScore, sleepScore, effortScore, zoneFor, ZONES, average, checkinStreak, type Checkin } from '@/lib/daily/readiness';
 import { levelFor } from '@/lib/daily/game';
 import { ukToday, shiftDay, dayLabel } from '@/lib/daily/day';
+import { getI18n } from '@/lib/i18n/server';
+import { HTML_LANG } from '@/lib/i18n/config';
 
-export const metadata = { title: 'Your progress' };
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: t('Your progress') };
+}
 export const dynamic = 'force-dynamic';
 
-const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 
 type Reward = { id: string; title: string; description: string; partner: string | null; min_classes: number; claimed: boolean; places_left: number; my_classes: number };
 
 export default async function Progress({ searchParams }: { searchParams: Promise<{ e?: string; claimed?: string; checked?: string }> }) {
+  const { t, locale } = await getI18n();
   const user = await requireUser('/you/progress');
   const sp = await searchParams;
   if (!(await hasEntitlement('progress'))) {
-    return <UpgradeGate title="Progress">Daily recovery, sleep and effort scores, your weekly rings, levels, the weekly league and rewards.</UpgradeGate>;
+    return <UpgradeGate title={t('Progress')}>{t('Daily recovery, sleep and effort scores, your weekly rings, levels, the weekly league and rewards.')}</UpgradeGate>;
   }
   const daily = await loadDaily(user.id);
-  const p = computeProgress(daily.completions);
+  const tag = HTML_LANG[locale];
+  const p = computeProgress(daily.completions, new Date(), t);
   const supabase = await createClient();
   const today = ukToday();
   const [{ data }, { data: joined }, { data: checks }, { data: leagueRows }] = await Promise.all([
@@ -67,101 +73,101 @@ export default async function Progress({ searchParams }: { searchParams: Promise
   return (
     <main className="page space-y-5">
       <div>
-        <h1 className="text-[30px] leading-none">Progress</h1>
-        <p className="mt-2 text-muted">How recovered you are, how you slept and how much you have moved. Consistency, not the scales.</p>
+        <h1 className="text-[30px] leading-none">{t('Progress')}</h1>
+        <p className="mt-2 text-muted">{t('How recovered you are, how you slept and how much you have moved. Consistency, not the scales.')}</p>
       </div>
       {sp.e && <Notice tone="error">{sp.e}</Notice>}
-      {sp.claimed && <Notice tone="success" title="Reward claimed">Well earned. Your code and how to use it are below.</Notice>}
+      {sp.claimed && <Notice tone="success" title={t('Reward claimed')}>{t('Well earned. Your code and how to use it are below.')}</Notice>}
 
-      {sp.checked && <Notice tone="success" title="Check-in saved">Your scores for today are below.</Notice>}
+      {sp.checked && <Notice tone="success" title={t('Check-in saved')}>{t('Your scores for today are below.')}</Notice>}
 
       {/* Today's scores, from the daily check-in and what the member has done in the app. */}
       <section className="border border-white p-4">
-        <div className="flex items-center justify-between"><p className="eyebrow">Today</p><p className="text-xs text-muted">{checkinStreak(checkins.map((c) => c.day), today) ? `${checkinStreak(checkins.map((c) => c.day), today)}-day check-in streak` : dayLabel(today)}</p></div>
+        <div className="flex items-center justify-between"><p className="eyebrow">{t('Today')}</p><p className="text-xs text-muted">{checkinStreak(checkins.map((c) => c.day), today) ? t('{n}-day check-in streak', { n: checkinStreak(checkins.map((c) => c.day), today) }) : dayLabel(today, tag)}</p></div>
         <div className="mt-4 grid grid-cols-3 gap-2">
-          <Dial value={recovery} label="Recovery" caption={zone ? zone.label : 'Check in to see'} />
-          <Dial value={sleep} label="Sleep" caption={todayCheck ? `${todayCheck.sleep_hours}h` : 'Check in to see'} />
-          <Dial value={effort} label="Effort" caption={`${minutes7} min this week`} />
+          <Dial value={recovery} label={t('Recovery')} caption={zone ? t(zone.label) : t('Check in to see')} />
+          <Dial value={sleep} label={t('Sleep')} caption={todayCheck ? `${todayCheck.sleep_hours}h` : t('Check in to see')} />
+          <Dial value={effort} label={t('Effort')} caption={t('{n} min this week', { n: minutes7 })} />
         </div>
         {zone ? (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-stone pt-4">
-            <p className="min-w-0 flex-1 text-sm"><span className="font-bold">{zone.label}.</span> <span className="text-muted">{zone.advice}</span></p>
-            <Link href={zone.href} className="border border-ink px-4 py-2 text-xs font-bold uppercase hover:bg-ink hover:text-bg">{zone.cta}</Link>
+            <p className="min-w-0 flex-1 text-sm"><span className="font-bold">{t(zone.label)}.</span> <span className="text-muted">{t(zone.advice)}</span></p>
+            <Link href={zone.href} className="border border-ink px-4 py-2 text-xs font-bold uppercase hover:bg-ink hover:text-bg">{t(zone.cta)}</Link>
           </div>
-        ) : <p className="mt-4 border-t border-stone pt-4 text-sm text-muted">No watch needed. Answer six quick questions each morning and BAYSE works out your recovery and sleep scores, then suggests how hard to go today.</p>}
+        ) : <p className="mt-4 border-t border-stone pt-4 text-sm text-muted">{t('No watch needed. Answer six quick questions each morning and BAYSE works out your recovery and sleep scores, then suggests how hard to go today.')}</p>}
         <details className="mt-4 border-t border-stone pt-4" open={!todayCheck}>
-          <summary className="cursor-pointer font-bold">{todayCheck ? 'Change today’s check-in' : 'Do today’s check-in (20 seconds)'}</summary>
+          <summary className="cursor-pointer font-bold">{todayCheck ? t('Change today’s check-in') : t('Do today’s check-in (20 seconds)')}</summary>
           <div className="mt-4"><CheckinForm today={todayCheck} /></div>
         </details>
       </section>
 
       <section className="border border-stone p-4">
-        <div className="flex items-center justify-between"><p className="eyebrow">Recovery, last 7 days</p><p className="text-xs text-muted">{avgRecovery === null ? 'No check-ins yet' : `Average ${avgRecovery}${avgSleepHours === null ? '' : ` · ${avgSleepHours}h sleep`}`}</p></div>
-        <div className="mt-4 flex h-28 items-end gap-2" role="img" aria-label={`Recovery scores for the last 7 days: ${week.map((d) => (byDay.has(d) ? recoveryScore(byDay.get(d)!) : 'none')).join(', ')}`}>
+        <div className="flex items-center justify-between"><p className="eyebrow">{t('Recovery, last 7 days')}</p><p className="text-xs text-muted">{avgRecovery === null ? t('No check-ins yet') : `${t('Average {n}', { n: avgRecovery })}${avgSleepHours === null ? '' : ` · ${t('{n}h sleep', { n: avgSleepHours })}`}`}</p></div>
+        <div className="mt-4 flex h-28 items-end gap-2" role="img" aria-label={t('Recovery scores for the last 7 days: {scores}', { scores: week.map((d) => (byDay.has(d) ? recoveryScore(byDay.get(d)!) : '–')).join(', ') })}>
           {week.map((d) => {
             const score = byDay.has(d) ? recoveryScore(byDay.get(d)!) : null;
             return (
               <div key={d} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
                 <span className="text-[10px] text-muted">{score ?? ''}</span>
                 <div className={`w-full ${score === null ? 'border border-dashed border-stone' : d === today ? 'bg-white' : 'bg-stone'}`} style={{ height: `${score === null ? 6 : Math.max(6, score)}%` }} />
-                <span className="text-[10px] uppercase text-muted">{dayLabel(d).slice(0, 3)}</span>
+                <span className="text-[10px] uppercase text-muted">{new Intl.DateTimeFormat(tag, { timeZone: 'UTC', weekday: 'short' }).format(new Date(`${d}T00:00:00Z`))}</span>
               </div>
             );
           })}
         </div>
-        <p className="mt-3 text-xs text-muted">Private to you: nobody at BAYSE and no other member can see your check-ins. A guide to how you feel, not a medical measure.</p>
+        <p className="mt-3 text-xs text-muted">{t('Private to you: nobody at BAYSE and no other member can see your check-ins. A guide to how you feel, not a medical measure.')}</p>
       </section>
 
       <section className="border border-stone p-4">
-        <div className="flex items-center justify-between"><p className="eyebrow">This week’s rings</p><p className="text-xs text-muted">{g.closed} of 3 closed</p></div>
+        <div className="flex items-center justify-between"><p className="eyebrow">{t('This week’s rings')}</p><p className="text-xs text-muted">{t('{n} of 3 closed', { n: g.closed })}</p></div>
         <div className="mt-3 flex items-center gap-5">
           <Rings rings={g.rings} />
           <ul className="min-w-0 flex-1 space-y-2 text-sm">
             {g.rings.map((r, i) => (
               <li key={r.key} className="flex items-center gap-2">
                 <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: ['#ffffff', '#b9b9b9', '#7d7d7d'][i] }} />
-                <span className="min-w-0"><span className="font-bold">{r.label}</span> <span className="text-muted">{r.value} of {r.goal} {r.unit}{r.value >= r.goal ? ' ✓' : ''}</span></span>
+                <span className="min-w-0"><span className="font-bold">{t(r.label)}</span> <span className="text-muted">{t('{value} of {goal}', { value: r.value, goal: r.goal })} {t(r.unit)}{r.value >= r.goal ? ' ✓' : ''}</span></span>
               </li>
             ))}
           </ul>
         </div>
-        <p className="mt-3 text-xs text-muted">{g.closed === 3 ? 'All three rings closed. Brilliant week.' : 'Finish sessions to fill Move and Minutes. Join a live class to close Live.'}</p>
+        <p className="mt-3 text-xs text-muted">{g.closed === 3 ? t('All three rings closed. Brilliant week.') : t('Finish sessions to fill Move and Minutes. Join a live class to close Live.')}</p>
       </section>
 
       <section className="border border-stone p-4">
         <div className="flex items-end justify-between gap-3">
-          <div><p className="eyebrow">Level {g.levelNumber}</p><p className="text-2xl font-bold leading-tight">{g.level}</p></div>
-          <div className="text-right"><p className="text-[32px] font-bold leading-none">{g.points}</p><p className="text-xs text-muted">points · +{g.weekPoints} this week</p></div>
+          <div><p className="eyebrow">{t('Level {n}', { n: g.levelNumber })}</p><p className="text-2xl font-bold leading-tight">{g.level}</p></div>
+          <div className="text-right"><p className="text-[32px] font-bold leading-none">{g.points}</p><p className="text-xs text-muted">{t('points · +{n} this week', { n: g.weekPoints })}</p></div>
         </div>
         {g.nextLevel && <>
           <div className="mt-3 h-1.5 bg-stone"><div className="h-full bg-white" style={{ width: `${Math.max(2, Math.min(100, g.nextLevel.progress * 100))}%` }} /></div>
-          <p className="mt-2 text-xs text-muted">{g.nextLevel.pointsToGo} points to {g.nextLevel.name}</p>
+          <p className="mt-2 text-xs text-muted">{t('{n} points to {level}', { n: g.nextLevel.pointsToGo, level: g.nextLevel.name })}</p>
         </>}
         <p className="mt-3 text-lg" aria-label={`${g.stars} stars`}>{g.stars > 0 ? '★'.repeat(Math.min(g.stars, 12)) : '☆'}{g.stars > 12 ? ` +${g.stars - 12}` : ''} <span className="text-xs text-muted">{g.stars} {g.stars === 1 ? 'star' : 'stars'} · one for every week you hit your goal</span></p>
-        <p className="mt-2 text-xs text-muted">{POINTS.session} points for every session, {POINTS.live} for every live class you join, and {POINTS.goalWeek} bonus when you hit your weekly goal.</p>
+        <p className="mt-2 text-xs text-muted">{t('{session} points for every session, {live} for every live class you join, and {bonus} bonus when you hit your weekly goal.', { session: POINTS.session, live: POINTS.live, bonus: POINTS.goalWeek })}</p>
       </section>
 
       <section id="league" className="scroll-mt-16 border border-stone p-4">
-        <div className="flex items-center justify-between"><p className="eyebrow">This week’s league</p><p className="text-xs text-muted">Resets every Monday</p></div>
-        <p className="mt-2 text-sm text-muted">{myPlace >= 0 ? `You are ${ordinal(myPlace + 1)} of ${league.filter((r) => r.week_points > 0).length} this week.` : 'Finish a session or join a live class this week to get on the board.'} Points for showing up, never for weight or looks.</p>
+        <div className="flex items-center justify-between"><p className="eyebrow">{t('This week’s league')}</p><p className="text-xs text-muted">{t('Resets every Monday')}</p></div>
+        <p className="mt-2 text-sm text-muted">{myPlace >= 0 ? t('You are number {place} of {total} this week.', { place: myPlace + 1, total: league.filter((r) => r.week_points > 0).length }) : t('Finish a session or join a live class this week to get on the board.')} {t('Points for showing up, never for weight or looks.')}</p>
         {league.filter((r) => r.week_points > 0).length ? (
           <ol className="mt-3 divide-y divide-stone border-y border-stone">
             {league.filter((r) => r.week_points > 0).slice(0, 10).map((r, i) => (
               <li key={r.user_id} className={`flex items-center gap-3 py-2 ${r.is_me ? 'font-bold' : ''}`}>
                 <span className="w-6 shrink-0 text-center text-sm text-muted">{i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
                 <span className="min-w-0 flex-1 truncate">{r.is_me ? 'You' : r.display_name}<span className="ml-2 rounded-full border border-stone px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-muted">{levelFor(r.points).name}</span></span>
-                <span className="shrink-0 text-sm">{r.week_points} pts</span>
+                <span className="shrink-0 text-sm">{t('{n} pts', { n: r.week_points })}</span>
               </li>
             ))}
           </ol>
-        ) : <p className="mt-3 border border-dashed border-stone p-4 text-sm text-muted">Nobody is on the board yet this week. Be the first.</p>}
+        ) : <p className="mt-3 border border-dashed border-stone p-4 text-sm text-muted">{t('Nobody is on the board yet this week. Be the first.')}</p>}
         <details className="mt-3">
-          <summary className="cursor-pointer text-sm font-bold">All the levels</summary>
+          <summary className="cursor-pointer text-sm font-bold">{t('All the levels')}</summary>
           <ol className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
-            {LEVELS.map((l, i) => <li key={l.name} className={`flex justify-between border px-3 py-1.5 ${i + 1 === g.levelNumber ? 'border-ink font-bold' : 'border-stone text-muted'}`}><span>Level {i + 1} · {l.name}</span><span>{l.at} pts</span></li>)}
+            {LEVELS.map((l, i) => <li key={l.name} className={`flex justify-between border px-3 py-1.5 ${i + 1 === g.levelNumber ? 'border-ink font-bold' : 'border-stone text-muted'}`}><span>{t('Level {n}', { n: i + 1 })} · {l.name}</span><span>{t('{n} pts', { n: l.at })}</span></li>)}
           </ol>
         </details>
-        <p className="mt-3 text-xs text-muted">Other members see your display name, level and points for the week. <Link href="/community/settings" className="underline">Hide me from the league</Link></p>
+        <p className="mt-3 text-xs text-muted">{t('Other members see your display name, level and points for the week.')} <Link href="/community/settings" className="underline">{t('Hide me from the league')}</Link></p>
       </section>
 
       <div className="grid grid-cols-3 gap-px border border-stone bg-stone text-center">
@@ -171,8 +177,8 @@ export default async function Progress({ searchParams }: { searchParams: Promise
       </div>
 
       <section className="border border-stone p-4">
-        <div className="flex items-center justify-between"><p className="eyebrow">Sessions per week</p><p className="text-xs text-muted">Goal: {daily.weeklyGoal}</p></div>
-        <div className="mt-4 flex h-32 items-end gap-2" role="img" aria-label={`Sessions in the last 8 weeks: ${p.perWeek.join(', ')}`}>
+        <div className="flex items-center justify-between"><p className="eyebrow">{t('Sessions per week')}</p><p className="text-xs text-muted">{t('Goal: {n}', { n: daily.weeklyGoal })}</p></div>
+        <div className="mt-4 flex h-32 items-end gap-2" role="img" aria-label={t('Sessions in the last 8 weeks: {counts}', { counts: p.perWeek.join(', ') })}>
           {p.perWeek.map((n, i) => (
             <div key={i} className="flex flex-1 flex-col items-center gap-1">
               <span className="text-[10px] text-muted">{n || ''}</span>
@@ -180,12 +186,12 @@ export default async function Progress({ searchParams }: { searchParams: Promise
             </div>
           ))}
         </div>
-        <p className="mt-2 flex justify-between text-[10px] uppercase tracking-[0.1em] text-muted"><span>8 weeks ago</span><span>This week</span></p>
-        <p className="mt-3 text-sm text-muted">Best streak: {p.best} {p.best === 1 ? 'week' : 'weeks'}. {p.daysSince === null ? 'Finish your first class to start.' : p.daysSince === 0 ? 'You moved today.' : `Last session ${p.daysSince} day${p.daysSince === 1 ? '' : 's'} ago.`}</p>
+        <p className="mt-2 flex justify-between text-[10px] uppercase tracking-[0.1em] text-muted"><span>{t('8 weeks ago')}</span><span>{t('This week')}</span></p>
+        <p className="mt-3 text-sm text-muted">{p.best === 1 ? t('Best streak: 1 week.') : t('Best streak: {n} weeks.', { n: p.best })} {p.daysSince === null ? t('Finish your first class to start.') : p.daysSince === 0 ? t('You moved today.') : p.daysSince === 1 ? t('Last session 1 day ago.') : t('Last session {n} days ago.', { n: p.daysSince })}</p>
       </section>
 
       <section className="space-y-2">
-        <p className="eyebrow">Milestones</p>
+        <p className="eyebrow">{t('Milestones')}</p>
         <ul className="grid grid-cols-2 gap-2">
           {[...earned, ...next].map((m) => (
             <li key={m.key} className={`border p-3 ${m.earned ? 'border-white' : 'border-dashed border-stone text-muted'}`}>
@@ -197,7 +203,7 @@ export default async function Progress({ searchParams }: { searchParams: Promise
       </section>
 
       <section className="space-y-2">
-        <p className="eyebrow">BAYSE Rewards</p>
+        <p className="eyebrow">{t('BAYSE Rewards')}</p>
         {rewards.length ? (
           <ul className="space-y-2">
             {rewards.map((r) => {
@@ -208,16 +214,16 @@ export default async function Progress({ searchParams }: { searchParams: Promise
                   <p className="mt-1 text-sm text-muted">{r.description}</p>
                   <div className="mt-3 h-1 bg-stone"><div className="h-full bg-white" style={{ width: `${Math.min(100, (r.my_classes / r.min_classes) * 100)}%` }} /></div>
                   <div className="mt-2 flex items-center justify-between gap-3 text-sm">
-                    <span className="text-muted">{Math.min(r.my_classes, r.min_classes)} of {r.min_classes} classes{r.places_left < 20 && !r.claimed ? ` · ${r.places_left} left` : ''}</span>
+                    <span className="text-muted">{t('{done} of {goal} classes', { done: Math.min(r.my_classes, r.min_classes), goal: r.min_classes })}{r.places_left < 20 && !r.claimed ? ` · ${t('{n} left', { n: r.places_left })}` : ''}</span>
                     {r.claimed
-                      ? <span className="text-xs font-bold uppercase">Claimed</span>
+                      ? <span className="text-xs font-bold uppercase">{t('Claimed')}</span>
                       : ready && r.places_left > 0
-                        ? <form action={claimReward}><input type="hidden" name="offer_id" value={r.id} /><button className="border border-ink px-3 py-1.5 text-xs font-bold uppercase hover:bg-ink hover:text-bg">Claim</button></form>
-                        : <span className="text-xs text-muted">{r.places_left > 0 ? 'Keep going' : 'All claimed'}</span>}
+                        ? <form action={claimReward}><input type="hidden" name="offer_id" value={r.id} /><button className="border border-ink px-3 py-1.5 text-xs font-bold uppercase hover:bg-ink hover:text-bg">{t('Claim')}</button></form>
+                        : <span className="text-xs text-muted">{r.places_left > 0 ? t('Keep going') : t('All claimed')}</span>}
                   </div>
                   {r.claimed && codes.get(r.id) && (
                     <div className="mt-3 border border-white p-3 text-sm">
-                      {codes.get(r.id)!.code && <p>Your code: <span className="font-mono font-bold">{codes.get(r.id)!.code}</span></p>}
+                      {codes.get(r.id)!.code && <p>{t('Your code:')} <span className="font-mono font-bold">{codes.get(r.id)!.code}</span></p>}
                       {codes.get(r.id)!.how && <p className="mt-1 text-muted">{codes.get(r.id)!.how}</p>}
                     </div>
                   )}
@@ -225,7 +231,7 @@ export default async function Progress({ searchParams }: { searchParams: Promise
               );
             })}
           </ul>
-        ) : <p className="border border-dashed border-stone p-4 text-sm text-muted">Rewards for consistency are on the way. Every class you finish already counts towards them.</p>}
+        ) : <p className="border border-dashed border-stone p-4 text-sm text-muted">{t('Rewards for consistency are on the way. Every class you finish already counts towards them.')}</p>}
       </section>
     </main>
   );

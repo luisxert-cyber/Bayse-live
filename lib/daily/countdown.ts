@@ -1,3 +1,4 @@
+import { makeT, type Translate } from '../i18n/translate';
 // The "next live class" countdown bar at the top of the member app.
 // Pure logic only (no React, no database) so it can be unit tested. Class times are UK time.
 
@@ -43,13 +44,16 @@ export function countdownText(ms: number): string {
 /** "7pm", "9:30am" from a database time such as "19:00:00". */
 export const prettyTime = (t: string) => { const h = Number(t.slice(0, 2)); const m = t.slice(3, 5); return `${h % 12 || 12}${m === '00' ? '' : `:${m}`}${h < 12 ? 'am' : 'pm'}`; };
 
+/** The time as each language writes it: "7pm" in English, "19:00" everywhere else. Always UK time. */
+export const clockTime = (t: string, locale = 'en') => (locale === 'en' ? prettyTime(t) : t.slice(0, 5));
+
 /** Today's date in the UK as YYYY-MM-DD, whatever time zone the phone is in. */
 export const ukDate = (nowMs: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(nowMs));
 
 /** "Today 7pm", "Tomorrow 7am", "Sat 9am". */
-export function whenLabel(s: BarSlot, nowMs: number): string {
+export function whenLabel(s: BarSlot, nowMs: number, t: Translate = makeT(null), locale = 'en'): string {
   const today = ukDate(nowMs);
   const tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-  const day = s.date === today ? 'Today' : s.date === tomorrow ? 'Tomorrow' : new Date(`${s.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
-  return `${day} ${prettyTime(s.time)}`;
+  const day = s.date === today ? t('Today') : s.date === tomorrow ? t('Tomorrow') : new Date(`${s.date}T12:00:00Z`).toLocaleDateString(locale === 'en' ? 'en-GB' : locale, { weekday: 'short', timeZone: 'UTC' });
+  return `${day} ${clockTime(s.time, locale)}`;
 }

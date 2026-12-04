@@ -37,7 +37,8 @@ Live classes stay in English.
 | 2c | Public pages: pricing, features, community, who it's for, free trial, live classes, classes, programmes, instructors, reformer, benefits, questions, workout builder preview | Live (hidden) |
 | 2d | Blog, legal pages (terms, privacy, community guidelines), instructor profile pages | Not started |
 | 3 | Sign-up, plan questionnaire, health check and agreement, choosing and paying for a membership (Stripe's own form follows the language too), confirmation, sign-in, password reset, device limit | Built, in review. The translated health and safety agreement has not been checked by a lawyer; programme names and descriptions on the recommendation screen come from the database and stay English until stage 5 |
-| 4 | Member area (Today, Train, Live, Community, Nourish, You) and the live class room | Not started |
+| 4a | Member area: bottom tabs, live countdown bar, trial banner, install prompt, Today (with the daily suggestion), You (bookings, membership and billing, cancel, 1-to-1s, progress, devices, health, personalise, privacy). Membership money shows in the currency the member pays in | Built, in review |
+| 4b | Member area: Train, Live (and booking a single class), Community, Nourish, My coach, and the live class room | Not started |
 | 5 | Content held in the database (programmes, class names, recipes), emails, legal pages | Not started |
 | 6 | Search: sitemap and language links for each page, translated page titles; then switch `LANGUAGES_LIVE` on | Not started |
 

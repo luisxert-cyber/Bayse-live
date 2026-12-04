@@ -1,6 +1,7 @@
 // BAYSE points, stars and rings: a lighter way to see progress for members who do not want to track numbers.
 // Pure functions worked out from finished workouts and joined live classes. Nothing about weight or food.
 import { weekIndex, type Completion } from './progress';
+import { tx } from '../i18n/translate';
 
 export type LiveJoin = { minutes: number; at: string };
 
@@ -37,9 +38,9 @@ export function computeGame(sessions: Completion[], live: LiveJoin[], weeklyGoal
     level: LEVELS[levelIndex].name, levelNumber: levelIndex + 1,
     nextLevel: nextLevel ? { name: nextLevel.name, pointsToGo: nextLevel.at - points, progress: (points - LEVELS[levelIndex].at) / (nextLevel.at - LEVELS[levelIndex].at) } : null,
     rings: [
-      { key: 'move', label: 'Move', value: week.length, goal, unit: week.length === 1 ? 'session' : 'sessions' },
-      { key: 'minutes', label: 'Minutes', value: weekMinutes, goal: minutesGoal, unit: 'min' },
-      { key: 'live', label: 'Live', value: weekLive, goal: 1, unit: weekLive === 1 ? 'live class' : 'live classes' },
+      { key: 'move', label: tx('Move'), value: week.length, goal, unit: week.length === 1 ? tx('session') : tx('sessions') },
+      { key: 'minutes', label: tx('Minutes'), value: weekMinutes, goal: minutesGoal, unit: tx('min') },
+      { key: 'live', label: tx('Live'), value: weekLive, goal: 1, unit: weekLive === 1 ? tx('live class') : tx('live classes') },
     ],
     closed: [week.length >= goal, weekMinutes >= minutesGoal, weekLive >= 1].filter(Boolean).length,
   };

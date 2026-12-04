@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth/session';
-import { loadMember, fmtDateY as fmtDate } from '@/lib/data/member';
+import { loadMember, fmtDateY } from '@/lib/data/member';
+import { HTML_LANG } from '@/lib/i18n/config';
+import { rich } from '@/lib/i18n/rich';
+import { money, isCurrency } from '@/lib/billing/currency';
 import { Card, Notice, buttonClass } from '@/components/ui';
 import { openBillingPortal } from '../actions';
 import { requestStudioLink, redeemStudioCode } from './actions';
@@ -12,18 +15,20 @@ import { referralLink } from '@/lib/billing/referral-math';
 import { siteOrigin } from '@/lib/supabase/link';
 import { ReferFriend } from '@/components/you/ReferFriend';
 import { getStripe } from '@/lib/billing/stripe';
-import { INTERVAL_LABEL, billedText, gbp, isSellablePlan } from '@/lib/billing/offer-math';
+import { INTERVAL_LABEL, billedText, isSellablePlan } from '@/lib/billing/offer-math';
 import { nextPaymentFromPreview, nextPaymentFromRecord, type NextPayment } from '@/lib/billing/next-payment';
+import { tx } from '@/lib/i18n/translate';
+import { getI18n } from '@/lib/i18n/server';
 
 type StudioLink = { status: string; tier: string; verified_until: string | null; ended_at: string | null; studios: { name: string } | null };
 const NOTICE_DAYS = 28;
 const CODE_MSG: Record<string, string> = {
-  invalid: 'That code was not recognised. Check it and try again: codes look like BOLT-AB12CD34.',
-  used: 'That code has already been used. Ask your studio team for a new one.',
-  expired: 'That code has expired. Ask your studio team for a new one.',
-  already: 'Your studio membership is already linked to this account.',
-  slow_down: 'Too many tries. Please wait an hour and try again, or ask your studio team.',
-  failed: 'We could not check that code just now. Please try again.',
+  invalid: tx('That code was not recognised. Check it and try again: codes look like BOLT-AB12CD34.'),
+  used: tx('That code has already been used. Ask your studio team for a new one.'),
+  expired: tx('That code has expired. Ask your studio team for a new one.'),
+  already: tx('Your studio membership is already linked to this account.'),
+  slow_down: tx('Too many tries. Please wait an hour and try again, or ask your studio team.'),
+  failed: tx('We could not check that code just now. Please try again.'),
 };
 type Billing = {
   stripe_subscription_id: string; status: string; trial_end: string | null; current_period_end: string | null; cancel_at_period_end: boolean; cancel_at: string | null;
@@ -33,15 +38,19 @@ type Billing = {
 type Friend = { friend_name: string; joined_at: string; reward_status: string; reward_to: string | null };
 const addDays = (iso: string, days: number) => new Date(new Date(iso).getTime() + days * 86_400_000).toISOString();
 
-export const metadata = { title: 'Membership' };
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: t('Membership') };
+}
 export const dynamic = 'force-dynamic';
 
 const STATUS: Record<string, string> = {
-  trialing: 'Free trial', active: 'Active', past_due: 'Payment overdue', unpaid: 'Unpaid', canceled: 'Cancelled',
-  incomplete: 'Not completed', incomplete_expired: 'Expired', paused: 'Paused',
+  trialing: tx('Free trial'), active: tx('Active'), past_due: tx('Payment overdue'), unpaid: tx('Unpaid'), canceled: tx('Cancelled'),
+  incomplete: tx('Not completed'), incomplete_expired: tx('Expired'), paused: tx('Paused'),
 };
 
 export default async function Membership({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const { t, locale } = await getI18n();
   const sp = await searchParams;
   const user = await requireUser('/you/membership');
   const supabase = await createClient();
@@ -102,6 +111,10 @@ export default async function Membership({ searchParams }: { searchParams: Promi
       if (sibling) switchTo = { interval: other, amount_pence: sibling.amount_pence as number };
     }
   }
+  // Dates in the member's language; money in the currency the membership is paid in.
+  const fmtDate = (iso: string) => fmtDateY(iso, new Date(), HTML_LANG[locale]);
+  const cur = isCurrency(bill?.prices?.currency) ? bill.prices.currency : 'gbp';
+  const pay = (minor: number) => money(minor, cur, locale);
   const legacy = Boolean(bill?.plans && !isSellablePlan(bill.plans.key, bill.plans.sellable));
   let refCode: unknown = null;
   let friends: Friend[] = [];
@@ -115,124 +128,124 @@ export default async function Membership({ searchParams }: { searchParams: Promi
   const weeksWaiting = friends.length - weeksAdded;
   return (
     <main className="page space-y-5">
-      <Link href="/you" className="text-sm text-muted hover:text-ink">← You</Link>
-      <h1 className="text-xl font-semibold">Membership and billing</h1>
-      {sp.cancel === 'done' && <Notice tone="success" title="Membership cancelled">It is confirmed below, with the date it ends.</Notice>}
-      {sp.cancel === 'received' && <Notice tone="success" title="Cancellation received">We have your cancellation and will confirm it shortly. You do not need to do anything else.</Notice>}
-      {sp.cancel === 'already' && <Notice>Your membership is already cancelled.</Notice>}
-      {sp.error === 'portal' && <Notice tone="error">We could not open billing right now. Please try again. To cancel, use “Cancel membership” below: it does not need this.</Notice>}
-      {sp.error === 'no_customer' && <Notice>You do not have a paid membership yet.</Notice>}
-      {sp.already && <Notice>You already have an active membership.</Notice>}
-      {sp.studio === 'requested' && <Notice tone="success" title="Request sent">Your studio will confirm your membership. Your included access and member prices switch on as soon as they do.</Notice>}
-      {sp.studio === 'exists' && <Notice>You have already asked to link that studio. If it has been a while, speak to your studio team.</Notice>}
-      {sp.code === 'ok' && <Notice tone="success" title="Code accepted">Your studio membership is linked. BAYSE Foundation is now included free, and Inner Circle is at the studio member price.</Notice>}
-      {sp.code && sp.code !== 'ok' && <Notice tone="error">{CODE_MSG[sp.code] ?? CODE_MSG.failed}</Notice>}
-      {(sp.studio === 'invalid' || sp.studio === 'failed') && <Notice tone="error">We could not send that request. Please choose your studio and membership and try again.</Notice>}
+      <Link href="/you" className="text-sm text-muted hover:text-ink">{t('← You')}</Link>
+      <h1 className="text-xl font-semibold">{t('Membership and billing')}</h1>
+      {sp.cancel === 'done' && <Notice tone="success" title={t('Membership cancelled')}>{t('It is confirmed below, with the date it ends.')}</Notice>}
+      {sp.cancel === 'received' && <Notice tone="success" title={t('Cancellation received')}>{t('We have your cancellation and will confirm it shortly. You do not need to do anything else.')}</Notice>}
+      {sp.cancel === 'already' && <Notice>{t('Your membership is already cancelled.')}</Notice>}
+      {sp.error === 'portal' && <Notice tone="error">{t('We could not open billing right now. Please try again. To cancel, use “Cancel membership” below: it does not need this.')}</Notice>}
+      {sp.error === 'no_customer' && <Notice>{t('You do not have a paid membership yet.')}</Notice>}
+      {sp.already && <Notice>{t('You already have an active membership.')}</Notice>}
+      {sp.studio === 'requested' && <Notice tone="success" title={t('Request sent')}>{t('Your studio will confirm your membership. Your included access and member prices switch on as soon as they do.')}</Notice>}
+      {sp.studio === 'exists' && <Notice>{t('You have already asked to link that studio. If it has been a while, speak to your studio team.')}</Notice>}
+      {sp.code === 'ok' && <Notice tone="success" title={t('Code accepted')}>{t('Your studio membership is linked. BAYSE Foundation is now included free, and Inner Circle is at the studio member price.')}</Notice>}
+      {sp.code && sp.code !== 'ok' && <Notice tone="error">{t(CODE_MSG[sp.code] ?? CODE_MSG.failed)}</Notice>}
+      {(sp.studio === 'invalid' || sp.studio === 'failed') && <Notice tone="error">{t('We could not send that request. Please choose your studio and membership and try again.')}</Notice>}
 
       {studioMember && (
         <Card className="border-ink">
-          <p className="eyebrow">BAYSE studio member</p>
-          <h2 className="mt-1 text-lg font-semibold">Your BAYSE Studio Membership Includes BAYSE Club</h2>
-          <p className="mt-2 text-sm text-muted">Enjoy your complimentary Foundation membership: the workout builder and the community. Add on-demand classes, live classes, your personal plan, nutrition and progress with Inner Circle at half price.</p>
+          <p className="eyebrow">{t('BAYSE studio member')}</p>
+          <h2 className="mt-1 text-lg font-semibold">{t('Your BAYSE Studio Membership Includes BAYSE Club')}</h2>
+          <p className="mt-2 text-sm text-muted">{t('Enjoy your complimentary Foundation membership: the workout builder and the community. Add on-demand classes, live classes, your personal plan, nutrition and progress with Inner Circle at half price.')}</p>
           {!s && offers.length > 0 && (
             <div className="mt-4 space-y-3 border-t border-stone pt-4">
-              <p className="eyebrow">Upgrade options · 50% studio member discount</p>
+              <p className="eyebrow">{t('Upgrade options · 50% studio member discount')}</p>
               {offers.map((o) => (
                 <div key={o.plans?.key} className="text-sm">
-                  <p className="font-medium">Upgrade to {(o.plans?.name ?? '').replace(/^BAYSE /, '')} — {formatPence(o.amount_pence, o.currency)} / 28 days</p>
-                  <p className="text-muted">Your exclusive BAYSE studio member price.</p>
+                  <p className="font-medium">{t('Upgrade to {plan} — {price} / 28 days', { plan: (o.plans?.name ?? '').replace(/^BAYSE /, ''), price: formatPence(o.amount_pence, o.currency) })}</p>
+                  <p className="text-muted">{t('Your exclusive BAYSE studio member price.')}</p>
                 </div>
               ))}
-              <Link href="/join" className={`${buttonClass('primary')} mt-1`}>See my member upgrades</Link>
+              <Link href="/join" className={`${buttonClass('primary')} mt-1`}>{t('See my member upgrades')}</Link>
             </div>
           )}
         </Card>
       )}
       {!studioMember && ended?.ended_at && (
-        <Notice tone="warning" title="Your studio membership has ended">
-          Your included BAYSE Foundation access stays on until {fmtDate(addDays(ended.ended_at, NOTICE_DAYS))}.
-          {onStudioPrice && s?.current_period_end ? <> Your studio member price ends with your paid period on {fmtDate(s.current_period_end)}. Nothing more will be taken at that price, and your payment is never raised without your agreement.</> : null}
+        <Notice tone="warning" title={t('Your studio membership has ended')}>
+          {t('Your included BAYSE Foundation access stays on until {date}.', { date: fmtDate(addDays(ended.ended_at, NOTICE_DAYS)) })}
+          {onStudioPrice && s?.current_period_end ? <> {t('Your studio member price ends with your paid period on {date}. Nothing more will be taken at that price, and your payment is never raised without your agreement.', { date: fmtDate(s.current_period_end) })}</> : null}
           {' '}To carry on after that, choose a standard-price membership.
         </Notice>
       )}
       <Card>
-        <p className="eyebrow">Digital membership</p>
+        <p className="eyebrow">{t('Digital membership')}</p>
         {s ? (
           <div className="mt-2 space-y-1">
-            <p className="font-medium" data-plan>{bill?.plans?.name ?? s.plans?.name ?? 'BAYSE membership'}{bill?.prices && (bill.prices.billing_interval === 'year' || bill.prices.billing_interval === '28_days') ? ` · ${INTERVAL_LABEL[bill.prices.billing_interval]}` : ''} · {STATUS[s.status] ?? s.status}</p>
-            {legacy && <p className="text-sm text-muted" data-legacy>This membership is no longer sold. Yours carries on exactly as you bought it, and you can manage it here as usual.</p>}
-            {s.trial_end && s.status === 'trialing' && <p className="text-sm text-muted">Free trial until {fmtDate(s.trial_end)}. Your first payment is taken then. You can cancel before then and you will not be charged.</p>}
+            <p className="font-medium" data-plan>{bill?.plans?.name ?? s.plans?.name ?? t('BAYSE membership')}{bill?.prices && (bill.prices.billing_interval === 'year' || bill.prices.billing_interval === '28_days') ? ` · ${t(INTERVAL_LABEL[bill.prices.billing_interval])}` : ''} · {STATUS[s.status] ? t(STATUS[s.status]) : s.status}</p>
+            {legacy && <p className="text-sm text-muted" data-legacy>{t('This membership is no longer sold. Yours carries on exactly as you bought it, and you can manage it here as usual.')}</p>}
+            {s.trial_end && s.status === 'trialing' && <p className="text-sm text-muted">{t('Free trial until {date}. Your first payment is taken then. You can cancel before then and you will not be charged.', { date: fmtDate(s.trial_end) })}</p>}
             {next && !cancelRequested && (
               <p className="text-sm" data-next-payment>
-                Next payment: <strong>{next.amountPence != null ? gbp(next.amountPence) : 'your membership price'}</strong>{next.at ? <> on <strong>{fmtDate(next.at)}</strong></> : null}
-                {bill?.prices ? <span className="text-muted"> · {billedText(bill.prices.billing_interval)}</span> : null}
+                {rich(next.at ? t('Next payment: <b>{price}</b> on <b>{date}</b>', { price: next.amountPence != null ? pay(next.amountPence) : t('your membership price'), date: fmtDate(next.at) }) : t('Next payment: <b>{price}</b>', { price: next.amountPence != null ? pay(next.amountPence) : t('your membership price') }), '')}
+                {bill?.prices ? <span className="text-muted"> · {t(billedText(bill.prices.billing_interval))}</span> : null}
               </p>
             )}
-            {ending && <p className="text-sm" data-ending>Cancelled. {s.status === 'trialing' ? 'Your trial ends' : 'Your membership ends'} on <strong>{fmtDate(ending)}</strong>{s.status === 'trialing' ? ' and you will not be charged.' : '.'}</p>}
-            {!ending && cancelRequested && <p className="text-sm" data-ending>Your cancellation has been received and is being confirmed. You do not need to do anything else.</p>}
+            {ending && <p className="text-sm" data-ending>{rich(s.status === 'trialing' ? t('Cancelled. Your trial ends on <b>{date}</b> and you will not be charged.', { date: fmtDate(ending) }) : t('Cancelled. Your membership ends on <b>{date}</b>.', { date: fmtDate(ending) }), '')}</p>}
+            {!ending && cancelRequested && <p className="text-sm" data-ending>{t('Your cancellation has been received and is being confirmed. You do not need to do anything else.')}</p>}
             <div className="flex flex-wrap gap-2 pt-3">
-              <form action={openBillingPortal}><button className={buttonClass('secondary')}>Billing and card</button></form>
+              <form action={openBillingPortal}><button className={buttonClass('secondary')}>{t('Billing and card')}</button></form>
               {switchTo && !ending && !cancelRequested && (
                 // Changing how you pay goes through the same place every other membership change does.
                 <form action={openBillingPortal}><input type="hidden" name="flow" value="switch" />
-                  <button className={buttonClass('secondary')} data-switch-interval={switchTo.interval}>{switchTo.interval === 'year' ? `Switch to annual · ${gbp(switchTo.amount_pence)} a year` : `Switch to every 28 days · ${gbp(switchTo.amount_pence)}`}</button>
+                  <button className={buttonClass('secondary')} data-switch-interval={switchTo.interval}>{switchTo.interval === 'year' ? t('Switch to annual · {price} a year', { price: pay(switchTo.amount_pence) }) : t('Switch to every 28 days · {price}', { price: pay(switchTo.amount_pence) })}</button>
                 </form>
               )}
-              {!ending && !cancelRequested && <Link href="/you/membership/cancel" className={buttonClass('quiet')} data-cancel-link>Cancel membership</Link>}
+              {!ending && !cancelRequested && <Link href="/you/membership/cancel" className={buttonClass('quiet')} data-cancel-link>{t('Cancel membership')}</Link>}
             </div>
           </div>
         ) : (
           <div className="mt-2">
             {returning ? (
-              <><p className="font-medium">Your membership has ended</p><p className="mt-1 text-sm text-muted">Choose a membership to carry on. Your plan and progress are saved.</p></>
+              <><p className="font-medium">{t('Your membership has ended')}</p><p className="mt-1 text-sm text-muted">{t('Choose a membership to carry on. Your plan and progress are saved.')}</p></>
             ) : (
-              <><p className="font-medium">Start your 7-day free trial</p><p className="mt-1 text-sm text-muted">Choose Foundation or Inner Circle, paid annually or every 28 days, and add your card. Nothing is taken for 7 days, and you can cancel any time before then.</p></>
+              <><p className="font-medium">{t('Start your 7-day free trial')}</p><p className="mt-1 text-sm text-muted">{t('Choose Foundation or Inner Circle, paid annually or every 28 days, and add your card. Nothing is taken for 7 days, and you can cancel any time before then.')}</p></>
             )}
-            <Link href="/join" className={`${buttonClass('primary')} mt-3`}>{returning ? 'Choose a membership' : 'Start free trial'}</Link>
+            <Link href="/join" className={`${buttonClass('primary')} mt-3`}>{returning ? t('Choose a membership') : t('Start free trial')}</Link>
           </div>
         )}
       </Card>
       {!studioMember && (
         <Card>
-          <p className="eyebrow">Already a BAYSE studio member?</p>
+          <p className="eyebrow">{t('Already a BAYSE studio member?')}</p>
           {pending ? (
             <>
-              <p className="mt-2 text-sm text-muted">Your request to link {pending.studios?.name ?? 'your studio'} is waiting for the studio to confirm it. Have a studio member code? Enter it to switch everything on now.</p>
+              <p className="mt-2 text-sm text-muted">{t('Your request to link {studio} is waiting for the studio to confirm it. Have a studio member code? Enter it to switch everything on now.', { studio: pending.studios?.name ?? t('your studio') })}</p>
               <form action={redeemStudioCode} className="mt-3 flex flex-wrap items-end gap-2">
-                <label className="block min-w-0 flex-1 text-sm">Your studio member code
-                  <input name="code" required maxLength={40} autoComplete="off" autoCapitalize="characters" placeholder="e.g. BOLT-AB12CD34" className="mt-1 block min-h-tap w-full rounded-2xl border border-stone bg-surface px-3 text-sm uppercase" />
+                <label className="block min-w-0 flex-1 text-sm">{t('Your studio member code')}
+                  <input name="code" required maxLength={40} autoComplete="off" autoCapitalize="characters" placeholder={t('e.g. BOLT-AB12CD34')} className="mt-1 block min-h-tap w-full rounded-2xl border border-stone bg-surface px-3 text-sm uppercase" />
                 </label>
-                <button className={buttonClass('primary')}>Use code</button>
+                <button className={buttonClass('primary')}>{t('Use code')}</button>
               </form>
             </>
           ) : (
             <>
-              <p className="mt-2 text-sm text-muted">Active £99 and £148 studio memberships include BAYSE Foundation free and half price on Inner Circle.</p>
+              <p className="mt-2 text-sm text-muted">{t('Active £99 and £148 studio memberships include BAYSE Foundation free and half price on Inner Circle.')}</p>
               <form action={redeemStudioCode} className="mt-3 flex flex-wrap items-end gap-2" data-studio-code>
-                <label className="block min-w-0 flex-1 text-sm">Your studio member code
-                  <input name="code" required maxLength={40} autoComplete="off" autoCapitalize="characters" placeholder="e.g. BOLT-AB12CD34" className="mt-1 block min-h-tap w-full rounded-2xl border border-stone bg-surface px-3 text-sm uppercase" />
+                <label className="block min-w-0 flex-1 text-sm">{t('Your studio member code')}
+                  <input name="code" required maxLength={40} autoComplete="off" autoCapitalize="characters" placeholder={t('e.g. BOLT-AB12CD34')} className="mt-1 block min-h-tap w-full rounded-2xl border border-stone bg-surface px-3 text-sm uppercase" />
                 </label>
-                <button className={buttonClass('primary')}>Use code</button>
+                <button className={buttonClass('primary')}>{t('Use code')}</button>
               </form>
-              <p className="mt-4 text-sm text-muted">No code? Ask at your studio, or tell us your studio below and your studio team will confirm it.</p>
+              <p className="mt-4 text-sm text-muted">{t('No code? Ask at your studio, or tell us your studio below and your studio team will confirm it.')}</p>
               <form action={requestStudioLink} className="mt-3 space-y-2">
-                <label className="block text-sm">Your studio
+                <label className="block text-sm">{t('Your studio')}
                   <select name="studio_id" required className="mt-1 block min-h-tap w-full rounded-2xl border border-stone bg-surface px-3 text-sm">
-                    <option value="">Choose a studio</option>
+                    <option value="">{t('Choose a studio')}</option>
                     {(studios ?? []).map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
                   </select>
                 </label>
-                <label className="block text-sm">Your studio membership
+                <label className="block text-sm">{t('Your studio membership')}
                   <select name="tier" required className="mt-1 block min-h-tap w-full rounded-2xl border border-stone bg-surface px-3 text-sm">
-                    <option value="studio_99">£99 membership</option>
-                    <option value="studio_148">£148 membership</option>
-                    <option value="other">Another membership or class pack</option>
+                    <option value="studio_99">{t('£99 membership')}</option>
+                    <option value="studio_148">{t('£148 membership')}</option>
+                    <option value="other">{t('Another membership or class pack')}</option>
                   </select>
                 </label>
-                <label className="block text-sm">Name or email your studio knows you by (optional)
+                <label className="block text-sm">{t('Name or email your studio knows you by (optional)')}
                   <input name="member_ref" maxLength={80} className="mt-1 block min-h-tap w-full rounded-2xl border border-stone bg-surface px-3 text-sm" />
                 </label>
-                <button className={buttonClass('secondary')}>Ask my studio to confirm</button>
+                <button className={buttonClass('secondary')}>{t('Ask my studio to confirm')}</button>
               </form>
             </>
           )}
@@ -240,32 +253,32 @@ export default async function Membership({ searchParams }: { searchParams: Promi
       )}
       {shareLink && (
         <Card id="refer">
-          <p className="eyebrow">Refer a friend</p>
-          <h2 className="mt-1 text-lg font-semibold">Give 7 days free. Get a free week.</h2>
-          <p className="mt-2 text-sm text-muted">Share your link. When a friend starts a membership with it, your next payment moves back a week. One free week for every friend who joins, with no limit.</p>
+          <p className="eyebrow">{t('Refer a friend')}</p>
+          <h2 className="mt-1 text-lg font-semibold">{t('Give 7 days free. Get a free week.')}</h2>
+          <p className="mt-2 text-sm text-muted">{t('Share your link. When a friend starts a membership with it, your next payment moves back a week. One free week for every friend who joins, with no limit.')}</p>
           <div className="mt-3"><ReferFriend link={shareLink} /></div>
           {friends.length > 0 && (
             <div className="mt-4 space-y-2 border-t border-stone pt-4 text-sm" data-referrals>
-              <p className="font-medium">{friends.length} {friends.length === 1 ? 'friend has' : 'friends have'} joined · {weeksAdded} free {weeksAdded === 1 ? 'week' : 'weeks'} added</p>
+              <p className="font-medium">{friends.length === 1 ? t('1 friend has joined') : t('{n} friends have joined', { n: friends.length })} · {weeksAdded === 1 ? t('1 free week added') : t('{n} free weeks added', { n: weeksAdded })}</p>
               <ul className="space-y-1 text-muted">
                 {friends.map((f, i) => (
-                  <li key={i}>{f.friend_name} joined {fmtDate(f.joined_at)} · {f.reward_status === 'applied' ? (f.reward_to ? `free week added, payment moved to ${fmtDate(f.reward_to)}` : 'free week added') : 'free week on its way'}</li>
+                  <li key={i}>{t('{name} joined {date}', { name: f.friend_name, date: fmtDate(f.joined_at) })} · {f.reward_status === 'applied' ? (f.reward_to ? t('free week added, payment moved to {date}', { date: fmtDate(f.reward_to) }) : t('free week added')) : t('free week on its way')}</li>
                 ))}
               </ul>
-              {weeksWaiting > 0 && <p className="text-muted">{ending ? 'A free week moves your next payment, so it cannot be added while your membership is cancelled.' : s?.status === 'past_due' ? 'Your free week will be added as soon as your overdue payment has gone through.' : 'A free week is still being added. It will show here shortly.'}</p>}
+              {weeksWaiting > 0 && <p className="text-muted">{ending ? t('A free week moves your next payment, so it cannot be added while your membership is cancelled.') : s?.status === 'past_due' ? t('Your free week will be added as soon as your overdue payment has gone through.') : t('A free week is still being added. It will show here shortly.')}</p>}
             </div>
           )}
         </Card>
       )}
       <Card>
-        <p className="eyebrow">Have a BAYSE code?</p>
-        <p className="mt-2 text-sm text-muted">Choose a membership, then tap &ldquo;Add promotion code&rdquo; on the payment step.</p>
+        <p className="eyebrow">{t('Have a BAYSE code?')}</p>
+        <p className="mt-2 text-sm text-muted">{t('Choose a membership, then tap “Add promotion code” on the payment step.')}</p>
       </Card>
       <Card>
-        <p className="eyebrow">What you can use</p>
+        <p className="eyebrow">{t('What you can use')}</p>
         {m.entitlements.size ? (
           <ul className="mt-2 grid grid-cols-2 gap-1 text-sm">{[...m.entitlements].sort().map((k) => <li key={k}>· {k.replace(/_/g, ' ')}</li>)}</ul>
-        ) : <p className="mt-2 text-sm text-muted">Nothing switched on yet.</p>}
+        ) : <p className="mt-2 text-sm text-muted">{t('Nothing switched on yet.')}</p>}
       </Card>
     </main>
   );

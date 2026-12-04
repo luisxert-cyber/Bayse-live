@@ -1,3 +1,4 @@
+import { tx } from '../i18n/translate';
 // BAYSE daily scores without a wearable. The member answers a 20-second check-in each morning
 // (sleep, energy, soreness, stress, mood) and BAYSE turns it, with what they have done in the app,
 // into three scores out of 100: Recovery, Sleep and Effort. Pure functions, so the app and tests agree.
@@ -28,9 +29,9 @@ export function effortScore(minutesLast7Days: number, weeklyGoalSessions: number
 
 export type Zone = 'ready' | 'steady' | 'restore';
 export const ZONES: Record<Zone, { label: string; advice: string; href: string; cta: string }> = {
-  ready: { label: 'Ready', advice: 'You are well recovered. A good day for a stronger session or a live class.', href: '/train', cta: 'Pick a session' },
-  steady: { label: 'Steady', advice: 'A normal day. Train as planned and listen to your body.', href: '/today', cta: 'See today’s session' },
-  restore: { label: 'Restore', advice: 'Your body is asking for an easier day. Try mobility or a gentle stretch, and an early night.', href: '/train', cta: 'Find something gentle' },
+  ready: { label: tx('Ready'), advice: tx('You are well recovered. A good day for a stronger session or a live class.'), href: '/train', cta: tx('Pick a session') },
+  steady: { label: tx('Steady'), advice: tx('A normal day. Train as planned and listen to your body.'), href: '/today', cta: tx('See today’s session') },
+  restore: { label: tx('Restore'), advice: tx('Your body is asking for an easier day. Try mobility or a gentle stretch, and an early night.'), href: '/train', cta: tx('Find something gentle') },
 };
 export const zoneFor = (recovery: number): Zone => (recovery >= 67 ? 'ready' : recovery >= 34 ? 'steady' : 'restore');
 
