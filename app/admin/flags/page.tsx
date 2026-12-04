@@ -17,7 +17,8 @@ export default async function Flags({ searchParams }: { searchParams: Promise<Re
       <h1 className="text-xl font-semibold">Feature flags</h1>
       {sp.ok && <Notice tone="success">Saved.</Notice>}
       {sp.error === 'confirm' && <Notice tone="warning" title="Confirmation needed">Type the flag name exactly to switch on {sp.key}. This affects real members or real money.</Notice>}
-      {sp.error && sp.error !== 'confirm' && <Notice tone="error">Not allowed.</Notice>}
+      {sp.error === 'email_config' && <Notice tone="error" title="Email service is not configured">Add RESEND_API_KEY and SUPABASE_SERVICE_ROLE_KEY in Netlify before switching on member emails.</Notice>}
+      {sp.error && !['confirm', 'email_config'].includes(sp.error) && <Notice tone="error">Not allowed.</Notice>}
       <Card className="p-0">
         <ul className="divide-y divide-stone">
           {data?.map((f) => {

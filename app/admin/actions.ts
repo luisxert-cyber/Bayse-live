@@ -107,6 +107,9 @@ export async function setFlag(form: FormData) {
   const key = z.string().regex(/^[a-z_]+$/).safeParse(form.get('key'));
   const enabled = form.get('enabled') === 'true';
   if (!key.success) redirect('/admin/flags?error=invalid');
+  if (enabled && key.data === 'member_emails' && (!process.env.RESEND_API_KEY?.trim() || !process.env.SUPABASE_SERVICE_ROLE_KEY?.trim())) {
+    redirect('/admin/flags?error=email_config');
+  }
   // These flags control real-world effects (real money, real emails); they need an explicit typed confirmation.
   if (enabled && ['live_billing', 'member_emails', 'single_class_sales'].includes(key.data) && form.get('confirm') !== key.data) {
     redirect(`/admin/flags?error=confirm&key=${key.data}`);

@@ -2,7 +2,7 @@ import 'server-only';
 
 import { createAdminClient } from '@/lib/supabase/admin';
 import { publicEnv } from '@/lib/env';
-import { sendResendEmail } from './resend';
+import { ResendEmailError, sendResendEmail } from './resend';
 import { renderMemberEmail, type MemberEmailData, type MemberEmailKind } from './templates';
 
 export type MemberEmailResult = 'sent' | 'duplicate' | 'skipped' | 'failed';
@@ -27,6 +27,17 @@ const validEmail = (value: string | null | undefined) => {
  * because an email provider is temporarily unavailable.
  */
 export async function sendMemberEmail(args: SendMemberEmailArgs): Promise<MemberEmailResult> {
+  try {
+    return await sendMemberEmailInternal(args);
+  } catch {
+    // Email is a side effect. Missing configuration or a database problem must not interrupt
+    // account creation, booking, class management or a verified Stripe webhook.
+    console.error('[email] member delivery could not be prepared.');
+    return 'failed';
+  }
+}
+
+async function sendMemberEmailInternal(args: SendMemberEmailArgs): Promise<MemberEmailResult> {
   const admin = createAdminClient();
   const { data: flag, error: flagError } = await admin.from('feature_flags').select('enabled').eq('key', 'member_emails').maybeSingle();
   if (flagError) {
@@ -75,13 +86,19 @@ export async function sendMemberEmail(args: SendMemberEmailArgs): Promise<Member
   if (claimError || !claimed) return 'duplicate';
 
   try {
-    const { id } = await sendResendEmail({ to, subject: rendered.subject, text: rendered.text, html: rendered.html });
+    const { id } = await sendResendEmail({
+      to,
+      subject: rendered.subject,
+      text: rendered.text,
+      html: rendered.html,
+      idempotencyKey: `bayse-member-email/${delivery.id}`,
+    });
     await admin.from('email_deliveries').update({ status: 'sent', provider_id: id, sent_at: new Date().toISOString(), error: null }).eq('id', delivery.id);
     return 'sent';
   } catch (error) {
-    const message = error instanceof Error ? error.message.slice(0, 500) : 'Email provider rejected the message.';
-    await admin.from('email_deliveries').update({ status: 'failed', error: message }).eq('id', delivery.id);
-    console.error('[email] member message failed:', message);
+    const status = error instanceof ResendEmailError ? `Resend HTTP ${error.status}` : 'Email provider request failed';
+    await admin.from('email_deliveries').update({ status: 'failed', error: status }).eq('id', delivery.id);
+    console.error('[email] member message failed:', status);
     return 'failed';
   }
 }
