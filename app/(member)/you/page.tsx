@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth/session';
 import { loadMember, fmtDate } from '@/lib/data/member';
@@ -77,12 +78,12 @@ export default async function You({ searchParams }: { searchParams: Promise<Reco
                     // A plain link, so the room always starts from a full page load.
                     // eslint-disable-next-line @next/next/no-html-link-for-pages
                     ? <a href={roomPath(it.c.class_id, it.c.class_date)} data-join-live className={`${buttonClass('solid')} !min-h-[38px] !px-4 text-sm whitespace-nowrap`}>{t('Join live class')}</a>
-                    : <form action={cancelBooking}><input type="hidden" name="class_id" value={it.c.class_id} /><input type="hidden" name="class_date" value={it.c.class_date} /><input type="hidden" name="back" value="/you" /><button className="px-2 py-2 text-sm text-muted underline">{t('Cancel')}</button></form>}
+                    : <form action={cancelBooking}><input type="hidden" name="class_id" value={it.c.class_id} /><input type="hidden" name="class_date" value={it.c.class_date} /><input type="hidden" name="back" value="/you" /><FormButton className="px-2 py-2 text-sm text-muted underline">{t('Cancel')}</FormButton></form>}
               </li>
             ) : (
               <li key={`s-${it.s.id}`} className="flex items-center gap-3 p-4">
                 <span className="min-w-0 flex-1"><span className="block font-semibold">{ukDateTime(it.s.starts_at, tag)}</span><span className="text-sm text-muted">{t('1-to-1')} · {it.s.instructors?.display_name ?? t('Instructor')} · {it.s.status === 'confirmed' ? t('confirmed') : t('waiting for your instructor')}</span></span>
-                <form action={cancelMySession}><input type="hidden" name="id" value={it.s.id} /><input type="hidden" name="back" value="/you" /><button className="px-2 py-2 text-sm text-muted underline">{it.s.status === 'confirmed' && it.at - now < cutoff * 3600000 ? t('Cancel (no refund)') : t('Cancel')}</button></form>
+                <form action={cancelMySession}><input type="hidden" name="id" value={it.s.id} /><input type="hidden" name="back" value="/you" /><FormButton className="px-2 py-2 text-sm text-muted underline">{it.s.status === 'confirmed' && it.at - now < cutoff * 3600000 ? t('Cancel (no refund)') : t('Cancel')}</FormButton></form>
               </li>
             ))}
           </ul>
@@ -99,7 +100,7 @@ export default async function You({ searchParams }: { searchParams: Promise<Reco
             {sub.status !== 'trialing' && sub.current_period_end && <p className="text-sm text-muted">{sub.cancel_at_period_end ? t('Ends on {date}', { date: fmtDate(sub.current_period_end, tag) }) : t('Next payment {date}', { date: fmtDate(sub.current_period_end, tag) })}.</p>}
             {free.length > 0 && <p className="text-sm text-muted">{free.length > 1 ? t('{n} free Personal Coaching sessions to use.', { n: free.length }) : t('1 free Personal Coaching session to use.')} <Link href="/instructors" className="underline">{t('Choose an instructor')}</Link></p>}
             <div className="flex flex-wrap gap-2 pt-3">
-              <form action={openBillingPortal}><button className={`${buttonClass('secondary')} !min-h-[40px] !px-4 text-sm`}>{t('Card, invoices or cancel')}</button></form>
+              <form action={openBillingPortal}><FormButton className={`${buttonClass('secondary')} !min-h-[40px] !px-4 text-sm`}>{t('Card, invoices or cancel')}</FormButton></form>
               <Link href="/you/membership" className={`${buttonClass('quiet')} !min-h-[40px] !px-4 text-sm`}>{t('Membership details')}</Link>
             </div>
           </div>
@@ -124,7 +125,7 @@ export default async function You({ searchParams }: { searchParams: Promise<Reco
           ))}
         </ul>
       </Card>
-      <form action="/auth/sign-out" method="post"><button className="w-full py-3 text-sm text-muted hover:text-ink">{t('Sign out')}</button></form>
+      <form action="/auth/sign-out" method="post"><FormButton className="w-full py-3 text-sm text-muted hover:text-ink">{t('Sign out')}</FormButton></form>
     </main>
   );
 }

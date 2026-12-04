@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
@@ -66,8 +67,8 @@ export default async function MySessions({ searchParams }: { searchParams: Promi
                   {joins[s.id] && <a href={joins[s.id]!} target="_blank" rel="noopener noreferrer" className={btnSolid}>{t('Join session')}</a>}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {s.payment === 'unpaid' && s.status === 'requested' && <form action={payForSession}><input type="hidden" name="id" value={s.id} /><button className={btnSolid}>{t('Pay {price}', { price: money(s.price_pence) })}</button></form>}
-                  <form action={cancelMySession}><input type="hidden" name="id" value={s.id} /><button className={btn}>{s.status === 'confirmed' && late ? t('Cancel (no refund)') : t('Cancel')}</button></form>
+                  {s.payment === 'unpaid' && s.status === 'requested' && <form action={payForSession}><input type="hidden" name="id" value={s.id} /><FormButton className={btnSolid}>{t('Pay {price}', { price: money(s.price_pence) })}</FormButton></form>}
+                  <form action={cancelMySession}><input type="hidden" name="id" value={s.id} /><FormButton className={btn}>{s.status === 'confirmed' && late ? t('Cancel (no refund)') : t('Cancel')}</FormButton></form>
                 </div>
               </li>
             );

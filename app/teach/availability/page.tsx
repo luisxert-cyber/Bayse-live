@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import { requireInstructor } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { Notice } from '@/components/ui';
@@ -28,7 +29,7 @@ export default async function TeachAvailability({ searchParams }: { searchParams
         {(avail ?? []).map((a) => (
           <li key={a.id} className="flex items-center justify-between p-3 text-sm">
             <span><b>{WEEKDAYS[a.weekday - 1]}</b> {a.start_time.slice(0, 5)}–{a.end_time.slice(0, 5)}</span>
-            <form action={removeAvailability}><input type="hidden" name="id" value={a.id} /><button className="text-xs underline">Remove</button></form>
+            <form action={removeAvailability}><input type="hidden" name="id" value={a.id} /><FormButton className="text-xs underline">Remove</FormButton></form>
           </li>
         ))}
         {!avail?.length && <li className="p-4 text-sm text-muted">No times added yet.</li>}
@@ -37,7 +38,7 @@ export default async function TeachAvailability({ searchParams }: { searchParams
         <label className="grid gap-1 text-xs">Day<select name="weekday" className={`${input} w-auto`}>{WEEKDAYS.map((d, n) => <option key={d} value={n + 1}>{d}</option>)}</select></label>
         <label className="grid gap-1 text-xs">From<input type="time" name="start_time" defaultValue="09:00" step={1800} className={`${input} w-auto`} /></label>
         <label className="grid gap-1 text-xs">To<input type="time" name="end_time" defaultValue="12:00" step={1800} className={`${input} w-auto`} /></label>
-        <button className={btn}>Add</button>
+        <FormButton className={btn}>Add</FormButton>
       </form>
     </div>
   );

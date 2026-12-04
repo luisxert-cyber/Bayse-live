@@ -1,4 +1,5 @@
 'use client';
+import { FormButton } from '@/components/ui/FormButton';
 // Start a Padel game, walk or social. Fields change with the kind; the database checks everything again.
 import { useState } from 'react';
 import { createActivity } from '@/app/(member)/community/actions';
@@ -52,7 +53,7 @@ export function NewActivityForm({ t }: { t?: Template }) {
       <L label="Details (optional)"><textarea name="description" maxLength={1000} rows={3} defaultValue={t?.description} placeholder="What to bring, where exactly to meet, costs to share…" className={input} /></L>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="repeats_weekly" className="h-4 w-4 accent-ink" />Happens every week</label>
       <p className="text-xs text-muted">You&rsquo;ll get the first place and can cancel any time. Everyone who joins can see the group chat.</p>
-      <button className="rounded-full bg-ink px-6 py-2.5 font-bold text-bg">Publish</button>
+      <FormButton className="rounded-full bg-ink px-6 py-2.5 font-bold text-bg">Publish</FormButton>
     </form>
   );
 }

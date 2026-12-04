@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
@@ -30,7 +31,7 @@ export default async function Circles({ searchParams }: { searchParams: Promise<
         ? <Link href={`/community/circles/${c.id}`} className="shrink-0 rounded-full bg-ink px-4 py-2 text-sm font-bold text-bg">Open</Link>
         : c.member_count >= c.max_members
           ? <span className="shrink-0 text-sm text-muted">Full</span>
-          : <form action={joinCircle}><input type="hidden" name="group_id" value={c.id} /><input type="hidden" name="back" value={`/community/circles/${c.id}`} /><button className="shrink-0 rounded-full border border-ink px-4 py-2 text-sm font-bold">Join</button></form>}
+          : <form action={joinCircle}><input type="hidden" name="group_id" value={c.id} /><input type="hidden" name="back" value={`/community/circles/${c.id}`} /><FormButton className="shrink-0 rounded-full border border-ink px-4 py-2 text-sm font-bold">Join</FormButton></form>}
     </li>
   );
   return (
@@ -51,7 +52,7 @@ export default async function Circles({ searchParams }: { searchParams: Promise<
           <label className="grid gap-1 text-sm"><span className="font-semibold">Who is it for?</span>
             <textarea name="description" maxLength={500} rows={3} placeholder="e.g. Early birds who do the 7am live class and want a bit of accountability." className="rounded-[10px] border border-stone bg-bg px-3 py-2 text-base" /></label>
           <p className="text-xs text-muted">You&rsquo;ll host it. Up to 12 members, and you can host up to two Circles.</p>
-          <button className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-bg">Start Circle</button>
+          <FormButton className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-bg">Start Circle</FormButton>
         </form>
       </details>
     </CommunityShell>

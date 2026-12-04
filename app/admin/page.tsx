@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireStaff, canUse } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
@@ -89,7 +90,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 <span className="min-w-0"><b>{i.display_name}</b> <span className="text-muted">{i.profiles?.email ? `· ${i.profiles.email} ` : ''}· sent {new Date(i.updated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>{i.headline && <><br /><span className="text-muted">{i.headline}</span></>}</span>
                 <span className="flex flex-wrap gap-2">
                   <Link href={`/admin/staff/${i.id}`} className="inline-flex min-h-[36px] items-center border border-stone px-3 text-xs font-bold uppercase">Review</Link>
-                  <form action={setInstructorStatus}><input type="hidden" name="id" value={i.id} /><input type="hidden" name="status" value="published" /><input type="hidden" name="back" value="dashboard" /><button className="inline-flex min-h-[36px] items-center border border-white bg-white px-3 text-xs font-bold uppercase text-black">Approve</button></form>
+                  <form action={setInstructorStatus}><input type="hidden" name="id" value={i.id} /><input type="hidden" name="status" value="published" /><input type="hidden" name="back" value="dashboard" /><FormButton className="inline-flex min-h-[36px] items-center border border-white bg-white px-3 text-xs font-bold uppercase text-black">Approve</FormButton></form>
                 </span>
               </li>
             ))}
@@ -105,7 +106,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             {pendingCancels.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span className="min-w-0"><Link href={`/admin/members/${c.user_id}`} className="underline">{c.profiles?.first_name ?? c.profiles?.email ?? 'Member'}</Link> <span className="text-muted">· {c.profiles?.email} · asked {new Date(c.requested_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · should end {c.ends_at ? new Date(c.ends_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'now'}{c.final_payment ? ' (one final payment first)' : ' (no more payments)'} · <span className="font-mono text-xs">{c.stripe_subscription_id}</span></span></span>
-                <form action={markCancellationDone}><input type="hidden" name="id" value={c.id} /><button className="inline-flex min-h-[36px] items-center border border-white px-3 text-xs font-bold uppercase">Done in Stripe</button></form>
+                <form action={markCancellationDone}><input type="hidden" name="id" value={c.id} /><FormButton className="inline-flex min-h-[36px] items-center border border-white px-3 text-xs font-bold uppercase">Done in Stripe</FormButton></form>
               </li>
             ))}
           </ul>
@@ -157,7 +158,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <div className="border border-stone p-4 text-sm">
           <form action={saveMaxDevices} className="flex flex-wrap items-end gap-2">
             <label className="grid gap-1">Devices per membership<input name="max_devices" type="number" min={1} max={10} defaultValue={site?.max_devices ?? 2} className="w-24 border border-stone bg-bg px-3 py-2" /></label>
-            <button className="inline-flex min-h-[40px] items-center border border-white px-4 text-xs font-bold uppercase">Save</button>
+            <FormButton className="inline-flex min-h-[40px] items-center border border-white px-4 text-xs font-bold uppercase">Save</FormButton>
           </form>
           <p className="mt-2 text-xs text-muted">Members who try to use BAYSE on more devices are asked to remove one first. Staff accounts are not limited.</p>
           <ul className="mt-3 divide-y divide-stone">

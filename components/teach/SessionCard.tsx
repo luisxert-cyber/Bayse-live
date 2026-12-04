@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import { STATUS, PAYMENT, ukDateTime, btn, btnSolid, input } from '@/lib/teach/format';
 import { respondSession, cancelSessionAsStaff, markSession } from '@/app/teach/actions';
 import type { Session } from '@/lib/teach/data';
@@ -25,22 +26,22 @@ export function SessionCard({ s, joinUrl, back }: { s: Session; joinUrl?: string
           <form action={respondSession} className="flex flex-wrap items-end gap-2">
             <H id={s.id} /><input type="hidden" name="accept" value="1" />
             <input name="note" maxLength={500} placeholder="Message to the member (optional)" className={`${input} w-64`} />
-            <button className={btnSolid} disabled={!canAccept}>Accept</button>
+            <FormButton className={btnSolid} disabled={!canAccept}>Accept</FormButton>
           </form>
-          <form action={respondSession}><H id={s.id} /><input type="hidden" name="accept" value="0" /><button className={btn}>Decline</button></form>
+          <form action={respondSession}><H id={s.id} /><input type="hidden" name="accept" value="0" /><FormButton className={btn}>Decline</FormButton></form>
           {!canAccept && <p className="w-full text-xs text-muted">You can accept once the member has paid.</p>}
         </div>
       )}
       {s.status === 'confirmed' && !ended && start > new Date() && (
         <form action={cancelSessionAsStaff} className="flex flex-wrap items-end gap-2">
           <H id={s.id} /><input name="reason" maxLength={300} placeholder="Reason (the member sees this)" className={`${input} w-64`} />
-          <button className={btn}>Cancel session</button>
+          <FormButton className={btn}>Cancel session</FormButton>
         </form>
       )}
       {['confirmed', 'completed', 'no_show'].includes(s.status) && start < new Date() && (
         <div className="flex gap-2">
-          <form action={markSession}><H id={s.id} /><input type="hidden" name="status" value="completed" /><button className={s.status === 'completed' ? btnSolid : btn}>Completed</button></form>
-          <form action={markSession}><H id={s.id} /><input type="hidden" name="status" value="no_show" /><button className={s.status === 'no_show' ? btnSolid : btn}>No-show</button></form>
+          <form action={markSession}><H id={s.id} /><input type="hidden" name="status" value="completed" /><FormButton className={s.status === 'completed' ? btnSolid : btn}>Completed</FormButton></form>
+          <form action={markSession}><H id={s.id} /><input type="hidden" name="status" value="no_show" /><FormButton className={s.status === 'no_show' ? btnSolid : btn}>No-show</FormButton></form>
         </div>
       )}
     </li>

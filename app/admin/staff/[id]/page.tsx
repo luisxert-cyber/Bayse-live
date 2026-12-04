@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireStaff } from '@/lib/auth/session';
@@ -85,7 +86,7 @@ export default async function InstructorAdmin({ params, searchParams }: { params
           </div>
         </div>
         <p className="text-xs text-muted">1-to-1 Zoom room: {zoom?.zoom_url ? 'set' : 'not set yet (the instructor adds it in their portal)'}</p>
-        <button className={btnSolid}>Save</button>
+        <FormButton className={btnSolid}>Save</FormButton>
       </form>
 
       <section className="space-y-2">
@@ -106,7 +107,7 @@ export default async function InstructorAdmin({ params, searchParams }: { params
           {(avail ?? []).map((a) => (
             <li key={a.id} className="flex items-center justify-between border border-stone px-3 py-2">
               <span>{WEEKDAYS[a.weekday - 1]} {a.start_time.slice(0, 5)}–{a.end_time.slice(0, 5)}</span>
-              <form action={removeAvailability}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="back" value={back} /><button className="text-xs underline">Remove</button></form>
+              <form action={removeAvailability}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="back" value={back} /><FormButton className="text-xs underline">Remove</FormButton></form>
             </li>
           ))}
         </ul>
@@ -115,7 +116,7 @@ export default async function InstructorAdmin({ params, searchParams }: { params
           <select name="weekday" className={`${input} w-auto`}>{WEEKDAYS.map((d, n) => <option key={d} value={n + 1}>{d}</option>)}</select>
           <input type="time" name="start_time" defaultValue="09:00" step={1800} className={`${input} w-auto`} />
           <input type="time" name="end_time" defaultValue="12:00" step={1800} className={`${input} w-auto`} />
-          <button className={btn}>Add time</button>
+          <FormButton className={btn}>Add time</FormButton>
         </form>
       </section>
     </div>

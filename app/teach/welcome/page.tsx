@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import { requireInstructor } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { Notice } from '@/components/ui';
@@ -64,7 +65,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
           </div>
         </fieldset>
         <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="confirm" required className="mt-1" />These details are correct, and I am happy for BAYSE to use them to contact and pay me</label>
-        <button className={btnSolid}>{first ? 'Save and continue to my profile' : 'Save my details'}</button>
+        <FormButton className={btnSolid}>{first ? 'Save and continue to my profile' : 'Save my details'}</FormButton>
       </form>
     </div>
   );

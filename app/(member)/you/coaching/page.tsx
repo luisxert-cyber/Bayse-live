@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
@@ -79,7 +80,7 @@ export default async function MyCoach({ searchParams }: { searchParams: Promise<
           <label className="grid gap-1 text-sm">Wins, big or small<textarea name="wins" rows={2} maxLength={600} className={input} /></label>
           <label className="grid gap-1 text-sm">What you want to work on next<textarea name="next" rows={2} maxLength={600} className={input} /></label>
           <label className="grid gap-1 text-sm">Anything your coach should know (optional)<textarea name="know" rows={2} maxLength={600} className={input} /></label>
-          <button className={buttonClass('solid')}>Send my review</button>
+          <FormButton className={buttonClass('solid')}>Send my review</FormButton>
         </form>
       )}
 
@@ -100,7 +101,7 @@ export default async function MyCoach({ searchParams }: { searchParams: Promise<
         </ul>
         <form action={askCoach} className="space-y-2">
           <label className="grid gap-1 text-sm">Ask your coach<textarea name="body" rows={3} required maxLength={2000} placeholder="E.g. my lower back feels it in the hundred. What should I change?" className={input} /></label>
-          <button className={buttonClass('solid')}>Send</button>
+          <FormButton className={buttonClass('solid')}>Send</FormButton>
           <p className="text-xs text-muted">Not for emergencies or medical advice. If something hurts, stop and speak to your GP or physio.</p>
         </form>
       </section>

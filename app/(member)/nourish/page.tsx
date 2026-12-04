@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
@@ -75,7 +76,7 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
             <input type="hidden" name="back" value="/nourish?tab=list" />
             <label htmlFor="item" className="sr-only">Add an item</label>
             <input id="item" name="item" maxLength={120} placeholder="Add an item" className="min-h-[44px] w-full border border-stone bg-bg px-3 text-base" />
-            <button className={buttonClass('primary')}>Add</button>
+            <FormButton className={buttonClass('primary')}>Add</FormButton>
           </form>
           {(items ?? []).length ? (
             <ul className="divide-y divide-stone border-y border-stone">
@@ -83,15 +84,15 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
                 <li key={i.id}>
                   <form action={toggleItem} className="flex">
                     <input type="hidden" name="id" value={i.id} /><input type="hidden" name="done" value={i.done ? '1' : '0'} /><input type="hidden" name="back" value="/nourish?tab=list" />
-                    <button className={`flex w-full items-center gap-3 py-3 text-left ${i.done ? 'text-muted line-through' : ''}`}>
+                    <FormButton className={`flex w-full items-center gap-3 py-3 text-left ${i.done ? 'text-muted line-through' : ''}`}>
                       <span aria-hidden className={`grid h-5 w-5 shrink-0 place-items-center border ${i.done ? 'border-muted bg-muted text-black' : 'border-ink'}`}>{i.done ? '✓' : ''}</span>{i.item}
-                    </button>
+                    </FormButton>
                   </form>
                 </li>
               ))}
             </ul>
           ) : <p className="text-sm text-muted">Your list is empty. Open a recipe and tap &ldquo;Add ingredients&rdquo;.</p>}
-          {(items ?? []).some((i) => i.done) && <form action={clearDone}><input type="hidden" name="back" value="/nourish?tab=list" /><button className="text-sm text-muted underline">Clear ticked items</button></form>}
+          {(items ?? []).some((i) => i.done) && <form action={clearDone}><input type="hidden" name="back" value="/nourish?tab=list" /><FormButton className="text-sm text-muted underline">Clear ticked items</FormButton></form>}
         </section>
       ) : tab === 'plan' ? (
         !settings || sp.edit ? (
@@ -159,7 +160,7 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
                   ))}
                 </div>
                 <p className="text-xs text-muted">Private to you. A helpful filter, not a guarantee: always check labels, and follow your doctor or dietitian for allergies and medical diets.</p>
-                <button className={buttonClass('primary')}>Save</button>
+                <FormButton className={buttonClass('primary')}>Save</FormButton>
               </form>
             </details>
           )}

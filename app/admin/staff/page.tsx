@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireStaff } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
@@ -64,7 +65,7 @@ export default async function Staff({ searchParams }: { searchParams: Promise<Re
                 <span>{r.name ?? r.email}</span>
                 <span className="flex gap-2">
                   <Link href={`/admin/staff/${r.instructor_id}`} className={btn}>Review</Link>
-                  <form action={setInstructorStatus}><input type="hidden" name="id" value={r.instructor_id!} /><input type="hidden" name="status" value="published" /><button className={btnSolid}>Approve and publish</button></form>
+                  <form action={setInstructorStatus}><input type="hidden" name="id" value={r.instructor_id!} /><input type="hidden" name="status" value="published" /><FormButton className={btnSolid}>Approve and publish</FormButton></form>
                 </span>
               </li>
             ))}
@@ -84,7 +85,7 @@ export default async function Staff({ searchParams }: { searchParams: Promise<Re
             <option value="moderator">Community moderator</option>
           </select>
         </label>
-        <button className={btnSolid}>Add and send link</button>
+        <FormButton className={btnSolid}>Add and send link</FormButton>
       </form>
 
       <ul className="divide-y divide-stone border border-stone">
@@ -102,11 +103,11 @@ export default async function Staff({ searchParams }: { searchParams: Promise<Re
             </div>
             <div className="flex flex-wrap gap-2">
               {r.instructor_id && <Link href={`/admin/staff/${r.instructor_id}`} className={btn}>Profile</Link>}
-              <form action={resendLink}><input type="hidden" name="email" value={r.email} /><button className={btn}>Send link</button></form>
+              <form action={resendLink}><input type="hidden" name="email" value={r.email} /><FormButton className={btn}>Send link</FormButton></form>
               {r.invited ? (
-                <form action={cancelInvite}><input type="hidden" name="email" value={r.email} /><button className={btn}>Cancel invite</button></form>
+                <form action={cancelInvite}><input type="hidden" name="email" value={r.email} /><FormButton className={btn}>Cancel invite</FormButton></form>
               ) : r.roles.filter((x) => x !== 'admin' && x !== 'super_admin').map((role) => (
-                <form key={role} action={removeRole}><input type="hidden" name="user_id" value={r.user_id!} /><input type="hidden" name="role" value={role} /><button className={btn}>Remove {ROLE_LABEL[role]?.toLowerCase()}</button></form>
+                <form key={role} action={removeRole}><input type="hidden" name="user_id" value={r.user_id!} /><input type="hidden" name="role" value={role} /><FormButton className={btn}>Remove {ROLE_LABEL[role]?.toLowerCase()}</FormButton></form>
               ))}
             </div>
             {!r.invited && r.user_id && r.user_id !== user.id && !r.roles.includes('super_admin') && (isSuper || !r.roles.includes('admin')) && (
@@ -120,7 +121,7 @@ export default async function Staff({ searchParams }: { searchParams: Promise<Re
                     <option value="moderator">Community moderator</option>
                   </select>
                 </label>
-                <button className={btn}>Change role</button>
+                <FormButton className={btn}>Change role</FormButton>
               </form>
             )}
             {!r.invited && r.user_id && r.user_id !== user.id && !r.roles.includes('super_admin') && (isSuper || !r.roles.includes('admin')) && (
@@ -132,9 +133,9 @@ export default async function Staff({ searchParams }: { searchParams: Promise<Re
                     <label className="grid gap-1 text-sm">New password (10 or more characters)
                       <input name="password" type="text" required minLength={10} maxLength={128} autoComplete="off" spellCheck={false} className={input} />
                     </label>
-                    <button className={btnSolid}>Save password</button>
+                    <FormButton className={btnSolid}>Save password</FormButton>
                   </form>
-                  <form action={sendStaffReset}><input type="hidden" name="user_id" value={r.user_id} /><button className={btn}>Email them a password link</button></form>
+                  <form action={sendStaffReset}><input type="hidden" name="user_id" value={r.user_id} /><FormButton className={btn}>Email them a password link</FormButton></form>
                 </div>
                 <p className="mt-2 text-xs text-muted">Saving replaces their current password. Pass it on privately and ask them to change it with “Change my password” after signing in.</p>
               </details>

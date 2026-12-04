@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/lib/auth/session';
@@ -38,8 +39,8 @@ export default async function CirclePage({ params, searchParams }: { params: Pro
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-stone bg-surface p-4">
         <p className="text-sm">{info.member_count} of {info.max_members} members{info.is_host ? ' · you host this Circle' : ''}</p>
         {info.is_member
-          ? !info.is_host && <form action={leaveCircle}><input type="hidden" name="group_id" value={id} /><input type="hidden" name="back" value={back} /><button className="rounded-full border border-stone px-4 py-2 text-sm">Leave Circle</button></form>
-          : info.member_count < info.max_members && <form action={joinCircle}><input type="hidden" name="group_id" value={id} /><input type="hidden" name="back" value={back} /><button className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-bg">Join Circle</button></form>}
+          ? !info.is_host && <form action={leaveCircle}><input type="hidden" name="group_id" value={id} /><input type="hidden" name="back" value={back} /><FormButton className="rounded-full border border-stone px-4 py-2 text-sm">Leave Circle</FormButton></form>
+          : info.member_count < info.max_members && <form action={joinCircle}><input type="hidden" name="group_id" value={id} /><input type="hidden" name="back" value={back} /><FormButton className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-bg">Join Circle</FormButton></form>}
       </div>
       {info.is_member ? (
         <>

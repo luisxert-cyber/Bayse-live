@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth/session';
@@ -137,7 +138,7 @@ export default async function BookClass({ params, searchParams }: { params: Prom
           <Notice tone="success" title="Included in your membership">Live classes are part of your membership, so there is nothing to pay for this class.</Notice>
           {block ? <Notice tone="warning" title={BLOCK_TEXT[block].title}>{BLOCK_TEXT[block].body}</Notice>
             : slot?.mine ? <Link href="/live#bookings" className={buttonClass('secondary', true)}>You are booked · My bookings</Link>
-            : <form action={bookClass}><input type="hidden" name="class_id" value={session.classId} /><input type="hidden" name="class_date" value={session.date} /><button className={buttonClass('solid', true)}>Book my place</button></form>}
+            : <form action={bookClass}><input type="hidden" name="class_id" value={session.classId} /><input type="hidden" name="class_date" value={session.date} /><FormButton className={buttonClass('solid', true)}>Book my place</FormButton></form>}
         </>
       ) : block ? (
         <>

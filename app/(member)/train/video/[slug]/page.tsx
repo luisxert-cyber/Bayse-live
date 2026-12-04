@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth/session';
@@ -37,7 +38,7 @@ export default async function VideoClass({ params }: { params: Promise<{ slug: s
         {v.description && <p className="mt-3 max-w-[60ch]">{v.description}</p>}
       </div>
       <form action={recordVideoCompletion}><input type="hidden" name="slug" value={v.slug} />
-        <button className="inline-flex min-h-[48px] items-center bg-white px-6 text-sm font-bold uppercase text-black">I finished this class</button>
+        <FormButton className="inline-flex min-h-[48px] items-center bg-white px-6 text-sm font-bold uppercase text-black">I finished this class</FormButton>
       </form>
     </main>
   );

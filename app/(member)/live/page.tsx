@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth/session';
 import { requireHealthCheck } from '@/lib/health/gate';
@@ -50,9 +51,9 @@ function Action({ s, canJoin, paid, onSale, big = false }: { s: Slot; canJoin: b
   if (s.state === 'finished') return <span className="text-xs text-muted">Finished</span>;
   if (!canJoin && !paid) return onSale ? <BuyLink s={s} size={size} /> : <span className="text-xs text-muted">Inner Circle</span>;
   if (s.state === 'open' && s.mine) return <JoinLink s={s} size={size} />;
-  if (s.state === 'open') return <form action={bookClass}><Hidden s={s} /><button className={`${buttonClass('solid')} ${size} whitespace-nowrap`}>Book to join</button></form>;
+  if (s.state === 'open') return <form action={bookClass}><Hidden s={s} /><FormButton className={`${buttonClass('solid')} ${size} whitespace-nowrap`}>Book to join</FormButton></form>;
   if (s.mine) return <span className={`inline-flex items-center border border-ink px-3 text-xs font-bold uppercase ${big ? 'min-h-[44px]' : 'min-h-[38px]'}`}>✓ Booked</span>;
-  return <form action={bookClass}><Hidden s={s} /><button className={`${buttonClass('secondary')} ${size}`}>Book</button></form>;
+  return <form action={bookClass}><Hidden s={s} /><FormButton className={`${buttonClass('secondary')} ${size}`}>Book</FormButton></form>;
 }
 
 export default async function Live({ searchParams }: { searchParams: Promise<{ e?: string; ok?: string }> }) {
@@ -128,7 +129,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
                   ? <JoinLink s={s} />
                   : s.state === 'cancelled' ? <span className="text-xs font-bold uppercase text-clay">Class cancelled</span>
                   : isPaid(s) ? <span className="inline-flex min-h-[38px] items-center border border-ink px-3 text-xs font-bold uppercase" data-paid-single>✓ Paid</span>
-                  : <form action={cancelBooking}><Hidden s={s} /><button className="px-2 py-2 text-sm text-muted underline">Cancel</button></form>}
+                  : <form action={cancelBooking}><Hidden s={s} /><FormButton className="px-2 py-2 text-sm text-muted underline">Cancel</FormButton></form>}
               </li>
             ))}
           </ul>
@@ -190,7 +191,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
                     <span className="block text-sm text-muted">{c.minutes} min · {c.level} · {equipmentText(c)}</span>
                   </span>
                   <form action={toggleInterest}><input type="hidden" name="class_id" value={c.id} /><input type="hidden" name="on" value={on ? '0' : '1'} />
-                    <button className={`${on ? buttonClass('solid') : buttonClass('secondary')} !min-h-[38px] !px-3 text-xs`}>{on ? '✓ Notifying you' : 'Notify me'}</button>
+                    <FormButton className={`${on ? buttonClass('solid') : buttonClass('secondary')} !min-h-[38px] !px-3 text-xs`}>{on ? '✓ Notifying you' : 'Notify me'}</FormButton>
                   </form>
                 </Card>
               );

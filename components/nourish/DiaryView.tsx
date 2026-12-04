@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { buttonClass } from '@/components/ui';
 import { dayLabel, shiftDay } from '@/lib/daily/day';
@@ -65,7 +66,7 @@ export function DiaryView({ day, today, rows, loggedDays, tracking, proteinTarge
                 {list.map((r) => (
                   <li key={r.id} className="flex items-center justify-between gap-3 py-2">
                     <span className="min-w-0"><span className="block font-semibold">{r.label}</span>{numbers(r) && <span className="block text-sm text-muted">{numbers(r)}</span>}</span>
-                    <form action={removeDiary}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><button className="text-xs text-muted underline">Remove</button></form>
+                    <form action={removeDiary}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><FormButton className="text-xs text-muted underline">Remove</FormButton></form>
                   </li>
                 ))}
               </ul>
@@ -94,7 +95,7 @@ export function DiaryView({ day, today, rows, loggedDays, tracking, proteinTarge
           </div>
         )}
         {tracking !== 'simple' && <p className="text-xs text-muted">Pick a BAYSE recipe and the numbers for one serving are filled in for you (approximate). For anything else, add the numbers from the pack if you want them counted.</p>}
-        <button className={buttonClass('solid')}>Add</button>
+        <FormButton className={buttonClass('solid')}>Add</FormButton>
       </form>
       <p className="text-xs text-muted">Private to you: nobody at BAYSE and no other member can see your diary. <Link href="/nourish?tab=plan&edit=1" className="underline">Change how I track, or stop tracking</Link>. General guidance, not medical advice.</p>
     </section>

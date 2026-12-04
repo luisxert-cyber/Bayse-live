@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth/session';
 import { loadMember, fmtDateY } from '@/lib/data/member';
@@ -184,11 +185,11 @@ export default async function Membership({ searchParams }: { searchParams: Promi
             {ending && <p className="text-sm" data-ending>{rich(s.status === 'trialing' ? t('Cancelled. Your trial ends on <b>{date}</b> and you will not be charged.', { date: fmtDate(ending) }) : t('Cancelled. Your membership ends on <b>{date}</b>.', { date: fmtDate(ending) }), '')}</p>}
             {!ending && cancelRequested && <p className="text-sm" data-ending>{t('Your cancellation has been received and is being confirmed. You do not need to do anything else.')}</p>}
             <div className="flex flex-wrap gap-2 pt-3">
-              <form action={openBillingPortal}><button className={buttonClass('secondary')}>{t('Billing and card')}</button></form>
+              <form action={openBillingPortal}><FormButton className={buttonClass('secondary')}>{t('Billing and card')}</FormButton></form>
               {switchTo && !ending && !cancelRequested && (
                 // Changing how you pay goes through the same place every other membership change does.
                 <form action={openBillingPortal}><input type="hidden" name="flow" value="switch" />
-                  <button className={buttonClass('secondary')} data-switch-interval={switchTo.interval}>{switchTo.interval === 'year' ? t('Switch to annual · {price} a year', { price: pay(switchTo.amount_pence) }) : t('Switch to every 28 days · {price}', { price: pay(switchTo.amount_pence) })}</button>
+                  <FormButton className={buttonClass('secondary')} data-switch-interval={switchTo.interval}>{switchTo.interval === 'year' ? t('Switch to annual · {price} a year', { price: pay(switchTo.amount_pence) }) : t('Switch to every 28 days · {price}', { price: pay(switchTo.amount_pence) })}</FormButton>
                 </form>
               )}
               {!ending && !cancelRequested && <Link href="/you/membership/cancel" className={buttonClass('quiet')} data-cancel-link>{t('Cancel membership')}</Link>}
@@ -215,7 +216,7 @@ export default async function Membership({ searchParams }: { searchParams: Promi
                 <label className="block min-w-0 flex-1 text-sm">{t('Your studio member code')}
                   <input name="code" required maxLength={40} autoComplete="off" autoCapitalize="characters" placeholder={t('e.g. BOLT-AB12CD34')} className="mt-1 block min-h-tap w-full rounded-2xl border border-stone bg-surface px-3 text-sm uppercase" />
                 </label>
-                <button className={buttonClass('primary')}>{t('Use code')}</button>
+                <FormButton className={buttonClass('primary')}>{t('Use code')}</FormButton>
               </form>
             </>
           ) : (
@@ -225,7 +226,7 @@ export default async function Membership({ searchParams }: { searchParams: Promi
                 <label className="block min-w-0 flex-1 text-sm">{t('Your studio member code')}
                   <input name="code" required maxLength={40} autoComplete="off" autoCapitalize="characters" placeholder={t('e.g. BOLT-AB12CD34')} className="mt-1 block min-h-tap w-full rounded-2xl border border-stone bg-surface px-3 text-sm uppercase" />
                 </label>
-                <button className={buttonClass('primary')}>{t('Use code')}</button>
+                <FormButton className={buttonClass('primary')}>{t('Use code')}</FormButton>
               </form>
               <p className="mt-4 text-sm text-muted">{t('No code? Ask at your studio, or tell us your studio below and your studio team will confirm it.')}</p>
               <form action={requestStudioLink} className="mt-3 space-y-2">
@@ -245,7 +246,7 @@ export default async function Membership({ searchParams }: { searchParams: Promi
                 <label className="block text-sm">{t('Name or email your studio knows you by (optional)')}
                   <input name="member_ref" maxLength={80} className="mt-1 block min-h-tap w-full rounded-2xl border border-stone bg-surface px-3 text-sm" />
                 </label>
-                <button className={buttonClass('secondary')}>{t('Ask my studio to confirm')}</button>
+                <FormButton className={buttonClass('secondary')}>{t('Ask my studio to confirm')}</FormButton>
               </form>
             </>
           )}

@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import { requireStaff } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { createOffer, setActive } from './actions';
@@ -29,7 +30,7 @@ export default async function Rewards() {
                 <p className="mt-2 text-xs text-muted">Unlocks at {o.min_classes} classes · {count(o.id)} of {o.max_claims} claimed{o.ends_at ? ` · ends ${new Date(o.ends_at).toLocaleDateString('en-GB')}` : ''}{o.code ? ' · code set' : ' · no code'}</p>
               </div>
               <form action={setActive}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="active" value={o.active ? '0' : '1'} />
-                <button className={`border px-3 py-1.5 text-xs font-bold uppercase ${o.active ? 'border-white bg-white text-black' : 'border-stone'}`}>{o.active ? 'Live · switch off' : 'Off · switch on'}</button></form>
+                <FormButton className={`border px-3 py-1.5 text-xs font-bold uppercase ${o.active ? 'border-white bg-white text-black' : 'border-stone'}`}>{o.active ? 'Live · switch off' : 'Off · switch on'}</FormButton></form>
             </div>
           </li>
         ))}
@@ -51,7 +52,7 @@ export default async function Rewards() {
           <label className="grid gap-1 text-sm">Code (optional)<input name="code" maxLength={80} className={input} /></label>
           <label className="grid gap-1 text-sm">How to use it (optional)<input name="how_to_use" maxLength={300} placeholder="Show this code at the till" className={input} /></label>
         </div>
-        <button className="border border-ink px-5 py-2 text-sm font-bold uppercase">Save (starts switched off)</button>
+        <FormButton className="border border-ink px-5 py-2 text-sm font-bold uppercase">Save (starts switched off)</FormButton>
       </form>
     </div>
   );

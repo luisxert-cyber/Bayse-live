@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireStaff, canUse, type StaffArea } from '@/lib/auth/session';
 import { Wordmark } from '@/components/ui';
@@ -35,7 +36,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           {roles.some((r) => r.role === 'instructor') && <Link href="/teach" className="px-3 py-2.5 text-sm text-muted hover:text-ink">My instructor portal ›</Link>}
           <Link href="/auth/reset" className="px-3 py-2.5 text-sm text-muted hover:text-ink">Change my password</Link>
           <Link href="/" className="px-3 py-2.5 text-sm text-muted hover:text-ink">← Website</Link>
-          <form action="/auth/sign-out?next=/staff" method="post"><button className="w-full px-3 py-2.5 text-left text-sm text-muted hover:text-ink">Sign out</button></form>
+          <form action="/auth/sign-out?next=/staff" method="post"><FormButton className="w-full px-3 py-2.5 text-left text-sm text-muted hover:text-ink">Sign out</FormButton></form>
         </>} />
       <main className="page-wide min-w-0">{children}</main>
     </div>

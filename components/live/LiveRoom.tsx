@@ -1,4 +1,5 @@
 'use client';
+import { FormButton } from '@/components/ui/FormButton';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { joinClass } from '@/app/(member)/live/actions';
 import { Wordmark } from '@/components/ui/Wordmark';
@@ -671,7 +672,7 @@ export function LiveRoom({ session, classId, classDate, name, minutes, startsAt,
                 <form action={joinClass} className="mt-3">
                   <input type="hidden" name="class_id" value={classId} />
                   <input type="hidden" name="class_date" value={classDate} />
-                  <button className="text-sm underline">Open the class another way</button>
+                  <FormButton className="text-sm underline">Open the class another way</FormButton>
                 </form>
               )}
             </div>

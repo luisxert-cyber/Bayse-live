@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { Card, Notice, buttonClass } from '@/components/ui';
@@ -30,7 +31,7 @@ function Action({ id, status, label, back, tone = 'secondary' }: { id: string; s
   return (
     <form action={setLinkStatus}>
       <input type="hidden" name="link_id" value={id} /><input type="hidden" name="status" value={status} /><input type="hidden" name="back" value={back} />
-      <button className={buttonClass(tone)}>{label}</button>
+      <FormButton className={buttonClass(tone)}>{label}</FormButton>
     </form>
   );
 }
@@ -107,7 +108,7 @@ export async function StudioLinks({ back, admin, ok, error }: { back: '/admin/st
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div>{line(r)}<p className="text-muted">Re-check was due {d(r.verified_until)}</p></div>
               <div className="flex gap-2">
-                <form action={reconfirmLink}><input type="hidden" name="link_id" value={r.id} /><input type="hidden" name="back" value={back} /><button className={buttonClass('primary')}>Still a member</button></form>
+                <form action={reconfirmLink}><input type="hidden" name="link_id" value={r.id} /><input type="hidden" name="back" value={back} /><FormButton className={buttonClass('primary')}>Still a member</FormButton></form>
                 <Action id={r.id} status="ended" label="Membership ended" back={back} />
               </div>
             </li>

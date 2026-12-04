@@ -1,4 +1,5 @@
 'use client';
+import { FormButton } from '@/components/ui/FormButton';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { ChatMessage } from '@/lib/live/session';
 import { PIN_MAX, QUICK_REPLIES, SHOUT_MAX, type RoomState } from '@/lib/live/extras';
@@ -224,7 +225,7 @@ export function ClassChat({ session, canModerate = false, onClose, onNew, onRoom
       <form onSubmit={send} className={`flex shrink-0 gap-2 p-3 ${canModerate ? '' : 'border-t border-stone'}`} style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
         {/* 16px text: anything smaller makes an iPhone zoom the whole page in when the box is tapped. */}
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={canModerate ? current.max : 300} placeholder={canModerate ? current.hint : 'Say something'} aria-label="Message" enterKeyHint="send" className="min-h-[44px] min-w-0 flex-1 rounded-full border border-stone bg-transparent px-4 text-base placeholder:text-muted" style={INK} />
-        <button disabled={!canSend} className="min-h-[44px] shrink-0 rounded-full px-5 text-xs font-bold uppercase tracking-[0.04em]" style={canSend ? { background: BLUSH, color: 'rgb(var(--bg))' } : { background: 'rgb(var(--stone))', color: 'rgb(var(--muted))' }}>{mode === 'pin' ? 'Pin' : mode === 'shout' ? 'Shout' : 'Send'}</button>
+        <FormButton disabled={!canSend} className="min-h-[44px] shrink-0 rounded-full px-5 text-xs font-bold uppercase tracking-[0.04em]" style={canSend ? { background: BLUSH, color: 'rgb(var(--bg))' } : { background: 'rgb(var(--stone))', color: 'rgb(var(--muted))' }}>{mode === 'pin' ? 'Pin' : mode === 'shout' ? 'Shout' : 'Send'}</FormButton>
       </form>
     </div>
   );

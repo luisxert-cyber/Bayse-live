@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import { requireStaff } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { resolveReport } from './actions';
@@ -32,9 +33,9 @@ export default async function Reports() {
               <form action={resolveReport} className="mt-3 flex flex-wrap items-center gap-2">
                 <input type="hidden" name="id" value={r.id} /><input type="hidden" name="target_type" value={r.target_type} /><input type="hidden" name="target_id" value={r.target_id} />
                 <input name="note" maxLength={1000} placeholder="Note (optional)" className="min-w-0 flex-1 rounded-[10px] border border-stone bg-bg px-3 py-2" />
-                {r.target_type !== 'profile' && <button name="action" value="hide" className="rounded-full bg-ink px-4 py-2 font-bold text-bg">Hide content</button>}
-                <button name="action" value="actioned" className="rounded-full border border-stone px-4 py-2">Mark handled</button>
-                <button name="action" value="dismiss" className="rounded-full border border-stone px-4 py-2">Dismiss</button>
+                {r.target_type !== 'profile' && <FormButton name="action" value="hide" className="rounded-full bg-ink px-4 py-2 font-bold text-bg">Hide content</FormButton>}
+                <FormButton name="action" value="actioned" className="rounded-full border border-stone px-4 py-2">Mark handled</FormButton>
+                <FormButton name="action" value="dismiss" className="rounded-full border border-stone px-4 py-2">Dismiss</FormButton>
               </form>
             </li>
           ))}

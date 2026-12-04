@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import { getI18n } from '@/lib/i18n/server';
 import { tx } from '@/lib/i18n/translate';
 import { buttonClass } from '@/components/ui';
@@ -34,7 +35,7 @@ export async function CheckinForm({ today }: { today: Checkin | null }) {
           </fieldset>
         ))}
       </div>
-      <button className={buttonClass('solid')}>{today ? t('Update today’s check-in') : t('Save my check-in')}</button>
+      <FormButton className={buttonClass('solid')}>{today ? t('Update today’s check-in') : t('Save my check-in')}</FormButton>
     </form>
   );
 }

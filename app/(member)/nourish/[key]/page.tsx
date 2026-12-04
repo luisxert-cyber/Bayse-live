@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth/session';
@@ -34,16 +35,16 @@ export default async function RecipePage({ params, searchParams }: { params: Pro
       {sp.e && <p className="text-sm">Sorry, that didn&rsquo;t save. Please try again.</p>}
       <div className="flex flex-wrap gap-2">
         <form action={toggleSave}><input type="hidden" name="key" value={r.key} /><input type="hidden" name="on" value={saved ? '1' : '0'} /><input type="hidden" name="back" value={back} />
-          <button className={buttonClass(saved ? 'solid' : 'primary')}>{saved ? '♥ Saved' : '♡ Save'}</button></form>
+          <FormButton className={buttonClass(saved ? 'solid' : 'primary')}>{saved ? '♥ Saved' : '♡ Save'}</FormButton></form>
         <form action={addIngredients}><input type="hidden" name="key" value={r.key} /><input type="hidden" name="back" value="/nourish?tab=list" />
-          <button className={buttonClass('secondary')}>Add ingredients to my list</button></form>
+          <FormButton className={buttonClass('secondary')}>Add ingredients to my list</FormButton></form>
       </div>
       {tracking !== 'none' && (
         <form action={addDiary} className="flex flex-wrap items-end gap-2 border border-stone p-3">
           <input type="hidden" name="recipe_key" value={r.key} /><input type="hidden" name="day" value={ukToday()} /><input type="hidden" name="back" value="/nourish?tab=diary" />
           <label className="grid gap-1 text-sm"><span className="text-muted">Add to today&rsquo;s food diary as</span>
             <select name="meal" defaultValue={r.meal} className="min-h-[44px] border border-stone bg-bg px-3 text-base">{['Breakfast', 'Lunch', 'Dinner', 'Snack'].map((m) => <option key={m}>{m}</option>)}</select></label>
-          <button className={buttonClass('secondary')}>Add to diary</button>
+          <FormButton className={buttonClass('secondary')}>Add to diary</FormButton>
         </form>
       )}
       {r.video && (

@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { buttonClass } from '@/components/ui';
 import { GOALS, type Goal, type PlanDay } from '@/lib/nourish/plan';
@@ -12,7 +13,7 @@ export function PlanView({ plan, goals, today }: { plan: PlanDay[]; goals: Goal[
           {goals.length ? `Built around: ${goals.map((g) => GOALS[g].label.toLowerCase()).join(', ')}. ` : 'A balanced week. '}
           <Link href="/nourish?tab=plan&edit=1" className="underline">Change my goals</Link>
         </p>
-        <form action={addPlanToList}><input type="hidden" name="back" value="/nourish?tab=list" /><button className={buttonClass('primary')}>Add the week to my shopping list</button></form>
+        <form action={addPlanToList}><input type="hidden" name="back" value="/nourish?tab=list" /><FormButton className={buttonClass('primary')}>Add the week to my shopping list</FormButton></form>
       </div>
       <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {plan.map((d, i) => (

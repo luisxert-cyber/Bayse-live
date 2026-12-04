@@ -1,15 +1,28 @@
 import 'server-only';
+import { cache } from 'react';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 
 export type Role = 'instructor' | 'moderator' | 'studio_manager' | 'virtual_assistant' | 'admin' | 'super_admin';
 export type RoleRow = { role: Role; studio_id: string | null };
 
-/** The signed-in user, verified with Supabase Auth (not just read from the cookie). */
-export async function getUser() {
+// Verified with Supabase Auth once per request. The layout, the page and its guards all ask who is signed in;
+// they now share one answer instead of each making its own trip. The answer is tied to the sign-in cookies, so
+// signing in or out part-way through a request (a form's action) is always checked again, never reused.
+const verifyUser = cache(async (session: string) => {
+  // No sign-in cookie at all means nobody is signed in: no need to ask.
+  if (!session) return null;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   return user;
+});
+
+/** The signed-in user, verified with Supabase Auth (not just read from the cookie). */
+export async function getUser() {
+  const store = await cookies();
+  const session = store.getAll().filter((c) => c.name.startsWith('sb-')).map((c) => `${c.name}=${c.value}`).join(';');
+  return verifyUser(session);
 }
 
 export async function requireUser(next = '/today') {

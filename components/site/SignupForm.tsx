@@ -1,4 +1,5 @@
 'use client';
+import { FormButton } from '@/components/ui/FormButton';
 // "Create your account" (BAYSE On Demand). Keeps what was typed in this browser tab only
 // (sessionStorage, never the URL) so the sign-up steps can fill it in, then starts sign-up.
 import { useRouter } from 'next/navigation';
@@ -31,7 +32,7 @@ export function SignupForm({ tiers }: { tiers: { key: string; name: string }[] }
           <select name="plan" defaultValue={tiers[1]?.key ?? tiers[0]?.key} className="min-h-[44px] rounded-[10px] border border-stone bg-bg px-3 text-base text-ink">
             {tiers.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}
           </select></label>
-        <button type="submit" disabled={busy} className="min-h-[44px] rounded-full bg-white px-6 font-bold text-black disabled:opacity-60">{busy ? 'One moment…' : 'Continue'}</button>
+        <FormButton type="submit" disabled={busy} className="min-h-[44px] rounded-full bg-white px-6 font-bold text-black disabled:opacity-60">{busy ? 'One moment…' : 'Continue'}</FormButton>
       </div>
     </form>
   );

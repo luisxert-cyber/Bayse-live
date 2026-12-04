@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
@@ -105,7 +106,7 @@ export default async function JoinDone({ searchParams }: { searchParams: Promise
             <div className="mt-3"><ReferFriend link={shareLink} /></div>
           </Card>
         )}
-        <form action={finishOnboarding}><button className={buttonClass('solid', true)}>{t('Go to Today')}</button></form>
+        <form action={finishOnboarding}><FormButton className={buttonClass('solid', true)}>{t('Go to Today')}</FormButton></form>
       </main>
     </div>
   );

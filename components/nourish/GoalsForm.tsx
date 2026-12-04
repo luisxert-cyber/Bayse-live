@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import { buttonClass } from '@/components/ui';
 import { GOALS, TRACKING, type Goal, type Tracking } from '@/lib/nourish/plan';
 import { saveGoals } from '@/app/(member)/nourish/actions';
@@ -43,7 +44,7 @@ export function GoalsForm({ settings, back }: { settings: NourishSettings | null
         </div>
         <p className="mt-2 text-xs text-muted">BAYSE never sets a calorie target for you. Only add numbers a doctor, dietitian or qualified coach has agreed with you, or leave them blank. Protein is used if you track protein or macros; calories only if you track calories and macros.</p>
       </details>
-      <button className={buttonClass('solid')}>{settings ? 'Save' : 'Build my plan'}</button>
+      <FormButton className={buttonClass('solid')}>{settings ? 'Save' : 'Build my plan'}</FormButton>
     </form>
   );
 }

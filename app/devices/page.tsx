@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { Wordmark, Notice } from '@/components/ui';
@@ -34,9 +35,9 @@ export default async function Devices({ searchParams }: { searchParams: Promise<
       {sp.removed && <Notice tone="success">{t('Device removed.')}</Notice>}
       {sp.still && <Notice tone="warning">{t('You are still at the limit. Remove a device first.')}</Notice>}
       <DeviceList devices={devices ?? []} thisDevice={me.id} back="/devices" />
-      <form action={continueHere}><button className="inline-flex min-h-[52px] w-full items-center justify-center bg-white px-6 font-bold uppercase text-black">{t('Use BAYSE on this device')}</button></form>
+      <form action={continueHere}><FormButton className="inline-flex min-h-[52px] w-full items-center justify-center bg-white px-6 font-bold uppercase text-black">{t('Use BAYSE on this device')}</FormButton></form>
       <p className="text-xs text-muted">{t('Memberships are for one person. Devices you have not used for 30 days are removed automatically. Not you? Change your password from Forgot password on the sign-in page.')}</p>
-      <form action="/auth/sign-out" method="post"><button className="w-full py-2 text-sm text-muted underline">{t('Sign out')}</button></form>
+      <form action="/auth/sign-out" method="post"><FormButton className="w-full py-2 text-sm text-muted underline">{t('Sign out')}</FormButton></form>
     </main>
   );
 }

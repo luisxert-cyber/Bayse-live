@@ -1,4 +1,5 @@
 'use client';
+import { FormButton } from '@/components/ui/FormButton';
 import { useActionState, useEffect, useState, type FormEvent } from 'react';
 import { Field } from '@/components/ui/Field';
 import { buttonClass } from '@/components/ui/Button';
@@ -39,7 +40,7 @@ export function SignInForms({ next }: { next: string }) {
         {linkState?.sent ? <Notice tone="success" title={t('Check your email')}>{t('If there is a BAYSE account for that address, a sign-in link is on its way.')}</Notice> : null}
         {linkState?.error && <Notice tone="error">{t(linkState.error)}</Notice>}
         <Field id="email" name="email" type="email" label={t('Email')} autoComplete="email" required />
-        <button disabled={linkPending} className={buttonClass('primary', true)}>{linkPending ? t('Sending…') : t('Email me a sign-in link')}</button>
+        <FormButton disabled={linkPending} className={buttonClass('primary', true)}>{linkPending ? t('Sending…') : t('Email me a sign-in link')}</FormButton>
         <button type="button" onClick={() => setMode('password')} className="block w-full py-2 text-sm text-muted hover:text-ink">{t('Use my password instead')}</button>
       </form>
     );
@@ -50,7 +51,7 @@ export function SignInForms({ next }: { next: string }) {
         {resetState?.sent ? <Notice tone="success" title={t('Check your email')}>{t('If there is a BAYSE account for that address, a reset link is on its way.')}</Notice> : null}
         {resetState?.error && <Notice tone="error">{t(resetState.error)}</Notice>}
         <Field id="email" name="email" type="email" label={t('Email')} autoComplete="email" required />
-        <button disabled={resetPending} className={buttonClass('primary', true)}>{resetPending ? t('Sending…') : t('Send reset link')}</button>
+        <FormButton disabled={resetPending} className={buttonClass('primary', true)}>{resetPending ? t('Sending…') : t('Send reset link')}</FormButton>
         <button type="button" onClick={() => setMode('password')} className="block w-full py-2 text-sm text-muted hover:text-ink">{t('Back to sign in')}</button>
       </form>
     );
@@ -62,7 +63,7 @@ export function SignInForms({ next }: { next: string }) {
       <Field id="email" name="email" type="email" label={t('Email')} autoComplete="username" required />
       <Field id="password" name="password" type="password" label={t('Password')} autoComplete="current-password" required />
       <label className="flex min-h-[44px] items-center gap-3 text-sm"><input type="checkbox" name="remember" defaultChecked className="h-5 w-5 accent-white" />{t('Remember me on this device')}</label>
-      <button disabled={pwPending} className={buttonClass('solid', true)}>{pwPending ? t('Signing in…') : t('Sign in')}</button>
+      <FormButton disabled={pwPending} className={buttonClass('solid', true)}>{pwPending ? t('Signing in…') : t('Sign in')}</FormButton>
       <div className="flex justify-between text-sm">
         <button type="button" onClick={() => setMode('link')} className="py-2 text-muted hover:text-ink">{t('Email me a link')}</button>
         <button type="button" onClick={() => setMode('reset')} className="py-2 text-muted hover:text-ink">{t('Forgot password?')}</button>

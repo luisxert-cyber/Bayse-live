@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -88,7 +89,7 @@ export default async function Member({ params, searchParams }: { params: Promise
                         {s.status !== 'trialing' && <label className="flex items-start gap-2"><input type="radio" name="when" value="now_refund" className="mt-1" /><span>Now, and refund their last payment to their card.</span></label>}
                       </fieldset>
                       <label className="flex items-start gap-2"><input type="checkbox" name="sure" required className="mt-1" /><span>I am sure. This cannot be undone from here.</span></label>
-                      <button className={buttonClass('danger')}>Cancel membership</button>
+                      <FormButton className={buttonClass('danger')}>Cancel membership</FormButton>
                     </form>
                   </details>
                 )}
@@ -106,7 +107,7 @@ export default async function Member({ params, searchParams }: { params: Promise
           {(roles ?? []).map((r: any) => ( // eslint-disable-line @typescript-eslint/no-explicit-any
             <li key={r.id} className="flex items-center justify-between py-2 text-sm">
               <span>{ROLE_LABEL[r.role]}{r.studios?.name ? ` · ${r.studios.name}` : ''}</span>
-              <form action={revokeRole}><input type="hidden" name="role_id" value={r.id} /><input type="hidden" name="user_id" value={id} /><button className="text-clay hover:underline">Remove</button></form>
+              <form action={revokeRole}><input type="hidden" name="role_id" value={r.id} /><input type="hidden" name="user_id" value={id} /><FormButton className="text-clay hover:underline">Remove</FormButton></form>
             </li>
           ))}
           {!roles?.length && <li className="py-2 text-sm text-muted">Member (no staff roles)</li>}
@@ -115,7 +116,7 @@ export default async function Member({ params, searchParams }: { params: Promise
           <input type="hidden" name="user_id" value={id} />
           <select name="role" className="min-h-tap rounded-2xl border border-stone bg-surface px-3 text-sm">{grantable.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
           <select name="studio_id" className="min-h-tap rounded-2xl border border-stone bg-surface px-3 text-sm"><option value="">All studios</option>{(studios ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
-          <button className={buttonClass('secondary')}>Add role</button>
+          <FormButton className={buttonClass('secondary')}>Add role</FormButton>
         </form>
       </Card>}
     </div>

@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -87,7 +88,7 @@ export default async function Instructor({ params, searchParams }: { params: Pro
                   </div>
                   <label className="grid gap-1 text-sm">Anything {t.display_name.split(' ')[0]} should know? (optional)<textarea name="note" rows={2} maxLength={500} placeholder="Goals, injuries, experience…" className={input} /></label>
                   {hasCredit && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="use_credit" value="yes" defaultChecked />Use my free Personal Coaching session</label>}
-                  <button className={`${btnSolid} w-full min-h-[48px] text-sm`}>{signedIn ? (hasCredit ? 'Request this time' : `Request and pay ${money(settings?.price_pence)}`) : 'Sign in to book'}</button>
+                  <FormButton className={`${btnSolid} w-full min-h-[48px] text-sm`}>{signedIn ? (hasCredit ? 'Request this time' : `Request and pay ${money(settings?.price_pence)}`) : 'Sign in to book'}</FormButton>
                   <p className="text-xs text-muted">{t.display_name.split(' ')[0]} confirms your session, then the join link appears in My BAYSE. If they can’t make it, you get your money or credit back.</p>
                 </form>
               )}

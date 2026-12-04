@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
@@ -218,7 +219,7 @@ export default async function Progress({ searchParams }: { searchParams: Promise
                     {r.claimed
                       ? <span className="text-xs font-bold uppercase">{t('Claimed')}</span>
                       : ready && r.places_left > 0
-                        ? <form action={claimReward}><input type="hidden" name="offer_id" value={r.id} /><button className="border border-ink px-3 py-1.5 text-xs font-bold uppercase hover:bg-ink hover:text-bg">{t('Claim')}</button></form>
+                        ? <form action={claimReward}><input type="hidden" name="offer_id" value={r.id} /><FormButton className="border border-ink px-3 py-1.5 text-xs font-bold uppercase hover:bg-ink hover:text-bg">{t('Claim')}</FormButton></form>
                         : <span className="text-xs text-muted">{r.places_left > 0 ? t('Keep going') : t('All claimed')}</span>}
                   </div>
                   {r.claimed && codes.get(r.id) && (

@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { STEPS, FLOW, stepIndex, prevStepId, PERSONALISE_PATH, localiseStep } from '@/lib/onboarding/steps';
@@ -56,7 +57,7 @@ export default async function StepPage({ params, searchParams }: Props) {
             {sp.error === 'anon' && <div className="mb-4"><Notice tone="error" title={t('We could not start your plan')}>{t('Please try again in a moment. If it keeps happening, contact the BAYSE team.')}</Notice></div>}
             {sp.expired && <div className="mb-4"><Notice tone="warning" title={t('Your session ended')}>{t('Start again, or sign in to pick up where you left off.')}</Notice></div>}
             <form action={startOnboarding}>
-              <button className={buttonClass('primary', true)}>{t('Build my plan')}</button>
+              <FormButton className={buttonClass('primary', true)}>{t('Build my plan')}</FormButton>
             </form>
             <p className="mt-4 text-center text-sm text-muted">{t('Already a member?')} <Link href="/sign-in" className="text-ink underline">{t('Sign in')}</Link></p>
           </StepShell>
@@ -118,7 +119,7 @@ export default async function StepPage({ params, searchParams }: Props) {
           <p className="text-xs text-muted">{t('This is a training suggestion based on your answers, not medical advice. If you are pregnant, recovering from injury or have a health condition, check with a qualified professional before starting.')}</p>
           <form action={acceptProgramme}>
             <input type="hidden" name="recommendation_id" value={rec.id} />
-            <button className={buttonClass('primary', true)}>{t('Start this programme')}</button>
+            <FormButton className={buttonClass('primary', true)}>{t('Start this programme')}</FormButton>
           </form>
           <Link href="/start/goals" className="block text-center text-sm text-muted hover:text-ink">{t('Change my answers')}</Link>
         </div>
@@ -147,7 +148,7 @@ export default async function StepPage({ params, searchParams }: Props) {
         <div className="space-y-5">
           {sp.check_email && <Notice tone="success" title={t('Account created')}>{t('We have sent a link to confirm your email. You can carry on now.')}</Notice>}
           <p className="text-muted">{t('Your plan is saved. Next: open your Today screen to see your programme and what is coming up.')}</p>
-          <form action={finishOnboarding}><button className={buttonClass('primary', true)}>{t('Go to Today')}</button></form>
+          <form action={finishOnboarding}><FormButton className={buttonClass('primary', true)}>{t('Go to Today')}</FormButton></form>
         </div>
       );
       break;

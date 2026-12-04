@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import { removeDevice } from '@/app/devices/actions';
 import { getI18n } from '@/lib/i18n/server';
 import { HTML_LANG } from '@/lib/i18n/config';
@@ -16,7 +17,7 @@ export async function DeviceList({ devices, thisDevice, back }: { devices: D[]; 
           </div>
           {d.device_id !== thisDevice && (
             <form action={removeDevice}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="back" value={back} />
-              <button className="inline-flex min-h-[40px] items-center border border-current px-3 text-xs font-bold uppercase">{t('Remove')}</button></form>
+              <FormButton className="inline-flex min-h-[40px] items-center border border-current px-3 text-xs font-bold uppercase">{t('Remove')}</FormButton></form>
           )}
         </li>
       ))}

@@ -1,3 +1,4 @@
+import { FormButton } from '@/components/ui/FormButton';
 import { redirect } from 'next/navigation';
 import { Wordmark, Notice } from '@/components/ui';
 import { getUser, getRoles, isStaff } from '@/lib/auth/session';
@@ -22,7 +23,7 @@ export default async function Staff({ searchParams }: { searchParams: Promise<{ 
       {user && !user.is_anonymous ? (
         <div className="mt-5 space-y-3">
           <Notice tone="warning" title="This account has no staff access">You are signed in as {user.email}. Sign out, then sign in with your staff email below.</Notice>
-          <form action="/auth/sign-out?next=/staff" method="post"><button className="w-full border border-white py-3 text-sm font-bold uppercase">Sign out of {user.email}</button></form>
+          <form action="/auth/sign-out?next=/staff" method="post"><FormButton className="w-full border border-white py-3 text-sm font-bold uppercase">Sign out of {user.email}</FormButton></form>
         </div>
       ) : sp.denied ? <div className="mt-5"><Notice tone="warning" title="No staff access">Sign in with your staff email below.</Notice></div> : null}
       <div className="mt-6"><SignInForms next="/admin" /></div>
