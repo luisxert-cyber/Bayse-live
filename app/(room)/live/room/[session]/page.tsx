@@ -9,13 +9,19 @@ import { LiveRoom } from '@/components/live/LiveRoom';
 import { ClassComplete } from '@/components/live/ClassComplete';
 import { photoUrl } from '@/lib/teach/format';
 import { loadBilling } from '@/lib/billing/trial';
-import { DROP_IN_LABEL, bookPath, innerCircleUpsell, type Upsell } from '@/lib/live/drop-in';
+import { bookPath, innerCircleUpsell, type Upsell } from '@/lib/live/drop-in';
 import { classSummary, type LiveAttendance } from '@/lib/live/extras';
 import { POINTS, levelFor } from '@/lib/daily/game';
 import { referralLink } from '@/lib/billing/referral-math';
 import { siteOrigin } from '@/lib/supabase/link';
+import { getI18n } from '@/lib/i18n/server';
+import { DROP_IN_MINOR, currencyForLocale, money } from '@/lib/billing/currency';
+import { HTML_LANG } from '@/lib/i18n/config';
 
-export const metadata = { title: 'Live class', robots: { index: false, follow: false } };
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: t('Live class'), robots: { index: false, follow: false } };
+}
 export const dynamic = 'force-dynamic';
 
 type Slot = { class_id: string; class_date: string; starts_at: string; name: string; minutes: number; starts_ts: string; mine: boolean; state: 'upcoming' | 'open' | 'finished' | 'cancelled' };
@@ -27,6 +33,7 @@ type Slot = { class_id: string; class_date: string; starts_at: string; name: str
  * Nothing secret is rendered here: the join token is only handed out by /api/live/join when the member taps Join.
  */
 export default async function Room({ params, searchParams }: { params: Promise<{ session: string }>; searchParams: Promise<{ done?: string }> }) {
+  const { t, locale } = await getI18n();
   const { session: raw } = await params;
   const { done } = await searchParams;
   const path = `/live/room/${encodeURIComponent(raw)}`;
@@ -75,7 +82,7 @@ export default async function Room({ params, searchParams }: { params: Promise<{
       const points = ((levels ?? []) as { user_id: string; points: number }[]).find((l) => l.user_id === user.id)?.points;
       const stats = { points: summary.joined ? POINTS.live : null, weekCount: summary.weekCount, total: summary.total, level: typeof points === 'number' ? levelFor(points) : null };
       const share = typeof code === 'string' && code ? { url: referralLink(origin, code), referral: true } : { url: origin, referral: false };
-      const when = upcoming ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(upcoming.starts_ts)) : '';
+      const when = upcoming ? new Intl.DateTimeFormat(HTML_LANG[locale], { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: locale === 'en' }).format(new Date(upcoming.starts_ts)) : '';
       return (
         <ClassComplete
           session={`${session.classId}_${session.date}`}
@@ -106,17 +113,17 @@ export default async function Room({ params, searchParams }: { params: Promise<{
     return (
       <main className="live-room flex min-h-dvh items-center justify-center p-5" data-live-room="blocked" data-reason={reason}>
         <div className="w-full max-w-md border border-stone bg-surface p-6 text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">{slot ? slot.name : 'Live class'}</p>
-          <h1 className="mt-2 text-2xl leading-tight">{text.title}</h1>
-          <p className="mt-2 text-muted">{text.body}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">{slot ? slot.name : t('Live class')}</p>
+          <h1 className="mt-2 text-2xl leading-tight">{t(text.title)}</h1>
+          <p className="mt-2 text-muted">{t(text.body)}</p>
           {/* A plain link: a full page load back into the member app. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href={reason === 'not_entitled' ? '/join?plan=club&billing=28_days' : reason === 'not_booked' ? '/live' : '/today'} className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center border-[1.5px] border-ink bg-ink px-6 text-[14px] font-bold uppercase text-bg">
-            {reason === 'not_entitled' ? 'See Inner Circle' : reason === 'not_booked' ? 'Book on the Live tab' : 'Back to home'}
+            {reason === 'not_entitled' ? t('See Inner Circle') : reason === 'not_booked' ? t('Book on the Live tab') : t('Back to home')}
           </a>
           {reason === 'not_entitled' && onSale === true && session && slot && slot.state !== 'finished' && slot.state !== 'cancelled' && (
             // eslint-disable-next-line @next/next/no-html-link-for-pages
-            <a href={bookPath(`${session.classId}_${session.date}`)} className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center border-[1.5px] border-ink px-6 text-[14px] font-bold uppercase">{DROP_IN_LABEL}</a>
+            <a href={bookPath(`${session.classId}_${session.date}`)} className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center border-[1.5px] border-ink px-6 text-[14px] font-bold uppercase">{t('Book this live class · {price}', { price: money(DROP_IN_MINOR[currencyForLocale(locale)], currencyForLocale(locale), locale) })}</a>
           )}
         </div>
       </main>
