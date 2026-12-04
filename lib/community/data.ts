@@ -1,6 +1,7 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { levelFor } from '@/lib/daily/game';
+import { makeT, type Translate } from '@/lib/i18n/translate';
 
 export type Status = 'ok' | 'sign_in' | 'restricted' | 'membership' | 'profile';
 
@@ -96,15 +97,15 @@ export async function loadFeed(groupId: string, me: string): Promise<FeedPost[]>
   }));
 }
 
-export const when = (iso: string) => {
+export const when = (iso: string, t: Translate = makeT(null), tag = 'en-GB') => {
   const d = new Date(iso);
   const mins = Math.round((Date.now() - d.getTime()) / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins} min ago`;
-  if (mins < 60 * 24) return `${Math.round(mins / 60)} h ago`;
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' });
+  if (mins < 1) return t('just now');
+  if (mins < 60) return t('{n} min ago', { n: mins });
+  if (mins < 60 * 24) return t('{n} h ago', { n: Math.round(mins / 60) });
+  return d.toLocaleDateString(tag, { day: 'numeric', month: 'short', timeZone: 'Europe/London' });
 };
 
-export const eventTime = (iso: string) => new Date(iso).toLocaleString('en-GB', {
+export const eventTime = (iso: string, tag = 'en-GB') => new Date(iso).toLocaleString(tag, {
   weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Europe/London',
 });

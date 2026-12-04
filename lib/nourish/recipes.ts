@@ -1,3 +1,4 @@
+import { tx } from '@/lib/i18n/translate';
 // BAYSE Nourish recipe collection. Simple, realistic home cooking: no crash diets, and BAYSE never sets a calorie target.
 // Tags drive personalisation; allergens let a member hide recipes that contain what they avoid.
 // General guidance only: always check labels, and see a professional for medical dietary needs.
@@ -63,10 +64,10 @@ export const RECIPES: Recipe[] = [
 ];
 
 export const TAG_LABELS: Record<Tag, string> = {
-  'high-protein': 'High protein', vegetarian: 'Vegetarian', vegan: 'Vegan', pescatarian: 'Pescatarian', quick: 'Quick (15 min or less)', family: 'Family friendly', budget: 'Budget', batch: 'Batch cook',
+  'high-protein': tx('High protein'), vegetarian: tx('Vegetarian'), vegan: tx('Vegan'), pescatarian: tx('Pescatarian'), quick: tx('Quick (15 min or less)'), family: tx('Family friendly'), budget: tx('Budget'), batch: tx('Batch cook'),
 };
 export const ALLERGEN_LABELS: Record<Allergen, string> = {
-  gluten: 'Gluten', dairy: 'Dairy', egg: 'Egg', nuts: 'Tree nuts', peanuts: 'Peanuts', fish: 'Fish', shellfish: 'Shellfish', soy: 'Soy', sesame: 'Sesame',
+  gluten: tx('Gluten'), dairy: tx('Dairy'), egg: tx('Egg'), nuts: tx('Tree nuts'), peanuts: tx('Peanuts'), fish: tx('Fish'), shellfish: tx('Shellfish'), soy: tx('Soy'), sesame: tx('Sesame'),
 };
 
 /** Does a recipe fit a way of eating chosen in BAYSE (Vegetarian, Vegan, Pescatarian…)? */

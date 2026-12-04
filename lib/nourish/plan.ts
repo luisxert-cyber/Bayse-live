@@ -1,25 +1,26 @@
 // BAYSE Nourish: a week of meals built from the member's goals and the recipes that fit how they eat.
 // Pure functions, so the app and the tests agree. No calorie targets: the plan is about good, realistic food.
 import type { Meal, Recipe, Tag } from './recipes';
+import { tx } from '@/lib/i18n/translate';
 
 export const GOALS = {
-  protein: { label: 'Eat more protein', tags: ['high-protein'] },
-  energy: { label: 'More energy through the day', tags: ['high-protein', 'batch'] },
-  quick: { label: 'Quick meals for busy days', tags: ['quick'] },
-  family: { label: 'Meals the whole family eats', tags: ['family'] },
-  budget: { label: 'Eat well on a budget', tags: ['budget'] },
-  plants: { label: 'Eat more plants', tags: ['vegetarian', 'vegan'] },
-  batch: { label: 'Cook once, eat twice', tags: ['batch'] },
-  balanced: { label: 'Just a balanced week', tags: [] },
+  protein: { label: tx('Eat more protein'), tags: ['high-protein'] },
+  energy: { label: tx('More energy through the day'), tags: ['high-protein', 'batch'] },
+  quick: { label: tx('Quick meals for busy days'), tags: ['quick'] },
+  family: { label: tx('Meals the whole family eats'), tags: ['family'] },
+  budget: { label: tx('Eat well on a budget'), tags: ['budget'] },
+  plants: { label: tx('Eat more plants'), tags: ['vegetarian', 'vegan'] },
+  batch: { label: tx('Cook once, eat twice'), tags: ['batch'] },
+  balanced: { label: tx('Just a balanced week'), tags: [] },
 } as const satisfies Record<string, { label: string; tags: readonly Tag[] }>;
 export type Goal = keyof typeof GOALS;
 export const isGoal = (g: string): g is Goal => g in GOALS;
 
 export const TRACKING = {
-  none: { label: 'No tracking', about: 'Just the plan and recipes. Nothing to log.' },
-  simple: { label: 'Simple food diary', about: 'Note what you eat. No numbers at all.' },
-  protein: { label: 'Track protein', about: 'A diary with a daily protein total.' },
-  full: { label: 'Track calories and macros', about: 'Calories, protein, carbs and fat for each day.' },
+  none: { label: tx('No tracking'), about: tx('Just the plan and recipes. Nothing to log.') },
+  simple: { label: tx('Simple food diary'), about: tx('Note what you eat. No numbers at all.') },
+  protein: { label: tx('Track protein'), about: tx('A diary with a daily protein total.') },
+  full: { label: tx('Track calories and macros'), about: tx('Calories, protein, carbs and fat for each day.') },
 } as const;
 export type Tracking = keyof typeof TRACKING;
 export const isTracking = (t: string): t is Tracking => t in TRACKING;

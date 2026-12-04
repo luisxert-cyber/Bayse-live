@@ -42,8 +42,9 @@ Live classes stay in English.
 | 2d | Blog, legal pages (terms, privacy, community guidelines), instructor profile pages | Not started |
 | 3 | Sign-up, plan questionnaire, health check and agreement, choosing and paying for a membership (Stripe's own form follows the language too), confirmation, sign-in, password reset, device limit | Live. The translated health and safety agreement has not been checked by a lawyer; programme names and descriptions on the recommendation screen come from the database and stay English until stage 5 |
 | 4a | Member area: bottom tabs, live countdown bar, trial banner, install prompt, Today (with the daily suggestion), You (bookings, membership and billing, cancel, 1-to-1s, progress, devices, health, personalise, privacy). Membership money shows in the currency the member pays in | Live |
-| 4b | Member area: Live tab and booking a single class (times written the way each language writes them, single-class price and the Inner Circle comparison in the member's currency), Train (class lists, programmes, move library, workout builder and player controls) | Built, in review. Move names, spoken cues and class names stay English |
-| 4c | Member area: Community, Nourish, My coach, and the live class room | Not started |
+| 4b | Member area: Live tab and booking a single class (times written the way each language writes them, single-class price and the Inner Circle comparison in the member's currency), Train (class lists, programmes, move library, workout builder and player controls) | Live. Move names, spoken cues and class names stay English |
+| 4c | Member area: Community (feed, chat, Circles, Clubs, Together, privacy, reporting) and Nourish (recipe lists, weekly plan, food diary, shopping list, goals) | Built, in review. What members write, and recipe names, ingredients and steps, stay as written |
+| 4d | The live class room, and My coach (BAYSE Black only) | Not started |
 | 5 | Content held in the database (programmes, class names, recipes), emails, legal pages | Not started |
 | 6 | Search: language links for each page are on with the switch; the sitemap still lists English pages only; translated page titles | Partly done. `LANGUAGES_LIVE` switched on 4 Dec 2026 |
 
