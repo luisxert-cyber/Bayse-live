@@ -24,23 +24,27 @@ Live classes stay in English.
   automatically. It is asked once, on the website and the first steps of sign-up, and only once `LANGUAGES_LIVE`
   is on. The choice is remembered and can be changed from the globe button in the header (`HeaderLanguage`), the
   menu or the footer.
-- **Switch.** `LANGUAGES_LIVE` in `lib/i18n/config.ts` is **off**. While off, the language picker is hidden and the
-  translated pages are kept out of search results. They can still be opened by typing the address, to check the work.
+- **Switch.** `LANGUAGES_LIVE` in `lib/i18n/config.ts` is **on** (launched 4 Dec 2026 on the owner's say-so, before
+  the member area, emails, blog and legal pages were translated: those show in English until their stage is done).
+  Setting it to `false` hides the language pickers and the first-screen question again.
+- **Tests.** The site tests start as a visitor who has already chosen English (the `bayse_lang` cookie, set in the
+  Playwright configs), so the first-screen question does not sit over the page. `languages` tests in
+  `tests/e2e/live-site.spec.ts` cover the question itself and the header on small phones in every language.
 
 ## Progress
 
 | Stage | What | Status |
 | --- | --- | --- |
-| 1 | Foundation, header, menu, footer, home page wording | Live (hidden) |
-| 2a | Home page: on demand intro, features heading, questions, reviews, "anywhere", studio finder, free class window | Live (hidden) |
-| 2b | Home page: pricing chooser, the six features, trial window, class library, phone tour; "choose your language" first screen | Live (hidden) |
-| 2c | Public pages: pricing, features, community, who it's for, free trial, live classes, classes, programmes, instructors, reformer, benefits, questions, workout builder preview | Live (hidden) |
+| 1 | Foundation, header, menu, footer, home page wording | Live |
+| 2a | Home page: on demand intro, features heading, questions, reviews, "anywhere", studio finder, free class window | Live |
+| 2b | Home page: pricing chooser, the six features, trial window, class library, phone tour; "choose your language" first screen | Live |
+| 2c | Public pages: pricing, features, community, who it's for, free trial, live classes, classes, programmes, instructors, reformer, benefits, questions, workout builder preview | Live |
 | 2d | Blog, legal pages (terms, privacy, community guidelines), instructor profile pages | Not started |
 | 3 | Sign-up, plan questionnaire, health check and agreement, choosing and paying for a membership (Stripe's own form follows the language too), confirmation, sign-in, password reset, device limit | Built, in review. The translated health and safety agreement has not been checked by a lawyer; programme names and descriptions on the recommendation screen come from the database and stay English until stage 5 |
 | 4a | Member area: bottom tabs, live countdown bar, trial banner, install prompt, Today (with the daily suggestion), You (bookings, membership and billing, cancel, 1-to-1s, progress, devices, health, personalise, privacy). Membership money shows in the currency the member pays in | Built, in review |
 | 4b | Member area: Train, Live (and booking a single class), Community, Nourish, My coach, and the live class room | Not started |
 | 5 | Content held in the database (programmes, class names, recipes), emails, legal pages | Not started |
-| 6 | Search: sitemap and language links for each page, translated page titles; then switch `LANGUAGES_LIVE` on | Not started |
+| 6 | Search: language links for each page are on with the switch; the sitemap still lists English pages only; translated page titles | Partly done. `LANGUAGES_LIVE` switched on 4 Dec 2026 |
 
 The staff back office stays in English.
 
@@ -71,7 +75,7 @@ English is priced in pounds. Spanish, German, French, Italian and Dutch are pric
    map each one in Admin → Plans and prices. A price whose amount, currency or interval does not match is refused.
 4. Buy one euro membership and one euro single class with a real card, then cancel and refund them.
 
-### Still showing pounds to euro visitors (to fix as each page is translated, before the languages are switched on)
+### Still showing pounds to euro visitors (languages are live: fix these next)
 
 - Pricing page (`app/pricing/page.tsx`): page title, the comparison table and its own questions.
 - Member Live tab and the live class room: the "Book this live class · £9.99" button.

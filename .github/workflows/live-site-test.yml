@@ -3,6 +3,13 @@ name: Live site test
 # publish) and on demand. Read the report under the run's "Summary".
 on:
   workflow_dispatch:
+    inputs:
+      url:
+        description: Site to test (leave empty for the live site)
+        required: false
+      only:
+        description: Run only the tests whose name contains this (leave empty for all)
+        required: false
   push:
     branches: [main]
 jobs:
@@ -21,8 +28,9 @@ jobs:
         run: sleep 360
       - name: Test the live site
         env:
-          E2E_BASE_URL: https://www.thebayseclub.com
-        run: npx playwright test tests/e2e/live-site.spec.ts --reporter=list,html
+          E2E_BASE_URL: ${{ inputs.url || 'https://www.thebayseclub.com' }}
+          ONLY: ${{ inputs.only }}
+        run: npx playwright test tests/e2e/live-site.spec.ts --reporter=list,html ${ONLY:+--grep "$ONLY"}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

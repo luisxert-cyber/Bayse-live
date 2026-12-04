@@ -1,5 +1,5 @@
 'use client';
-// The language picker, in the menu and the footer. Hidden until the languages are launched
+// The language picker, in the menu and the footer. Shown while the languages are switched on
 // (LANGUAGES_LIVE in lib/i18n/config.ts). Choosing a language remembers it, then opens the same page in it.
 import { usePathname } from 'next/navigation';
 import { LANGUAGES_LIVE, LOCALES, LOCALE_NAMES, HTML_LANG, isPublicPage, localePath, splitLocale, type Locale } from '@/lib/i18n/config';
