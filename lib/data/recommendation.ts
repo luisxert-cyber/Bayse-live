@@ -1,6 +1,7 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { recommend, type Answers, type Programme } from '@/lib/plan/recommend';
+import { getI18n } from '@/lib/i18n/server';
 
 // Not a server action on purpose: server actions are public endpoints, and this must only
 // ever run for the signed-in user from server code (the programme page passes user.id).
@@ -37,7 +38,8 @@ export async function buildRecommendation(userId: string): Promise<SavedRecommen
     // Equipment is asked after joining; until then assume the usual home kit (no reformer).
     equipment: a?.equipment?.length ? a.equipment : ['mat', 'weights', 'bands'], sessions_per_week: a?.sessions_per_week ?? null, session_length: a?.session_length ?? null,
   };
-  const rec = recommend(answers, list);
+  const { t } = await getI18n();
+  const rec = recommend(answers, list, t);
   const programme = list.find((p) => p.key === rec.programmeKey)!;
   const { data: id, error } = await supabase.rpc('save_my_recommendation', {
     p_programme: programme.id, p_weeks: rec.weeks, p_sessions: rec.sessionsPerWeek,

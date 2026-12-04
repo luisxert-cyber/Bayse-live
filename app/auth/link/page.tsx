@@ -1,7 +1,11 @@
 import { Suspense } from 'react';
 import { LinkSignIn } from '@/components/auth/LinkSignIn';
+import { getI18n } from '@/lib/i18n/server';
 
-export const metadata = { title: 'Signing you in' };
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: t('Signing you in') };
+}
 
 export default function LinkPage() {
   return (

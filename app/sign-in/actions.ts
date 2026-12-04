@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { linkClient } from '@/lib/supabase/link';
 import { safeNext, getRoles, isStaff } from '@/lib/auth/session';
+import { tx } from '@/lib/i18n/translate';
 
 export type AuthState = { error?: string; sent?: boolean } | undefined;
 
@@ -19,17 +20,17 @@ async function origin() {
 
 export async function signIn(_prev: AuthState, form: FormData): Promise<AuthState> {
   const parsed = Creds.safeParse({ email: form.get('email'), password: form.get('password') });
-  if (!parsed.success) return { error: 'Please enter your email and password.' };
+  if (!parsed.success) return { error: tx('Please enter your email and password.') };
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   // Same message whether the email exists or not, so accounts cannot be discovered.
-  if (error) return { error: 'That email and password do not match. Try again or reset your password.' };
+  if (error) return { error: tx('That email and password do not match. Try again or reset your password.') };
   redirect(safeNext(String(form.get('next') ?? '')));
 }
 
 export async function sendMagicLink(_prev: AuthState, form: FormData): Promise<AuthState> {
   const email = z.string().trim().toLowerCase().email().safeParse(form.get('email'));
-  if (!email.success) return { error: 'Please enter a valid email address.' };
+  if (!email.success) return { error: tx('Please enter a valid email address.') };
   const next = safeNext(String(form.get('next') ?? ''));
   await linkClient().auth.signInWithOtp({ email: email.data, options: { shouldCreateUser: false, emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(next)}` } });
   return { sent: true };
@@ -37,17 +38,17 @@ export async function sendMagicLink(_prev: AuthState, form: FormData): Promise<A
 
 export async function sendReset(_prev: AuthState, form: FormData): Promise<AuthState> {
   const email = z.string().trim().toLowerCase().email().safeParse(form.get('email'));
-  if (!email.success) return { error: 'Please enter a valid email address.' };
+  if (!email.success) return { error: tx('Please enter a valid email address.') };
   await linkClient().auth.resetPasswordForEmail(email.data, { redirectTo: `${await origin()}/auth/callback?next=/auth/reset` });
   return { sent: true };
 }
 
 export async function updatePassword(_prev: AuthState, form: FormData): Promise<AuthState> {
   const pw = z.string().min(10).max(128).safeParse(form.get('password'));
-  if (!pw.success) return { error: 'Use at least 10 characters.' };
+  if (!pw.success) return { error: tx('Use at least 10 characters.') };
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password: pw.data });
-  if (error) return { error: 'We could not update your password. The link may have expired.' };
+  if (error) return { error: tx('We could not update your password. The link may have expired.') };
   // Staff go straight back to the back office; members to their Today page.
   const staff = isStaff(await getRoles().catch(() => []));
   redirect(staff ? '/admin' : '/today?password=updated');

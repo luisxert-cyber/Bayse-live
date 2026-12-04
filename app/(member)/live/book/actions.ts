@@ -11,6 +11,7 @@ import { parseSessionId, sessionId } from '@/lib/live/session';
 import { CLASS_COOKIE, DROP_IN_CHECKOUT_MINUTES, bookDonePath } from '@/lib/live/drop-in';
 import { DROP_IN_MINOR, currencyForLocale, isCurrency } from '@/lib/billing/currency';
 import { getLocale } from '@/lib/i18n/server';
+import { STRIPE_LOCALE } from '@/lib/i18n/config';
 
 export type ClassCheckoutStart =
   | { clientSecret: string; error?: undefined }
@@ -99,6 +100,8 @@ export async function createClassCheckout(session: string): Promise<ClassCheckou
     const checkout = await stripe.checkout.sessions.create({
       ui_mode: 'embedded',
       mode: 'payment',
+      // Stripe's payment form in the member's language.
+      locale: STRIPE_LOCALE[await getLocale()],
       // Card only, which includes Apple Pay and Google Pay: the payment is confirmed at once.
       payment_method_types: ['card'],
       line_items: [{ quantity: 1, price_data: { currency: charge.currency, unit_amount: charge.amount, product_data: { name: `Live class · ${cls?.name ?? 'BAYSE live class'}`, description: `${when} · ${cls?.minutes ?? 40} minutes · one place` } } }],

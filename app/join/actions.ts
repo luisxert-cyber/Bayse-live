@@ -14,6 +14,8 @@ import { claimReferral } from '@/lib/billing/referrals';
 import { REF_COOKIE } from '@/lib/billing/referral-math';
 import { isSellablePlan, stripePriceMismatch } from '@/lib/billing/offer-math';
 import { ensureStripeCustomer } from '@/lib/billing/customer';
+import { STRIPE_LOCALE } from '@/lib/i18n/config';
+import { getLocale } from '@/lib/i18n/server';
 
 export type CheckoutStart =
   | { clientSecret: string; error?: undefined }
@@ -127,6 +129,8 @@ export async function createMembershipCheckout(priceId: string): Promise<Checkou
     const session = await stripe.checkout.sessions.create({
       ui_mode: 'embedded',
       mode: 'subscription',
+      // Stripe's payment form in the member's language.
+      locale: STRIPE_LOCALE[await getLocale()],
       // Card only, which includes Apple Pay and Google Pay. Pay-later and wallet apps are left out of memberships.
       payment_method_types: ['card'],
       line_items: [{ price: price.stripe_price_id as string, quantity: 1 }],

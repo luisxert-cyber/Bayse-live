@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { buttonClass } from '@/components/ui/Button';
+import { useI18n } from '@/lib/i18n/client';
 
 function safe(next: string | null) {
   return next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : '/auth/home';
@@ -14,6 +15,7 @@ function safe(next: string | null) {
 export function LinkSignIn() {
   const params = useSearchParams();
   const [failed, setFailed] = useState(false);
+  const { t } = useI18n();
   useEffect(() => {
     const hash = new URLSearchParams(window.location.hash.slice(1));
     const access_token = hash.get('access_token');
@@ -25,12 +27,12 @@ export function LinkSignIn() {
       else window.location.replace(safe(params.get('next')));
     });
   }, [params]);
-  if (!failed) return <p className="text-center text-muted">Signing you in…</p>;
+  if (!failed) return <p className="text-center text-muted">{t('Signing you in…')}</p>;
   return (
     <div>
-      <h1 className="text-xl font-semibold">That link has expired</h1>
-      <p className="mb-6 mt-2 text-muted">Email links work once and expire after an hour. Ask for a new one and tap it straight away.</p>
-      <Link href="/sign-in" className={buttonClass('primary', true)}>Back to sign in</Link>
+      <h1 className="text-xl font-semibold">{t('That link has expired')}</h1>
+      <p className="mb-6 mt-2 text-muted">{t('Email links work once and expire after an hour. Ask for a new one and tap it straight away.')}</p>
+      <Link href="/sign-in" className={buttonClass('primary', true)}>{t('Back to sign in')}</Link>
     </div>
   );
 }

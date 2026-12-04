@@ -1,3 +1,4 @@
+import { tx } from '../i18n/translate';
 // Pure rules for the online membership offer. No imports, so they can be unit-tested without a network.
 //
 // Two memberships are sold: BAYSE Foundation and BAYSE Inner Circle. Each can be paid every 28 days or once a
@@ -58,7 +59,7 @@ export function billedText(interval: string): string {
 }
 /** "a year", "every 28 days". */
 export function perText(interval: string): string {
-  return interval === 'year' ? 'a year' : interval === '28_days' ? 'every 28 days' : 'a month';
+  return interval === 'year' ? tx('a year') : interval === '28_days' ? tx('every 28 days') : tx('a month');
 }
 
 /** A billing interval from a link or cookie. null when it is not one. */

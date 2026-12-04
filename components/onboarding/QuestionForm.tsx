@@ -4,11 +4,13 @@ import type { Step } from '@/lib/onboarding/steps';
 import { Choice } from '@/components/ui/Choice';
 import { FormError } from './FormError';
 import { SubmitBar } from './SubmitBar';
+import { useI18n } from '@/lib/i18n/client';
 
 type Action = (prev: { error?: string } | undefined, form: FormData) => Promise<{ error?: string } | undefined>;
 
 export function QuestionForm({ step, action, current }: { step: Step; action: Action; current: string | string[] | number | null }) {
   const [state, formAction] = useActionState(action, undefined);
+  const { t } = useI18n();
   const selected = new Set(Array.isArray(current) ? current : current == null ? [] : [String(current)]);
 
   return (
@@ -25,7 +27,7 @@ export function QuestionForm({ step, action, current }: { step: Step; action: Ac
               </label>
             ))}
           </div>
-          <p className="mt-3 text-sm text-muted">sessions a week</p>
+          <p className="mt-3 text-sm text-muted">{t('sessions a week')}</p>
         </fieldset>
       ) : (
         <fieldset className="space-y-3">

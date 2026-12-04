@@ -12,6 +12,8 @@ export const TRANSLATED: Exclude<Locale, 'en'>[] = ['es', 'de', 'fr', 'it', 'nl'
 export const LOCALE_NAMES: Record<Locale, string> = { en: 'English', es: 'Español', de: 'Deutsch', fr: 'Français', it: 'Italiano', nl: 'Nederlands' };
 /** For <html lang> and the hreflang links search engines read. */
 export const HTML_LANG: Record<Locale, string> = { en: 'en-GB', es: 'es', de: 'de', fr: 'fr', it: 'it', nl: 'nl' };
+/** The language Stripe's payment form is shown in. */
+export const STRIPE_LOCALE: Record<Locale, 'en-GB' | 'es' | 'de' | 'fr' | 'it' | 'nl'> = { en: 'en-GB', es: 'es', de: 'de', fr: 'fr', it: 'it', nl: 'nl' };
 export const OG_LOCALE: Record<Locale, string> = { en: 'en_GB', es: 'es_ES', de: 'de_DE', fr: 'fr_FR', it: 'it_IT', nl: 'nl_NL' };
 
 /**
