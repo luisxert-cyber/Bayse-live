@@ -1,0 +1,51 @@
+name: Load test
+# How many people can use the site at once before it slows down. Run it by hand, at a quiet time:
+# Actions → Load test → Run workflow. Read the report under the run's "Summary".
+#
+# It only reads pages (the public website, the member app and the live class chat). It never signs anyone up,
+# books, posts or touches payments, and it stops by itself if the site starts failing.
+#
+# For the member app and the class chat it makes its own throwaway account through the real sign-up journey
+# (an @example.com address, as the live site test does). To test as a member WITH a membership instead, save a
+# TEST member's login as the secrets LOAD_TEST_EMAIL and LOAD_TEST_PASSWORD. Never a staff login.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Site to test (leave empty for the live site)
+        required: false
+      steps:
+        description: People at once, in steps
+        required: false
+        default: '25,50,100,200'
+      seconds:
+        description: Seconds to hold each step
+        required: false
+        default: '60'
+      session:
+        description: A live class to sit in, from its room address (optional)
+        required: false
+concurrency:
+  group: load-test
+  cancel-in-progress: false
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASE_URL: ${{ inputs.url || 'https://www.thebayseclub.com' }}
+      STEPS: ${{ inputs.steps }}
+      STEP_SECONDS: ${{ inputs.seconds }}
+      SESSION: ${{ inputs.session }}
+      LOAD_TEST_EMAIL: ${{ secrets.LOAD_TEST_EMAIL }}
+      LOAD_TEST_PASSWORD: ${{ secrets.LOAD_TEST_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Browser for the test member
+        run: npx playwright install --with-deps chromium
+      - name: Run the load test
+        run: node scripts/load-test.mjs
