@@ -60,7 +60,8 @@ English is priced in pounds. Spanish, German, French, Italian and Dutch are pric
 ### To switch euro payments on (needs the owner's go-ahead, in this order)
 
 1. Publish the code (safe by itself: with no euro rows in the database nothing changes).
-2. Apply `supabase/migrations/20261204000400_euro_prices.sql` to the live database.
+2. Apply `supabase/migrations/20261204000400_euro_prices.sql` to the live database. It only adds (four price rows and one
+   function); nothing existing is changed or removed.
 3. Create four euro prices in the live BAYSE Club Stripe account (the "Bayse Education & Hot Mat" account only) and
    map each one in Admin → Plans and prices. A price whose amount, currency or interval does not match is refused.
 4. Buy one euro membership and one euro single class with a real card, then cancel and refund them.

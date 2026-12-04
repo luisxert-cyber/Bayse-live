@@ -18,14 +18,14 @@ select p.id, v.billing_interval, v.amount, 'eur', 7, 'standard'
  where not exists (select 1 from public.prices x
                     where x.plan_id = p.id and x.billing_interval = v.billing_interval and x.audience = 'standard' and x.currency = 'eur');
 
--- 2. A single live class can be bought in euros. The purchase records the currency the server asked for, and
+-- 2. A single live class can be bought in euros. Nothing existing is changed or removed: buying in pounds
+--    keeps using live_class_purchase_start exactly as before. Euro purchases start through this second
+--    function, which is the same apart from recording the currency the server asked for.
 --    live_class_purchase_fulfil already checks that Stripe took exactly that amount in that currency.
---    The old four-argument form is replaced: calls without a currency still mean pounds.
-drop function public.live_class_purchase_start(uuid, uuid, date, int);
-create function public.live_class_purchase_start(p_user uuid, p_class uuid, p_date date, p_amount int, p_currency text default 'gbp')
+create or replace function public.live_class_purchase_start_in(p_user uuid, p_class uuid, p_date date, p_amount int, p_currency text)
 returns table (id uuid, status text, stripe_checkout_id text, block text)
 language plpgsql security definer set search_path to '' as $$
-declare r public.live_class_purchases; why text; cur text := lower(coalesce(p_currency, 'gbp'));
+declare r public.live_class_purchases; why text; cur text := lower(coalesce(p_currency, ''));
 begin
   if cur not in ('gbp', 'eur') then raise exception 'unsupported currency %', cur; end if;
 
@@ -52,5 +52,5 @@ begin
   return query select r.id, r.status, r.stripe_checkout_id, null::text;
 end $$;
 
-revoke all on function public.live_class_purchase_start(uuid, uuid, date, int, text) from public, anon, authenticated;
-grant execute on function public.live_class_purchase_start(uuid, uuid, date, int, text) to service_role;
+revoke all on function public.live_class_purchase_start_in(uuid, uuid, date, int, text) from public, anon, authenticated;
+grant execute on function public.live_class_purchase_start_in(uuid, uuid, date, int, text) to service_role;

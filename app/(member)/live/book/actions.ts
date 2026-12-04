@@ -48,12 +48,13 @@ export async function createClassCheckout(session: string): Promise<ClassCheckou
   if (entitled === true) return { error: 'class_included' };
 
   const admin = createAdminClient();
-  // £9.99, or €11.99 for someone using the Club in a euro language. Pounds are asked for the way they always
-  // were (no currency named), so buying in pounds does not depend on the euro database change being in place.
+  // £9.99, or €11.99 for someone using the Club in a euro language. Pounds start a purchase exactly the way
+  // they always have. Euros start it through a second database function that also records the currency.
   const wanted = currencyForLocale(await getLocale());
-  const { data: started, error: startError } = await admin.rpc('live_class_purchase_start', {
-    p_user: user.id, p_class: parsed.classId, p_date: parsed.date, p_amount: DROP_IN_MINOR[wanted], ...(wanted === 'gbp' ? {} : { p_currency: wanted }),
-  });
+  const startArgs = { p_user: user.id, p_class: parsed.classId, p_date: parsed.date, p_amount: DROP_IN_MINOR[wanted] };
+  const { data: started, error: startError } = wanted === 'gbp'
+    ? await admin.rpc('live_class_purchase_start', startArgs)
+    : await admin.rpc('live_class_purchase_start_in', { ...startArgs, p_currency: wanted });
   const purchase = (Array.isArray(started) ? started[0] : started) as { id: string | null; status: string | null; stripe_checkout_id: string | null; block: string | null } | null;
   if (startError || !purchase) {
     console.error('[class] could not start a purchase:', startError?.message ?? 'no row');
