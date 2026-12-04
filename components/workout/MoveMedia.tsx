@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Figure } from './Figure';
 import { previewClip } from '@/lib/workouts/preview-clips';
+import { useI18n } from '@/lib/i18n/client';
 
 export const CLIP_BUCKET = 'move-clips';
 let cache: Promise<Map<string, string>> | null = null;
@@ -45,6 +46,7 @@ export function useClip(move: string): { url: string; preview: boolean } | null 
 }
 
 export function MoveMedia({ move, playing = true, className = '' }: { move: string; playing?: boolean; className?: string }) {
+  const { t } = useI18n();
   const clip = useClip(move);
   const [failed, setFailed] = useState<string | null>(null);
   const ref = useRef<HTMLVideoElement>(null);
@@ -58,8 +60,8 @@ export function MoveMedia({ move, playing = true, className = '' }: { move: stri
       <div className="relative">
         <video ref={ref} key={clip.url} src={clip.url} className={`aspect-[16/10] w-full bg-black object-cover ${className}`}
           loop muted playsInline autoPlay={playing} preload="auto" onError={() => setFailed(clip.url)}
-          aria-label="The BAYSE instructor demonstrating the exercise" />
-        {clip.preview && <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">Preview demo</span>}
+          aria-label={t('The BAYSE instructor demonstrating the exercise')} />
+        {clip.preview && <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">{t('Preview demo')}</span>}
       </div>
     );
   }

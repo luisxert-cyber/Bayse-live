@@ -2,6 +2,7 @@
 // The BAYSE illustrated instructor. Pure SVG, eased between two keyframes with requestAnimationFrame.
 import { useEffect, useRef, useState } from 'react';
 import { MOVES, mix, type P, type Pose } from '@/lib/workouts/poses';
+import { useI18n } from '@/lib/i18n/client';
 
 // Styled on the BAYSE instructor look: charcoal long-sleeve zip top and leggings, white grip socks,
 // long blonde balayage hair with darker roots and a black headband.
@@ -92,6 +93,7 @@ function Body({ p }: { p: Required<Pose> }) {
 }
 
 export function Figure({ move, playing = true, className = '' }: { move: keyof typeof MOVES | string; playing?: boolean; className?: string }) {
+  const { t: tr } = useI18n();
   const m = MOVES[move] ?? MOVES.childs;
   const [t, setT] = useState(0);
   const start = useRef<number | null>(null);
@@ -108,7 +110,7 @@ export function Figure({ move, playing = true, className = '' }: { move: keyof t
     return () => cancelAnimationFrame(raf);
   }, [m, playing]);
   return (
-    <svg viewBox="0 0 320 200" className={className} role="img" aria-label="Illustrated instructor demonstrating the exercise">
+    <svg viewBox="0 0 320 200" className={className} role="img" aria-label={tr('Illustrated instructor demonstrating the exercise')}>
       <rect x="0" y="0" width="320" height="200" fill="transparent" />
       <rect x="30" y="171" width="260" height="7" rx="3.5" fill="#CFCFCC" />
       <Body p={mix(m.a, m.b, t)} />

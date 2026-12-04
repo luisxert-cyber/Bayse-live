@@ -6,11 +6,13 @@ import { createClient } from '@/lib/supabase/server';
 import { workoutMinutes } from '@/lib/workouts/catalog';
 import { findStageProgramme, stageSchedule } from '@/lib/workouts/stages';
 import { UpgradeGate } from '@/components/member/UpgradeGate';
+import { getI18n } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
 // A stage-of-life programme: what it is for, the note to read first, and every session week by week.
 export default async function StageProgrammePage({ params }: { params: Promise<{ key: string }> }) {
+  const { t } = await getI18n();
   const { key } = await params;
   const p = findStageProgramme(key);
   if (!p) notFound();
@@ -29,46 +31,46 @@ export default async function StageProgrammePage({ params }: { params: Promise<{
   const next = schedule.flatMap((wk) => wk.sessions).find((s) => !s.done);
   return (
     <main className="page space-y-5">
-      <Link href="/train" className="text-sm text-muted hover:text-ink">← Train</Link>
+      <Link href="/train" className="text-sm text-muted hover:text-ink">{t('← Train')}</Link>
       <div>
-        <p className="eyebrow">{p.weeks} weeks · {p.perWeek} sessions a week</p>
+        <p className="eyebrow">{t('{n} weeks', { n: p.weeks })} · {t('{n} sessions a week', { n: p.perWeek })}</p>
         <h1 className="mt-2 text-[30px] leading-none">{p.name}</h1>
         <p className="mt-2 text-muted">{p.tagline}. {p.about}</p>
       </div>
-      <p className="border-l-2 border-ink pl-3 text-sm"><span className="font-bold">Read this first.</span> {p.note}</p>
+      <p className="border-l-2 border-ink pl-3 text-sm"><span className="font-bold">{t('Read this first.')}</span> {p.note}</p>
       {(p.adapt || p.stop) && (
         <div className="grid gap-3 md:grid-cols-2">
           {p.adapt && (
             <div className="border border-stone p-4">
-              <p className="eyebrow">How to do these classes</p>
+              <p className="eyebrow">{t('How to do these classes')}</p>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{p.adapt.map((a) => <li key={a}>{a}</li>)}</ul>
             </div>
           )}
           {p.stop && (
             <div className="border border-ink p-4">
-              <p className="eyebrow">Stop and speak to your midwife or doctor if you notice</p>
+              <p className="eyebrow">{t('Stop and speak to your midwife or doctor if you notice')}</p>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{p.stop.map((a) => <li key={a}>{a}</li>)}</ul>
             </div>
           )}
         </div>
       )}
       <div className="border border-stone p-4">
-        <div className="flex items-center justify-between text-sm"><span className="font-bold">{done} of {total} sessions done</span>{done >= total && <span className="text-xs font-bold uppercase">Programme complete</span>}</div>
+        <div className="flex items-center justify-between text-sm"><span className="font-bold">{t('{done} of {total} sessions done', { done, total })}</span>{done >= total && <span className="text-xs font-bold uppercase">{t('Programme complete')}</span>}</div>
         <div className="mt-2 h-1.5 bg-stone"><div className="h-full bg-white" style={{ width: `${Math.min(100, (done / total) * 100)}%` }} /></div>
-        <p className="mt-3 text-sm text-muted">{p.progress === 'steady' ? 'These classes stay the same each week on purpose: in pregnancy the aim is to keep moving comfortably, not to push harder.' : p.progress === 'gentle' ? 'Each week holds every move a little longer. Nothing new is added, so you always know what is coming.' : 'Each week builds on the last: the same moves, held a little longer, with an extra round as you get stronger.'}</p>
-        {next && <Link href={`/train/${next.c.key}`} className="mt-4 inline-flex min-h-[44px] items-center bg-ink px-5 text-sm font-bold uppercase text-bg">{done ? 'Next session' : 'Start'}: {next.c.name}{current ? ` · Week ${current.week}` : ''}</Link>}
+        <p className="mt-3 text-sm text-muted">{p.progress === 'steady' ? t('These classes stay the same each week on purpose: in pregnancy the aim is to keep moving comfortably, not to push harder.') : p.progress === 'gentle' ? t('Each week holds every move a little longer. Nothing new is added, so you always know what is coming.') : t('Each week builds on the last: the same moves, held a little longer, with an extra round as you get stronger.')}</p>
+        {next && <Link href={`/train/${next.c.key}`} className="mt-4 inline-flex min-h-[44px] items-center bg-ink px-5 text-sm font-bold uppercase text-bg">{done ? t('Next session') : t('Start')}: {next.c.name}{current ? ` · ${t('Week {n}', { n: current.week })}` : ''}</Link>}
       </div>
       <ol className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {schedule.map((wk) => (
           <li key={wk.week} className={`border p-4 ${current?.week === wk.week ? 'border-ink' : 'border-stone'}`} data-programme-week>
-            <p className="flex items-baseline justify-between gap-2"><span className="font-bold uppercase tracking-[0.06em]">Week {wk.week}</span>{current?.week === wk.week && <span className="text-[10px] font-bold uppercase tracking-[0.1em]">You are here</span>}</p>
+            <p className="flex items-baseline justify-between gap-2"><span className="font-bold uppercase tracking-[0.06em]">{t('Week {n}', { n: wk.week })}</span>{current?.week === wk.week && <span className="text-[10px] font-bold uppercase tracking-[0.1em]">{t('You are here')}</span>}</p>
             <p className="mt-0.5 text-sm font-semibold" data-week-label>{wk.label}</p>
             <p className="text-xs text-muted">{wk.detail}</p>
             <ul className="mt-2 divide-y divide-stone">
               {wk.sessions.map((s, i) => (
                 <li key={i}>
                   <Link href={`/train/${s.c.key}`} className="flex items-center justify-between gap-3 py-2">
-                    <span className="min-w-0"><span className={`block font-semibold leading-tight ${s.done ? 'text-muted line-through' : ''}`}>{s.c.name}</span><span className="block text-xs text-muted">{workoutMinutes(s.c)} min · {s.c.focus}</span></span>
+                    <span className="min-w-0"><span className={`block font-semibold leading-tight ${s.done ? 'text-muted line-through' : ''}`}>{s.c.name}</span><span className="block text-xs text-muted">{t('{n} min', { n: workoutMinutes(s.c) })} · {t(s.c.focus)}</span></span>
                     <span aria-hidden className="shrink-0 text-sm">{s.done ? '✓' : '›'}</span>
                   </Link>
                 </li>
@@ -77,7 +79,7 @@ export default async function StageProgrammePage({ params }: { params: Promise<{
           </li>
         ))}
       </ol>
-      <p className="text-xs text-muted">BAYSE supports wellbeing and movement. It is not a medical or rehabilitation service. Stop if anything hurts, and speak to your doctor about anything that worries you.</p>
+      <p className="text-xs text-muted">{t('BAYSE supports wellbeing and movement. It is not a medical or rehabilitation service. Stop if anything hurts, and speak to your doctor about anything that worries you.')}</p>
     </main>
   );
 }
