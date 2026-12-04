@@ -42,8 +42,7 @@ const LENGTH = ['Any', tx('Up to 15 min'), tx('16 to 25 min'), tx('Over 25 min')
 const LEVELS = ['All', 'Beginner', 'All levels', 'Intermediate'] as const;
 const thumbMove = (w: Workout) => EXERCISES[(w.blocks[1] ?? w.blocks[0]).ex]?.move ?? 'childs';
 const SORTS = { newest: tx('Newest'), short: tx('Shortest first'), long: tx('Longest first') } as const;
-// The class styles, as named in lib/workouts/builder.ts: marked here so they are translated where shown.
-export const STYLE_WORDS = [tx('Mat Pilates'), tx('Sculpt'), tx('Standing Pilates'), tx('Cardio Sculpt'), tx('Slow Flow & Stretch'), tx('Gentle')];
+
 
 
 // Per-browser conveniences: favourites and a simple practice tally. Members' progress is saved to their account too.
