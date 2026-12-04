@@ -23,7 +23,7 @@ const sourceFiles = (dir: string): string[] => readdirSync(dir).flatMap((name) =
 function phrasesInUse(): Map<string, string> {
   const found = new Map<string, string>();
   for (const file of ['app', 'components', 'lib'].flatMap(sourceFiles)) {
-    for (const m of readFileSync(file, 'utf8').matchAll(/(?<![\w.])tr?\('((?:[^'\\]|\\.)*)'/g)) if (!found.has(m[1])) found.set(m[1], file);
+    for (const m of readFileSync(file, 'utf8').matchAll(/(?<![\w.])t[rx]?\('((?:[^'\\]|\\.)*)'/g)) { const phrase = m[1].replace(/\\(.)/g, '$1'); if (!found.has(phrase)) found.set(phrase, file); }
   }
   for (const f of FAQS) for (const text of [f.q, f.a]) if (!found.has(text)) found.set(text, 'lib/site/offer.ts (FAQS)');
   // The membership cards: what each plan includes, the billing labels and the single-class comparison.

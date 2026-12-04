@@ -12,3 +12,10 @@ const fill = (text: string, vars?: Vars) =>
 export function makeT(dictionary: Dictionary | null | undefined): Translate {
   return (english, vars) => fill(dictionary?.[english] ?? english, vars);
 }
+
+/**
+ * Marks wording for translation where it is written down in a list, away from the screen that shows it:
+ *   const LEVELS = [tx('Beginner'), tx('Intermediate')];   …and where it is shown:   {t(level)}
+ * It changes nothing (the English is still the value); it is how the build check finds the phrase.
+ */
+export const tx = <T extends string>(english: T): T => english;
