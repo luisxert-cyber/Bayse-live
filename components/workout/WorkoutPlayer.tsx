@@ -71,10 +71,9 @@ function say(text: string, on: boolean, lang = 'en-GB') {
 
 export function WorkoutPlayer({ workout, onComplete, exitHref, onExit }: { workout: Workout; onComplete?: () => Promise<void> | void; exitHref: string; onExit?: () => void }) {
   const { t, locale } = useI18n();
-  // Cues are spoken in the member's language. The recorded voice is English, so it is only used in English;
-  // in the other languages the device's own voice reads the translated cue.
+  // Cues are spoken in the member's language: a recording in that language where there is one (lib/workouts/voice.ts),
+  // otherwise the device's own voice reads the translated cue.
   const lang = HTML_LANG[locale];
-  const english = locale === 'en';
   const move = (key: string) => ({ ...EXERCISES[key], ...moveWords(EXERCISES[key], t) });
   const name = classWords(workout, t).name;
   const steps = useMemo<Step[]>(() => workout.blocks.flatMap((b, i) => {
@@ -90,7 +89,7 @@ export function WorkoutPlayer({ workout, onComplete, exitHref, onExit }: { worko
   const [done, setDone] = useState(false);
   const [voice, setVoice] = useState(true);
   const [recorded, setRecorded] = useState<Map<string, string>>(new Map());
-  useEffect(() => { if (english) void loadVoice().then(setRecorded); }, [english]);
+  useEffect(() => { void loadVoice(locale).then(setRecorded); }, [locale]);
   const [sound, setSound] = useState(true);
   const audio = useRef<AudioContext | null>(null);
   const saved = useRef(false);
