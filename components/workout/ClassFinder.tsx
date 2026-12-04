@@ -24,15 +24,33 @@ export function ClassFinder({ entries, initialSaved, savedOnly, short, canWatch 
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [limit, setLimit] = useState(PAGE_SIZE);
+  const [showFilters, setShowFilters] = useState(false);
+  const [picked, setPicked] = useState<ClassEntry['key'] | null>(null);
 
   const source = savedOnly ? entries.filter((entry) => saved.has(entry.key)) : entries;
   const styles = [...new Set(entries.map((entry) => entry.style))].sort();
   const levels = [...new Set(entries.map((entry) => entry.level))];
   const results = filterClasses(source, filters);
+  const filterCount = [filters.duration, filters.style, filters.level, filters.matOnly].filter(Boolean).length;
+  const hasCriteria = filterCount > 0 || filters.query.trim().length > 0;
+  const playable = results.filter((entry) => canWatch || entry.free);
+  const quickPicks = hasCriteria || savedOnly
+    ? playable
+    : playable.filter((entry) => entry.key.startsWith('guided:') && entry.minutes <= 15 && entry.equipment.length === 0);
+  const pick = quickPicks.find((entry) => entry.key === picked);
+  const first = pick ?? playable[0];
+  const ordered = first ? [first, ...results.filter((entry) => entry.key !== first.key)] : results;
+
+  function pickClass() {
+    const alternatives = quickPicks.filter((entry) => entry.key !== picked);
+    const selection = alternatives[Math.floor(Math.random() * alternatives.length)] ?? quickPicks[0];
+    setPicked(selection?.key ?? null);
+  }
 
   function setFilter<K extends keyof typeof INITIAL_FILTERS>(field: K, value: (typeof INITIAL_FILTERS)[K]) {
     setFilters((current) => ({ ...current, [field]: value }));
     setLimit(PAGE_SIZE);
+    setPicked(null);
   }
 
   async function toggleSave(entry: ClassEntry) {
@@ -74,12 +92,27 @@ export function ClassFinder({ entries, initialSaved, savedOnly, short, canWatch 
       </div>
 
       {(source.length > 0 || !savedOnly) && (
-        <div className="space-y-3 border border-stone bg-surface p-4 sm:p-5">
-          <label className="block text-sm font-medium">
-            {t('Search classes')}
-            <input className={fieldClass} type="search" value={filters.query} maxLength={100} onChange={(event) => setFilter('query', event.target.value)} placeholder={t('Class, instructor or focus')} />
-          </label>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <label className="min-w-0 flex-1">
+              <span className="sr-only">{t('Search classes')}</span>
+              <input className={`${fieldClass} !mt-0`} type="search" value={filters.query} maxLength={100} onChange={(event) => setFilter('query', event.target.value)} placeholder={t('Class, instructor or focus')} />
+            </label>
+            <button type="button" aria-expanded={showFilters} aria-controls="class-filters" onClick={() => setShowFilters(!showFilters)} className={`${buttonClass('secondary')} shrink-0 !px-3 !text-xs`}>
+              {t('Filters')}{filterCount > 0 && <span className="rounded-full bg-ink px-1.5 text-bg">{filterCount}</span>}
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" aria-pressed={filters.duration === 'short'} onClick={() => setFilter('duration', filters.duration === 'short' ? '' : 'short')} className={`${buttonClass(filters.duration === 'short' ? 'solid' : 'secondary')} !px-3 !text-xs`}>
+              {t('15 min or less')}
+            </button>
+            {quickPicks.length > 0 && (
+              <button type="button" onClick={pickClass} className={`${buttonClass('solid')} !px-3 !text-xs`}>
+                {pick && quickPicks.length > 1 ? t('Pick another class') : t('Pick a class for me')}
+              </button>
+            )}
+          </div>
+          <div id="class-filters" hidden={!showFilters} className={showFilters ? 'grid grid-cols-2 gap-3 border border-stone bg-surface p-4 md:grid-cols-4' : undefined}>
             <label className="min-w-0 text-sm font-medium">{t('Duration')}
               <select className={fieldClass} value={filters.duration} onChange={(event) => setFilter('duration', event.target.value)}>
                 <option value="">{t('Any length')}</option>
@@ -106,18 +139,20 @@ export function ClassFinder({ entries, initialSaved, savedOnly, short, canWatch 
         </div>
       )}
 
+      <p className="sr-only" role="status">{pick ? t('Class picked for you: {name}', { name: pick.title }) : ''}</p>
       {error && <p role="alert" className="border border-stone p-3 text-sm">{t('Could not save your change. Please try again.')}</p>}
 
       {results.length > 0 ? (
         <>
           <p role="status" className="text-sm text-muted">{results.length === 1 ? t('1 class') : t('{n} classes', { n: results.length })}</p>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {results.slice(0, limit).map((entry) => {
+            {ordered.slice(0, limit).map((entry) => {
+              const isPick = entry.key === pick?.key;
               const isSaved = saved.has(entry.key);
               const locked = !entry.free && !canWatch;
               const format = entry.key.startsWith('video:') ? t('Filmed class') : t('Guided workout');
               return (
-                <li key={entry.key} className="group relative border border-stone bg-surface hover:border-muted">
+                <li key={entry.key} className={`group relative border bg-surface hover:border-muted ${isPick ? 'border-ink' : 'border-stone'}`}>
                   <Link href={locked ? '/you/membership' : classHref(entry.key)} className="block h-full" data-video-class={entry.key.startsWith('video:') ? '' : undefined}>
                     <div className="relative aspect-[2/1] overflow-hidden bg-bg">
                       <img src={entry.image ?? '/images/studio-movement.webp'} alt="" loading="lazy" className="h-full w-full object-cover transition group-hover:scale-[1.025]" />
@@ -129,6 +164,7 @@ export function ClassFinder({ entries, initialSaved, savedOnly, short, canWatch 
                       {entry.instructor && <p className="text-sm text-muted">{entry.instructor}</p>}
                       {entry.equipment.length > 0 && <p className="text-xs text-muted">{entry.equipment.map((item) => t(item)).join(' · ')}</p>}
                       {locked && <p className="text-xs font-bold">{t('Membership required')}</p>}
+                      {isPick && <p className="pt-1 text-sm font-bold underline underline-offset-4">{t('Start class')}</p>}
                     </div>
                   </Link>
                   {initialSaved !== null && (
@@ -152,7 +188,7 @@ export function ClassFinder({ entries, initialSaved, savedOnly, short, canWatch 
           ) : (
             <>
               <p>{t('No classes match these filters.')}</p>
-              <button type="button" onClick={() => { setFilters(INITIAL_FILTERS); setLimit(PAGE_SIZE); }} className="min-h-tap font-semibold text-ink underline">{t('Clear filters')}</button>
+              <button type="button" onClick={() => { setFilters(INITIAL_FILTERS); setLimit(PAGE_SIZE); setPicked(null); }} className="min-h-tap font-semibold text-ink underline">{t('Clear filters')}</button>
             </>
           )}
         </div>

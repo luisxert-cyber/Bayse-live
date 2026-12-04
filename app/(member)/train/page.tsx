@@ -71,14 +71,9 @@ export default async function Train({ searchParams }: { searchParams: Promise<{ 
   const readyMoves = Object.keys(AVAILABLE).length;
 
   return (
-    <main className="page space-y-8">
+    <main className="page space-y-6">
       <header className="space-y-3">
-        <h1 className="text-[38px] leading-none sm:text-[52px]">{t('Train')}</h1>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/train/build" className={`${buttonClass('solid')} !px-4`}>{t('Build my workout')}</Link>
-          <Link href="#programmes" className={`${buttonClass('secondary')} !px-4`}>{t('Programmes')}</Link>
-          <Link href="/train/reformer" className={`${buttonClass('secondary')} !px-4`}>{t('Reformer at home')}</Link>
-        </div>
+        <h1 className="text-[32px] leading-none sm:text-[48px]">{t('Train')}</h1>
       </header>
 
       <ClassFinder
@@ -89,6 +84,12 @@ export default async function Train({ searchParams }: { searchParams: Promise<{ 
         short={params.duration === 'short'}
         canWatch={canWatch === true}
       />
+
+      <div className="flex flex-wrap gap-2">
+          <Link href="/train/build" className={`${buttonClass('solid')} !px-4`}>{t('Build my workout')}</Link>
+          <Link href="#programmes" className={`${buttonClass('secondary')} !px-4`}>{t('Programmes')}</Link>
+          <Link href="/train/reformer" className={`${buttonClass('secondary')} !px-4`}>{t('Reformer at home')}</Link>
+      </div>
 
       <section id="programmes" className="scroll-mt-16">
         <h2 className="text-[24px]">{t('Programmes for your stage of life')}</h2>

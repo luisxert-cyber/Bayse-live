@@ -2685,4 +2685,7 @@ export const de: Dictionary = {
   "16–30 min": "16–30 Min.",
   "Over 30 min": "Über 30 Min.",
   "Book your place and join from the Club.": "Buche deinen Platz und nimm im Club teil.",
+  "Pick a class for me": "Wähle einen Kurs für mich",
+  "Pick another class": "Wähle einen anderen Kurs",
+  "Class picked for you: {name}": "Kurs für dich ausgewählt: {name}",
 };
