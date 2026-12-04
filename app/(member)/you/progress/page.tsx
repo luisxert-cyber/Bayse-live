@@ -51,12 +51,11 @@ export default async function Progress({ searchParams }: { searchParams: Promise
   const byDay = new Map(checkins.map((c) => [c.day, c]));
   const recovery = todayCheck ? recoveryScore(todayCheck) : null;
   const sleep = todayCheck ? sleepScore(todayCheck) : null;
-  const weekAgo = Date.now() - 7 * 86_400_000;
   const league = (leagueRows ?? []) as { user_id: string; display_name: string; points: number; week_points: number; is_me: boolean }[];
   const live = ((joined ?? []) as { minutes: number; joined_at: string }[]).map((l) => ({ minutes: l.minutes, at: l.joined_at }));
   const g = computeGame(daily.completions, live, daily.weeklyGoal);
-  const minutes7 = [...daily.completions, ...live].filter((a) => new Date(a.at).getTime() >= weekAgo).reduce((n, a) => n + a.minutes, 0);
-  const effort = effortScore(minutes7, daily.weeklyGoal);
+  const minutesThisWeek = g.rings.find((r) => r.key === 'minutes')?.value ?? 0;
+  const effort = effortScore(minutesThisWeek, daily.weeklyGoal);
   const zone = recovery === null ? null : ZONES[zoneFor(recovery)];
   const avgRecovery = average(week.flatMap((d) => (byDay.has(d) ? [recoveryScore(byDay.get(d)!)] : [])));
   const avgSleepHours = (() => { const h = week.flatMap((d) => (byDay.has(d) ? [byDay.get(d)!.sleep_hours] : [])); return h.length ? Math.round((h.reduce((a, b) => a + b, 0) / h.length) * 10) / 10 : null; })();
@@ -88,7 +87,7 @@ export default async function Progress({ searchParams }: { searchParams: Promise
         <div className="mt-4 grid grid-cols-3 gap-2">
           <Dial value={recovery} label={t('Recovery')} caption={zone ? t(zone.label) : t('Check in to see')} />
           <Dial value={sleep} label={t('Sleep')} caption={todayCheck ? `${todayCheck.sleep_hours}h` : t('Check in to see')} />
-          <Dial value={effort} label={t('Effort')} caption={t('{n} min this week', { n: minutes7 })} />
+          <Dial value={effort} label={t('Effort')} caption={t('{n} min this week', { n: minutesThisWeek })} />
         </div>
         {zone ? (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-stone pt-4">
