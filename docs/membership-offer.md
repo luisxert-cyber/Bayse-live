@@ -63,6 +63,6 @@ Netlify environment: no new variable is required. Existing names used: `STRIPE_S
 ## Not in this change
 
 - Standalone private 1-to-1 booking at £44.99 (separate build).
-- Emails for a single-class booking (confirmation, reminder): member emails are still switched off.
+- A paid single-class booking uses the same Resend confirmation workflow as a membership booking once the `member_emails` flag is enabled. A timed class reminder still needs the scheduled email job described in `docs/known-issues.md`.
 - Single-class income in the back office revenue KPIs (Reports count subscriptions only).
 - A "refund" button in the back office: refunds are made in Stripe, as for 1-to-1s.

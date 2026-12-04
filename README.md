@@ -21,7 +21,7 @@ Nothing here is live. Billing is Stripe **test mode**, member emails are switche
 | Payments | Stripe Billing (Checkout, Customer Portal, webhooks) |
 | Video (Phase 2) | Mux, signed playback |
 | Live | Zoom Meeting SDK (Web, Client View), embedded in the member area |
-| Email (Phase 3) | Resend or Postmark |
+| Email | Resend transactional mail; Supabase Auth remains the auth-mail provider |
 | Hosting | Netlify |
 
 ## Run it locally

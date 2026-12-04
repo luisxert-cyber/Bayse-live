@@ -5,6 +5,8 @@ import type { createAdminClient } from '@/lib/supabase/admin';
 import { isUuid } from '@/lib/billing/stripe-map';
 import { parseSessionId } from '@/lib/live/session';
 import { CLASS_COOKIE, bookPath, checkoutOutcome, paymentIntentId, type CheckoutLike } from '@/lib/live/drop-in';
+import { sendMemberEmail } from '@/lib/email/member';
+import { londonWallClockIso } from '@/lib/email/templates';
 
 // Single live class, server side: what happens to a purchase when Stripe reports on its Checkout Session.
 // Used by the signed webhook and by the return page (so the booking shows straight away). Both call the same
@@ -15,6 +17,19 @@ import { CLASS_COOKIE, bookPath, checkoutOutcome, paymentIntentId, type Checkout
 type Admin = ReturnType<typeof createAdminClient>;
 
 export type Settlement = 'booked' | 'confirming' | 'refund_due' | 'refunded' | 'expired' | 'ignored';
+
+async function sendDropInBookingEmail(admin: Admin, purchaseId: string) {
+  const { data: purchase } = await admin.from('live_class_purchases').select('user_id, class_id, class_date').eq('id', purchaseId).maybeSingle();
+  if (!purchase) return;
+  const { data: cls } = await admin.from('live_classes').select('name, minutes, starts_at').eq('id', purchase.class_id).maybeSingle();
+  if (!cls) return;
+  await sendMemberEmail({
+    userId: purchase.user_id as string,
+    kind: 'live_booking',
+    dedupeKey: `drop-in:${purchaseId}`,
+    data: { className: cls.name as string, minutes: cls.minutes as number, startsAt: londonWallClockIso(String(purchase.class_date), String(cls.starts_at)) },
+  });
+}
 
 /** Applies a Checkout Session to its purchase. `event` is the Stripe event type when called from the webhook. */
 export async function settleClassCheckout(admin: Admin, session: CheckoutLike, event?: string): Promise<Settlement> {
@@ -40,6 +55,7 @@ export async function settleClassCheckout(admin: Admin, session: CheckoutLike, e
     if (data === 'refund_due') {
       await admin.from('audit_log').insert({ actor_id: null, action: 'live_class.refund_due', entity: 'live_class_purchases', entity_id: purchaseId, detail: { checkout: session.id } });
     }
+    if (data === 'booked') await sendDropInBookingEmail(admin, purchaseId);
     return data === 'booked' || data === 'refund_due' || data === 'refunded' ? data : 'ignored';
   }
   if (outcome === 'wait') return 'confirming';

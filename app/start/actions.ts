@@ -10,6 +10,7 @@ import { isUuid } from '@/lib/billing/stripe-map';
 import { hasAccount } from '@/lib/auth/account';
 import { afterAccountPath } from '@/lib/live/drop-in-server';
 import { tx } from '@/lib/i18n/translate';
+import { sendMemberEmail } from '@/lib/email/member';
 
 const CONSENT_VERSION = 'v1-2026-11';
 const TERMS_VERSION = 'terms-v1-2026-11';
@@ -177,6 +178,8 @@ export async function createAccount(_prev: StepState, form: FormData): Promise<S
   }
   // Next: choose a membership and add a card to start the 7-day free trial, inside the app.
   await markStep(supabase, user.id, 'done');
+  // This is transactional and remains a no-op while Admin → Feature flags → member_emails is off.
+  await sendMemberEmail({ userId: user.id, to: parsed.data.email, kind: 'welcome', dedupeKey: 'account-created' });
   redirect(next);
 }
 

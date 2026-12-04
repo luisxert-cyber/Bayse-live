@@ -14,7 +14,7 @@ Next.js app (Netlify)
         ├── Stripe: Checkout, Customer Portal, webhooks (test mode until launch)
         ├── Mux (Phase 2): signed playback tokens from a server route
         ├── Zoom (Phase 3): join tokens released only to booked, entitled members
-        └── Email (Phase 3): reminders and receipts via a notifications table
+        └── Resend: server-only transactional mail, with idempotent delivery records in Postgres
 ```
 
 ## Key decisions

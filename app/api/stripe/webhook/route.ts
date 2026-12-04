@@ -8,6 +8,7 @@ import { afterMembershipChange } from '@/lib/billing/referrals';
 import { upsertSubscription, grantCreditForInvoice, grantCreditFromRecord, invoiceIsBayseClub, invoiceSubscriptionId, endDuplicateTrial } from '@/lib/billing/sync';
 import { settleClassCheckout, refundClassPayment } from '@/lib/live/drop-in-server';
 import type { CheckoutLike } from '@/lib/live/drop-in';
+import { sendMemberEmail } from '@/lib/email/member';
 
 // Stripe -> BAYSE. Every event is verified with the webhook signing secret, recorded once
 // (idempotent on event id), then turned into subscription rows. Entitlements follow
@@ -15,6 +16,32 @@ import type { CheckoutLike } from '@/lib/live/drop-in';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+type SavedSubscription = {
+  status: string;
+  trial_end: string | null;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
+  cancel_at: string | null;
+  plans: { name: string } | null;
+};
+
+async function membershipEmail(admin: ReturnType<typeof createAdminClient>, userId: string, subscriptionId: string, kind: 'membership_started' | 'payment_failed' | 'membership_cancelled', dedupeKey: string) {
+  const { data: row } = await admin.from('subscriptions').select('status, trial_end, current_period_end, cancel_at_period_end, cancel_at, plans(name)').eq('stripe_subscription_id', subscriptionId).maybeSingle();
+  if (!row) return;
+  const saved = row as unknown as SavedSubscription;
+  await sendMemberEmail({
+    userId,
+    kind,
+    dedupeKey,
+    data: {
+      planName: saved.plans?.name ?? null,
+      trialEnd: saved.trial_end,
+      currentPeriodEnd: saved.current_period_end,
+      cancelAt: saved.cancel_at,
+    },
+  });
+}
 
 export async function POST(req: NextRequest) {
   let stripe: Stripe;
@@ -106,13 +133,29 @@ export async function POST(req: NextRequest) {
       case 'customer.subscription.deleted':
       case 'customer.subscription.paused':
       case 'customer.subscription.resumed': {
-        const memberId = await upsertSubscription(admin, event.data.object as unknown as StripeSubscriptionLike);
+        const subscription = event.data.object as unknown as StripeSubscriptionLike;
+        const memberId = await upsertSubscription(admin, subscription);
         // One trial and one membership per account: a second free trial started alongside a running membership
         // (two checkouts finished at once) is ended straight away, before anything is charged.
-        if (event.type === 'customer.subscription.created') await endDuplicateTrial(stripe, admin, memberId, event.data.object as unknown as StripeSubscriptionLike);
+        if (event.type === 'customer.subscription.created') await endDuplicateTrial(stripe, admin, memberId, subscription);
         // Refer a friend: a friend's new membership earns the member who referred them a free week, and
         // any week this member is still owed is added. Never fails the event.
         if (event.type !== 'customer.subscription.deleted' && event.type !== 'customer.subscription.paused') await afterMembershipChange(admin, memberId);
+        if (memberId) {
+          const subId = subscription.id;
+          if (event.type === 'customer.subscription.created') {
+            const { data: saved } = await admin.from('subscriptions').select('status').eq('stripe_subscription_id', subId).maybeSingle();
+            if (saved && ['trialing', 'active'].includes(saved.status as string)) {
+              await membershipEmail(admin, memberId, subId, 'membership_started', `${subId}:started`);
+            }
+          } else if (event.type === 'customer.subscription.deleted' || subscription.status === 'canceled') {
+            await membershipEmail(admin, memberId, subId, 'membership_cancelled', `${subId}:cancelled:${subscription.cancel_at ?? subscription.current_period_end ?? 'now'}`);
+          } else if (subscription.cancel_at_period_end) {
+            await membershipEmail(admin, memberId, subId, 'membership_cancelled', `${subId}:cancelled:${subscription.cancel_at ?? subscription.current_period_end ?? 'period-end'}`);
+          } else if (subscription.status === 'past_due' || subscription.status === 'unpaid') {
+            await membershipEmail(admin, memberId, subId, 'payment_failed', `${subId}:payment:${subscription.current_period_end ?? subscription.status}`);
+          }
+        }
         break;
       }
       case 'charge.refunded': {
@@ -139,9 +182,15 @@ export async function POST(req: NextRequest) {
         }
         break;
       }
-      case 'invoice.payment_failed':
-        // Status moves to past_due through customer.subscription.updated. A reminder email is added with the email provider (Phase 3).
+      case 'invoice.payment_failed': {
+        const invoice = event.data.object as unknown as Parameters<typeof grantCreditForInvoice>[1];
+        const subId = invoiceSubscriptionId(invoice);
+        if (subId) {
+          const { data: sub } = await admin.from('subscriptions').select('user_id, current_period_end').eq('stripe_subscription_id', subId).maybeSingle();
+          if (sub?.user_id) await membershipEmail(admin, sub.user_id as string, subId, 'payment_failed', `${subId}:payment:${sub.current_period_end ?? 'invoice'}`);
+        }
         break;
+      }
     }
     await admin.from('stripe_events').update({ processed_at: new Date().toISOString(), error: null }).eq('id', event.id);
     return NextResponse.json({ received: true });

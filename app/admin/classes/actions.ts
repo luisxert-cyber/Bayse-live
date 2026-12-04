@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireStaff } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
+import { sendMemberEmail } from '@/lib/email/member';
+import { londonWallClockIso } from '@/lib/email/templates';
 
 const opt = z.string().uuid().or(z.literal(''));
 
@@ -95,6 +97,25 @@ export async function cancelDate(f: FormData) {
   const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(f.get('class_date'));
   const supabase = await createClient();
   const { error } = await supabase.from('live_class_cancellations').upsert({ class_id: id, class_date: date, reason: text(f, 'reason', 200) || null });
+  if (!error) {
+    const [{ data: cls }, { data: bookings }] = await Promise.all([
+      supabase.from('live_classes').select('name, starts_at, minutes').eq('id', id).maybeSingle(),
+      supabase.from('live_class_bookings').select('user_id').eq('class_id', id).eq('class_date', date).eq('status', 'booked'),
+    ]);
+    for (const booking of bookings ?? []) {
+      await sendMemberEmail({
+        userId: booking.user_id as string,
+        kind: 'live_class_cancelled',
+        dedupeKey: `${id}:${date}`,
+        data: {
+          className: cls?.name as string | null,
+          minutes: cls?.minutes as number | null,
+          startsAt: cls?.starts_at ? londonWallClockIso(date, String(cls.starts_at)) : null,
+          reason: text(f, 'reason', 200) || null,
+        },
+      });
+    }
+  }
   revalidatePath('/admin/classes');
   back(error ? 'error=1' : 'ok=cancelled', id);
 }
@@ -127,7 +148,21 @@ export async function activateClass(f: FormData) {
   const id = z.string().uuid().parse(f.get('class_id'));
   if (f.get('confirm') !== 'on') back(`error=${encodeURIComponent('Tick the box to confirm the class is ready to launch.')}`, id);
   const supabase = await createClient();
+  const [{ data: cls }, { data: interested }] = await Promise.all([
+    supabase.from('live_classes').select('name').eq('id', id).maybeSingle(),
+    supabase.from('live_class_interest').select('user_id').eq('class_id', id).is('notified_at', null),
+  ]);
   const { data, error } = await supabase.rpc('activate_live_class', { p_class: id });
+  if (!error) {
+    for (const person of interested ?? []) {
+      await sendMemberEmail({
+        userId: person.user_id as string,
+        kind: 'live_class_launched',
+        dedupeKey: `${id}:launched`,
+        data: { className: cls?.name as string | null },
+      });
+    }
+  }
   revalidatePath('/admin/classes');
   revalidatePath('/live-classes');
   revalidatePath('/live');

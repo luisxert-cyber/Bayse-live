@@ -34,7 +34,7 @@ Updated 18 November 2026. Labels: **Complete and tested** · **Built not tested*
 | --- | --- |
 | 2 On-demand (Mux) | Not started · placeholder screen says "Coming soon" |
 | 3 Live classes inside the Club (Zoom Meeting SDK, embedded) | Built not tested live · join rules Complete and tested (17 checks in `supabase/tests/rls_test.sql`, 8 unit tests); a real member joining a real meeting is still to be done on the live site, see `docs/integrations.md` |
-| Resend email transport and admin-only test email | Built not yet tested against production Resend · member-facing templates, schedules and delivery remain off |
+| Resend transport, admin-only test and member transactional workflows | Built not yet tested against production Resend · welcome, membership, payment, booking and class-change templates are behind the off-by-default `member_emails` flag; apply the delivery-log migration and enable at launch · scheduled activity reminders still need a job |
 | 4 Nutrition and wellness hub | Not started · preferences captured in onboarding |
 | 5 Community and Clubs: data layer (groups, studio communities, Circles with size cap, posts, comments, reactions, Padel/Walk/Social activities, automatic places and waiting lists, activity chat, notifications, reminders, blocking, discovery opt-in, reports, moderation, account restrictions) | Complete and tested · 48 checks in `supabase/tests/community_test.sql`, all passing |
 | 5 Community and Clubs: screens | Not started · prototype screens exist (Mocked) |
