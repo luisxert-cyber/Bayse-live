@@ -46,9 +46,12 @@ export async function openBillingPortal(form?: FormData) {
   const admin = createAdminClient();
   const { data: c } = await admin.from('stripe_customers').select('stripe_customer_id').eq('user_id', user.id).maybeSingle();
   if (!c) redirect('/you/membership?error=no_customer');
-  const { data: sub } = await admin.from('subscriptions').select('stripe_subscription_id, cancel_at_period_end, cancel_at, prices(audience)')
+  const { data: sub } = await admin.from('subscriptions').select('stripe_subscription_id, cancel_at_period_end, cancel_at, prices(audience, currency)')
     .eq('user_id', user.id).in('status', ['trialing', 'active', 'past_due']).order('created_at', { ascending: false }).limit(1).maybeSingle();
-  const onStudioPrice = (sub?.prices as unknown as { audience?: string } | null)?.audience === 'studio';
+  const onPrice = sub?.prices as unknown as { audience?: string; currency?: string } | null;
+  const onStudioPrice = onPrice?.audience === 'studio';
+  // The currency this membership is paid in: the portal only offers switches within it.
+  const paidIn = onPrice?.currency === 'eur' ? 'eur' : 'gbp';
   const allowSwitch = Boolean(sub) && !onStudioPrice;
   const wantsSwitch = form?.get('flow') === 'switch' && allowSwitch && !sub?.cancel_at_period_end && !sub?.cancel_at;
   const h = await headers();
@@ -57,7 +60,7 @@ export async function openBillingPortal(form?: FormData) {
   let url: string | null = null;
   try {
     const stripe = await getStripe();
-    const configuration = await portalConfiguration(stripe, admin, allowSwitch, site);
+    const configuration = await portalConfiguration(stripe, admin, allowSwitch, site, paidIn);
     const base = { customer: c.stripe_customer_id as string, return_url: `${site}/you/membership`, ...(configuration ? { configuration } : {}) };
     if (wantsSwitch && configuration && sub) {
       try {

@@ -22,9 +22,13 @@ type PriceRow = { stripe_price_id: string | null; audience: string | null; plans
 
 const META_KEY = 'bayse_club_offer';
 
-/** The standard prices a member may switch between, as Stripe price ids. */
-export async function switchablePriceIds(admin: Admin): Promise<string[]> {
-  const { data } = await admin.from('prices').select('stripe_price_id, audience, plans(key, sellable)').eq('active', true);
+/**
+ * The standard prices a member may switch between, as Stripe price ids. Only prices in the currency the member
+ * already pays in: a membership cannot change currency, so someone paying in pounds is offered the pound prices
+ * and someone paying in euros the euro prices. For pounds this is the same list as before euro prices existed.
+ */
+export async function switchablePriceIds(admin: Admin, currency = 'gbp'): Promise<string[]> {
+  const { data } = await admin.from('prices').select('stripe_price_id, audience, plans(key, sellable)').eq('active', true).eq('currency', currency);
   return ((data ?? []) as unknown as PriceRow[])
     .filter((p) => p.stripe_price_id && p.audience !== 'studio' && isSellablePlan(p.plans?.key, p.plans?.sellable))
     .map((p) => p.stripe_price_id as string)
@@ -36,11 +40,11 @@ export async function switchablePriceIds(admin: Admin): Promise<string[]> {
  * `allowSwitch` is true for a member on a standard price of a plan that is on sale, or a legacy Black member
  * (who may move to Foundation or Inner Circle but not back). It is false for studio member prices.
  */
-export async function portalConfiguration(stripe: Stripe, admin: Admin, allowSwitch: boolean, siteUrl: string): Promise<string | undefined> {
+export async function portalConfiguration(stripe: Stripe, admin: Admin, allowSwitch: boolean, siteUrl: string, currency = 'gbp'): Promise<string | undefined> {
   const fixed = (process.env.STRIPE_PORTAL_CONFIGURATION ?? '').trim();
   if (/^bpc_[A-Za-z0-9]+$/.test(fixed)) return fixed;
   try {
-    const priceIds = allowSwitch ? await switchablePriceIds(admin) : [];
+    const priceIds = allowSwitch ? await switchablePriceIds(admin, currency) : [];
     const fingerprint = createHash('sha256').update(allowSwitch ? priceIds.join(',') : 'manage-only').digest('hex').slice(0, 40);
 
     const existing = await stripe.billingPortal.configurations.list({ active: true, limit: 100 });
