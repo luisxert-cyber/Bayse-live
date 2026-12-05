@@ -91,7 +91,8 @@ export async function createCircle(f: FormData) {
 export async function joinCircle(f: FormData) {
   const { supabase, me } = await db();
   const { error } = await supabase.from('group_members').insert({ group_id: str(f, 'group_id'), user_id: me, role: 'member' });
-  done(f, error ? { message: tx('That Circle is full or not open to you.') } : null);
+  done(f, error ? { message: tx('That Circle is full or not open to you.') } : null,
+    error ? undefined : `${back(f)}#circle-feed`);
 }
 export async function leaveCircle(f: FormData) {
   const { supabase, me } = await db();
@@ -126,7 +127,7 @@ export async function createActivity(f: FormData) {
 export async function joinActivity(f: FormData) {
   const { supabase } = await db();
   const { error } = await supabase.rpc('join_activity', { a: str(f, 'activity_id') });
-  done(f, error);
+  done(f, error, error ? undefined : `${back(f)}?ok=joined`);
 }
 export async function leaveActivity(f: FormData) {
   const { supabase } = await db();

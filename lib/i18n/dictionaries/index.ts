@@ -6,13 +6,14 @@ import { fr } from './fr';
 import { it } from './it';
 import { nl } from './nl';
 import { tracking } from './tracking';
+import { community } from './community';
 
 export const DICTIONARIES: Record<Exclude<Locale, 'en'>, Dictionary> = {
-  es: { ...es, ...tracking.es },
-  de: { ...de, ...tracking.de },
-  fr: { ...fr, ...tracking.fr },
-  it: { ...it, ...tracking.it },
-  nl: { ...nl, ...tracking.nl },
+  es: { ...es, ...tracking.es, ...community.es },
+  de: { ...de, ...tracking.de, ...community.de },
+  fr: { ...fr, ...tracking.fr, ...community.fr },
+  it: { ...it, ...tracking.it, ...community.it },
+  nl: { ...nl, ...tracking.nl, ...community.nl },
 };
 
 /** The wording for a language, or null for English (the app's own wording is the English). */

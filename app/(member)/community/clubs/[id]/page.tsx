@@ -9,6 +9,7 @@ import { CommunityShell, Gate } from '@/components/community/Shell';
 import { ReportBlock } from '@/components/community/ReportBlock';
 import { joinActivity, leaveActivity, cancelActivity, sendMessage } from '../../actions';
 import { getI18n } from '@/lib/i18n/server';
+import { Notice } from '@/components/ui';
 import { HTML_LANG } from '@/lib/i18n/config';
 
 export async function generateMetadata() {
@@ -30,14 +31,17 @@ export default async function Activity({ params, searchParams }: { params: Promi
   if (!a) notFound();
   const back = `/community/clubs/${id}`;
   const host = a.host_id === user.id;
-  const [{ data: counts }, { data: rsvps }, { data: msgs }] = await Promise.all([
+  const [{ data: counts }, { data: rsvps }] = await Promise.all([
     supabase.rpc('activity_counts', { p_ids: [id] }),
     supabase.from('activity_rsvps').select('user_id, status').eq('activity_id', id).in('status', ['going', 'waitlist']).order('updated_at'),
-    supabase.from('activity_messages').select('id, author_id, body, created_at').eq('activity_id', id).order('created_at').limit(200),
   ]);
   const c = ((counts ?? []) as { going: number; waiting: number }[])[0] ?? { going: 0, waiting: 0 };
   const mine = (rsvps ?? []).find((r) => r.user_id === user.id)?.status as string | undefined;
   const participant = host || Boolean(mine);
+  const { data: recent } = participant
+    ? await supabase.from('activity_messages').select('id, author_id, body, created_at').eq('activity_id', id).order('created_at', { ascending: false }).limit(200)
+    : { data: [] };
+  const msgs = (recent ?? []).slice().reverse();
   const names = await namesFor([a.host_id, ...(rsvps ?? []).map((r) => r.user_id as string), ...(msgs ?? []).map((m) => m.author_id as string)]);
   const nm = (u: string) => (u === user.id ? t('You') : names.get(u) ?? t('BAYSE member'));
   const going = (rsvps ?? []).filter((r) => r.status === 'going'), waiting = (rsvps ?? []).filter((r) => r.status === 'waitlist');
@@ -65,6 +69,7 @@ export default async function Activity({ params, searchParams }: { params: Promi
         {a.description && <p className="mt-3 whitespace-pre-wrap text-sm">{a.description}</p>}
         <p className="mt-3 font-semibold">{t('{n} going', { n: `${c.going}${a.capacity ? `/${a.capacity}` : ''}` })}{c.waiting ? ` · ${t('{n} waiting', { n: c.waiting })}` : ''}</p>
         <div className="mt-3 flex flex-wrap gap-2">
+          {participant && <Link href="#group-chat" className="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-bold text-bg">{t('Group chat')}</Link>}
           {open && !host && !mine && (
             <form action={joinActivity}><input type="hidden" name="activity_id" value={a.id} /><input type="hidden" name="back" value={back} />
               <FormButton className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-bg">{full ? t('Join the waiting list') : t('Join')}</FormButton></form>
@@ -81,6 +86,7 @@ export default async function Activity({ params, searchParams }: { params: Promi
         {mine === 'waitlist' && <p className="mt-2 text-sm text-muted">{t('You’re on the waiting list. If a place frees up it’s yours automatically.')}</p>}
       </div>
 
+      {sp.ok === 'joined' && mine === 'going' && <Notice tone="success">{t('Going')}</Notice>}
       {participant ? (
         <>
           <section className="space-y-1 text-sm">
@@ -88,8 +94,8 @@ export default async function Activity({ params, searchParams }: { params: Promi
             <p>{going.map((r) => nm(r.user_id)).join(', ') || '—'}</p>
             {waiting.length > 0 && <p className="text-muted">{t('Waiting: {names}', { names: waiting.map((r) => nm(r.user_id)).join(', ') })}</p>}
           </section>
-          <section className="space-y-2">
-            <h2 className="text-sm font-bold uppercase tracking-[0.1em]">{t('Group chat')}</h2>
+          <section id="group-chat" aria-labelledby="group-chat-title" className="scroll-mt-24 space-y-2">
+            <h2 id="group-chat-title" className="text-sm font-bold uppercase tracking-[0.1em]">{t('Group chat')}</h2>
             <ul className="space-y-2">
               {(msgs ?? []).map((m) => (
                 <li key={m.id} className="rounded-xl bg-surface px-3 py-2 text-sm">

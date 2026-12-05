@@ -48,11 +48,12 @@ export default async function CirclePage({ params, searchParams }: { params: Pro
           : info.member_count < info.max_members && <form action={joinCircle}><input type="hidden" name="group_id" value={id} /><input type="hidden" name="back" value={back} /><FormButton className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-bg">{t('Join Circle')}</FormButton></form>}
       </div>
       {info.is_member ? (
-        <>
+        <section id="circle-feed" aria-labelledby="circle-feed-title" className="scroll-mt-24 space-y-3">
+          <h2 id="circle-feed-title" className="text-sm font-bold uppercase tracking-[0.1em]">{t('The feed')}</h2>
           <p className="text-sm text-muted">{t('Members: {names}', { names: members.map((m) => `${m.name}${m.host ? ` (${t('host')})` : ''}`).join(', ') })}</p>
           <Composer groupId={id} back={back} placeholder={t('Introduce yourself, share a win or plan a class together')} />
           <Feed posts={posts} back={back} />
-        </>
+        </section>
       ) : <p className="text-muted">{t('Join to see who’s in it and read the Circle’s posts.')}</p>}
     </CommunityShell>
   );
