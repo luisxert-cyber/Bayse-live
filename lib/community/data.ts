@@ -67,7 +67,8 @@ export async function communityPulse() {
     supabase.rpc('list_circles'),
     supabase.from('activities').select('id', { count: 'exact', head: true }).eq('status', 'open').gt('starts_at', new Date().toISOString()),
   ]);
-  return { circles: ((circles ?? []) as unknown[]).length, upcoming: upcoming ?? 0 };
+  const joinable = ((circles ?? []) as { is_member: boolean; member_count: number; max_members: number }[]).filter((circle) => !circle.is_member && circle.member_count < circle.max_members);
+  return { circles: joinable.length, upcoming: upcoming ?? 0 };
 }
 
 export type FeedPost = {
@@ -83,7 +84,8 @@ export async function loadFeed(groupId: string, me: string): Promise<FeedPost[]>
   const ids = (posts ?? []).map((p) => p.id as string);
   if (!ids.length) return [];
   const [{ data: comments }, { data: reactions }] = await Promise.all([
-    supabase.from('comments').select('id, post_id, author_id, body, created_at').in('post_id', ids).is('hidden_at', null).order('created_at').limit(400),
+    // Keep the most recent replies in busy feeds; render each post's replies oldest-first below.
+    supabase.from('comments').select('id, post_id, author_id, body, created_at').in('post_id', ids).is('hidden_at', null).order('created_at', { ascending: false }).limit(400),
     supabase.from('reactions').select('post_id, user_id').in('post_id', ids),
   ]);
   const people = [...(posts ?? []).map((p) => p.author_id as string), ...(comments ?? []).map((c) => c.author_id as string)];
@@ -93,7 +95,7 @@ export async function loadFeed(groupId: string, me: string): Promise<FeedPost[]>
     id: p.id, authorId: p.author_id, author: nm(p.author_id), mine: p.author_id === me, staff: staff.has(p.author_id), level: levels.get(p.author_id) ?? null, body: p.body, created_at: p.created_at, hidden: Boolean(p.hidden_at),
     claps: (reactions ?? []).filter((r) => r.post_id === p.id).length,
     clapped: (reactions ?? []).some((r) => r.post_id === p.id && r.user_id === me),
-    comments: (comments ?? []).filter((c) => c.post_id === p.id).map((c) => ({ id: c.id, authorId: c.author_id, author: nm(c.author_id), mine: c.author_id === me, staff: staff.has(c.author_id), level: levels.get(c.author_id) ?? null, body: c.body, created_at: c.created_at })),
+    comments: (comments ?? []).filter((c) => c.post_id === p.id).slice().reverse().map((c) => ({ id: c.id, authorId: c.author_id, author: nm(c.author_id), mine: c.author_id === me, staff: staff.has(c.author_id), level: levels.get(c.author_id) ?? null, body: c.body, created_at: c.created_at })),
   }));
 }
 

@@ -22,7 +22,7 @@ export const dynamic = 'force-dynamic';
 
 const TABS = [['', tx('Recipes')], ['plan', tx('My plan')], ['diary', tx('Food diary')], ['saved', tx('Saved')], ['list', tx('Shopping list')]] as const;
 
-export default async function Nourish({ searchParams }: { searchParams: Promise<{ tab?: string; tag?: string; e?: string; d?: string; edit?: string }> }) {
+export default async function Nourish({ searchParams }: { searchParams: Promise<{ tab?: string; tag?: string; e?: string; ok?: string; d?: string; edit?: string }> }) {
   const { t } = await getI18n();
   const user = await requireUser('/nourish');
   const sp = await searchParams;
@@ -39,14 +39,15 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
   }
   const today = ukToday();
   const day = isDay(sp.d) && sp.d <= today ? sp.d : today;
-  const [{ data: prefs }, { data: filters }, { data: saved }, { data: items }, { data: rawSettings }, { data: diary }] = await Promise.all([
+  const [{ data: prefs, error: prefsError }, { data: filters, error: filtersError }, { data: saved }, { data: items, error: itemsError }, { data: rawSettings, error: settingsError }, { data: diary, error: diaryError }, { data: loggedDayRows, error: streakError }] = await Promise.all([
     supabase.from('nutrition_preferences').select('dietary_pattern, foods_to_avoid, cooking_time').eq('user_id', user.id).maybeSingle(),
     supabase.from('nourish_filters').select('hide_allergens').eq('user_id', user.id).maybeSingle(),
     supabase.from('nourish_saved').select('recipe_key').eq('user_id', user.id),
     supabase.from('shopping_items').select('id, item, done').eq('user_id', user.id).order('done').order('created_at'),
     supabase.from('nourish_settings').select('goals, tracking, protein_target, calorie_target').eq('user_id', user.id).maybeSingle(),
-    // The chosen day, plus the last week for the streak strip.
-    supabase.from('food_diary').select('id, day, meal, label, recipe_key, calories, protein_g, carbs_g, fat_g').eq('user_id', user.id).gte('day', shiftDay(today, -30)).order('created_at'),
+    // Load the selected date separately from the recent streak: members can browse their full diary history.
+    supabase.from('food_diary').select('id, day, meal, label, recipe_key, calories, protein_g, carbs_g, fat_g').eq('user_id', user.id).eq('day', day).order('created_at'),
+    supabase.from('food_diary').select('day').eq('user_id', user.id).gte('day', shiftDay(today, -6)).lte('day', today),
   ]);
   const settings: NourishSettings | null = rawSettings ? {
     goals: ((rawSettings.goals ?? []) as string[]).filter(isGoal),
@@ -54,16 +55,18 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
     protein_target: (rawSettings.protein_target as number | null) ?? null,
     calorie_target: (rawSettings.calorie_target as number | null) ?? null,
   } : null;
-  const diaryRows = (diary ?? []) as DiaryRow[];
+  const diaryRows = diaryError ? null : (diary ?? []) as DiaryRow[];
+  const loggedDays = streakError ? null : new Set((loggedDayRows ?? []).map((r) => String(r.day)));
   const hide = (filters?.hide_allergens ?? []) as Allergen[];
   const maxMinutes = prefs?.cooking_time && prefs.cooking_time !== '60+' ? Number(prefs.cooking_time) : null;
   const mine = forMember({ pattern: prefs?.dietary_pattern, avoid: hide, avoidWords: (prefs?.foods_to_avoid as string[] | null) ?? [], maxMinutes });
-  const tag = sp.tag && sp.tag in TAG_LABELS ? (sp.tag as Tag) : null;
+  const tag = sp.tag && Object.hasOwn(TAG_LABELS, sp.tag) ? (sp.tag as Tag) : null;
   const savedKeys = new Set((saved ?? []).map((s) => s.recipe_key as string));
   const tab = sp.tab === 'saved' || sp.tab === 'list' || sp.tab === 'plan' || sp.tab === 'diary' ? sp.tab : '';
   const todayIndex = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday = 0
   const shown = tab === 'saved' ? RECIPES.filter((r) => savedKeys.has(r.key)) : mine.filter((r) => !tag || r.tags.includes(tag));
   const back = `/nourish${tab ? `?tab=${tab}` : tag ? `?tag=${tag}` : ''}`;
+  const blocked = (tab === 'plan' && (settingsError || prefsError || filtersError)) || (tab === 'diary' && settingsError) || (tab === 'list' && itemsError);
 
   return (
     <main className="page space-y-5">
@@ -71,12 +74,14 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
         <h1 className="text-[30px] leading-none">{t('Nourish')}</h1>
         <p className="mt-2 text-muted">{t('Real food that fits real life. Never a crash diet.')}</p>
       </div>
-      <nav className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0" aria-label={t('Nourish')}>
-        {TABS.map(([k, l]) => <Link key={k} href={k ? `/nourish?tab=${k}` : '/nourish'} aria-current={tab === k ? 'page' : undefined} className="shrink-0 whitespace-nowrap border border-stone px-4 py-2 text-sm aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:font-bold aria-[current=page]:text-bg">{t(l)}{k === 'list' && (items ?? []).filter((i) => !i.done).length ? ` (${(items ?? []).filter((i) => !i.done).length})` : ''}</Link>)}
+      <nav className="flex flex-wrap gap-1" aria-label={t('Nourish')}>
+        {TABS.map(([k, l]) => <Link key={k} href={k ? `/nourish?tab=${k}` : '/nourish'} aria-current={tab === k ? 'page' : undefined} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-stone px-3 text-sm aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:font-bold aria-[current=page]:text-bg">{t(l)}{k === 'list' && (items ?? []).filter((i) => !i.done).length ? ` (${(items ?? []).filter((i) => !i.done).length})` : ''}</Link>)}
       </nav>
       {sp.e && <Notice tone="error">{t('Sorry, that didn’t save. Please try again.')}</Notice>}
+      {tab === 'diary' && sp.ok === 'logged' && <Notice tone="success">{t('Meal added to your diary.')}</Notice>}
+      {tab === 'plan' && sp.ok === 'ingredients' && <Notice tone="success" title={t('Ingredients added to your shopping list.')}><Link href="/nourish?tab=list" className="inline-flex min-h-11 items-center font-semibold text-ink underline">{t('Shopping list')}</Link></Notice>}
 
-      {tab === 'list' ? (
+      {blocked ? <Notice tone="warning">{t('Something went wrong. Please try again.')}</Notice> : tab === 'list' ? (
         <section className="space-y-3">
           <form action={addItem} className="flex gap-2">
             <input type="hidden" name="back" value="/nourish?tab=list" />
@@ -90,14 +95,14 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
                 <li key={i.id}>
                   <form action={toggleItem} className="flex">
                     <input type="hidden" name="id" value={i.id} /><input type="hidden" name="done" value={i.done ? '1' : '0'} /><input type="hidden" name="back" value="/nourish?tab=list" />
-                    <FormButton className={`flex w-full items-center gap-3 py-3 text-left ${i.done ? 'text-muted line-through' : ''}`}>
+                    <FormButton aria-pressed={i.done} className={`flex w-full items-center gap-3 py-3 text-left ${i.done ? 'text-muted line-through' : ''}`}>
                       <span aria-hidden className={`grid h-5 w-5 shrink-0 place-items-center border ${i.done ? 'border-muted bg-muted text-black' : 'border-ink'}`}>{i.done ? '✓' : ''}</span>{t(i.item)}
                     </FormButton>
                   </form>
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-muted">{t('Your list is empty. Open a recipe and tap “Add ingredients”.')}</p>}
+          ) : <p className="text-sm text-muted">{t('Your list is empty. Open a recipe and tap “Add ingredients”.')}{' '}<Link href="/nourish" className="font-semibold text-ink underline">{t('Recipes')}</Link></p>}
           {(items ?? []).some((i) => i.done) && <form action={clearDone}><input type="hidden" name="back" value="/nourish?tab=list" /><FormButton className="text-sm text-muted underline">{t('Clear ticked items')}</FormButton></form>}
         </section>
       ) : tab === 'plan' ? (
@@ -116,7 +121,7 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
         ) : (
           <>
             <p className="text-sm text-muted">{t(TRACKING[settings.tracking].label)}. {t(TRACKING[settings.tracking].about)}</p>
-            <DiaryView day={day} today={today} rows={diaryRows.filter((r) => r.day === day)} loggedDays={new Set(diaryRows.map((r) => r.day))}
+            <DiaryView day={day} today={today} rows={diaryRows} loggedDays={loggedDays}
               tracking={settings.tracking} proteinTarget={settings.protein_target} calorieTarget={settings.calorie_target} recipes={mine} />
           </>
         )
@@ -144,7 +149,7 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
             <ul className="grid gap-x-8 border-t border-stone md:grid-cols-2">
               {shown.map((r) => (
                 <li key={r.key} className="border-b border-stone">
-                  <Link href={`/nourish/${r.key}`} className="flex items-center justify-between gap-3 py-3">
+                  <Link href={`/nourish/${r.key}${tab === 'saved' || tag ? `?from=${tab === 'saved' ? tab : tag}` : ''}`} className="flex items-center justify-between gap-3 py-3">
                     <span className="min-w-0"><span className="block text-xs uppercase tracking-[0.12em] text-muted">{t(r.meal)}</span><span className="block font-bold">{t(r.name)}</span><span className="block text-sm text-muted">{t('{n} min', { n: r.minutes })} · {t('serves {n}', { n: r.serves })}{r.tags.includes('high-protein') ? ` · ${t('high protein')}` : ''}{r.video ? ` · ▶ ${t('video')}` : ''}</span></span>
                     <span aria-hidden className="text-muted">{savedKeys.has(r.key) ? '♥' : '›'}</span>
                   </Link>

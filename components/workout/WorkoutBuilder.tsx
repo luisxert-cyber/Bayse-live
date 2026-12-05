@@ -17,7 +17,7 @@ const Pill = ({ on, children, onClick }: { on: boolean; children: React.ReactNod
   </button>
 );
 
-export function WorkoutBuilder({ initial, onComplete, exitHref }: { initial: BuildChoices; onComplete?: (minutes: number) => Promise<void> | void; exitHref: string }) {
+export function WorkoutBuilder({ initial, onComplete, exitHref, exitLabel }: { initial: BuildChoices; onComplete?: (minutes: number) => Promise<boolean | void> | boolean | void; exitHref: string; exitLabel?: string }) {
   const { t } = useI18n();
   const [c, setC] = useState<BuildChoices>(initial);
   const [playing, setPlaying] = useState(false);
@@ -31,7 +31,7 @@ export function WorkoutBuilder({ initial, onComplete, exitHref }: { initial: Bui
     return (
       <div className="space-y-3">
         <button type="button" onClick={() => setPlaying(false)} className="text-sm text-muted hover:text-ink">{t('← Change my workout')}</button>
-        <WorkoutPlayer workout={workout} exitHref={exitHref} onComplete={onComplete ? () => onComplete(workoutMinutes(workout)) : undefined} />
+        <WorkoutPlayer workout={workout} exitHref={exitHref} exitLabel={exitLabel} onComplete={onComplete ? () => onComplete(workoutMinutes(workout)) : undefined} />
       </div>
     );
   }

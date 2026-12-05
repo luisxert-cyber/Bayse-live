@@ -13,7 +13,8 @@ import { Card, Notice, buttonClass } from '@/components/ui';
 import { EmbeddedCheckout } from '@/components/billing/EmbeddedCheckout';
 import { AutoRefresh } from '@/components/live/AutoRefresh';
 import { InnerCirclePitch } from '@/components/live/InnerCirclePitch';
-import { parseSessionId, roomPath } from '@/lib/live/session';
+import { liveSessionPath, parseSessionId, roomPath } from '@/lib/live/session';
+import { CalendarLink } from '@/components/live/CalendarLink';
 import { settleClassCheckout } from '@/lib/live/drop-in-server';
 import { BLOCK_TEXT, bookPath, innerCircleUpsell, type Block, type CheckoutLike } from '@/lib/live/drop-in';
 import { DROP_IN_MINOR, STANDARD_MINOR, currencyForLocale, money } from '@/lib/billing/currency';
@@ -123,6 +124,7 @@ export default async function BookClass({ params, searchParams }: { params: Prom
           {/* A plain link, so the room always starts from a full page load. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           {slot?.state === 'open' && <a href={roomPath(session.classId, session.date)} data-join-live className={buttonClass('solid', true)}>{t('Join live class')}</a>}
+          {slot?.mine && (slot.state === 'upcoming' || slot.state === 'open') && <CalendarLink classId={session.classId} date={session.date} label={t('Add to calendar')} />}
           <Link href="/live#bookings" className={buttonClass('secondary', true)}>{t('My bookings')}</Link>
           {/* Booked on its own: what Inner Circle adds, before the class and again once it has finished. */}
           {slot?.state !== 'cancelled' && <InnerCirclePitch upsell={upsell} when={slot?.state === 'finished' ? 'after' : 'before'} />}
@@ -141,7 +143,7 @@ export default async function BookClass({ params, searchParams }: { params: Prom
         <>
           <Notice tone="success" title={t('Included in your membership')}>{t('Live classes are part of your membership, so there is nothing to pay for this class.')}</Notice>
           {block ? <Notice tone="warning" title={t(BLOCK_TEXT[block].title)}>{t(BLOCK_TEXT[block].body)}</Notice>
-            : slot?.mine ? <Link href="/live#bookings" className={buttonClass('secondary', true)}>{t('You are booked · My bookings')}</Link>
+            : slot?.mine ? <Link href={liveSessionPath(session.classId, session.date)} className={buttonClass('secondary', true)}>{t('You are booked · My bookings')}</Link>
             : <form action={bookClass}><input type="hidden" name="class_id" value={session.classId} /><input type="hidden" name="class_date" value={session.date} /><FormButton className={buttonClass('solid', true)}>{t('Book my place')}</FormButton></form>}
         </>
       ) : block ? (

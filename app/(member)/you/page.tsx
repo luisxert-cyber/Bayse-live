@@ -7,7 +7,7 @@ import { Card, Notice, buttonClass } from '@/components/ui';
 import { ProfileForm } from '@/components/you/ProfileForm';
 import { ukDateTime } from '@/lib/teach/format';
 import { cancelBooking } from '../live/actions';
-import { roomPath } from '@/lib/live/session';
+import { liveSessionPath, roomPath, sessionId } from '@/lib/live/session';
 import { cancelMySession } from './sessions/actions';
 import { openBillingPortal } from './actions';
 import { tx } from '@/lib/i18n/translate';
@@ -21,7 +21,6 @@ export async function generateMetadata() {
 export const dynamic = 'force-dynamic';
 
 const ROWS = [
-  { href: '/you/coaching', label: tx('My coach (BAYSE Black)') },
   { href: '/you/progress', label: tx('Progress, points and rewards') },
   { href: '/nourish', label: tx('Nutrition: recipes and shopping list') },
   { href: '/you/personalise', label: tx('Personalise BAYSE') },
@@ -33,6 +32,7 @@ const SUB: Record<string, string> = { trialing: tx('Free trial'), active: tx('Ac
 
 type Slot = { class_id: string; class_date: string; starts_at: string; name: string; minutes: number; starts_ts: string; mine: boolean; state: string };
 type Session = { id: string; starts_at: string; minutes: number; status: string; instructors: { display_name: string } | null };
+type LivePurchase = { class_id: string; class_date: string; status: string };
 
 // You: the member's hub. Everything booked, with cancel; membership and billing; then settings.
 export default async function You({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -40,17 +40,22 @@ export default async function You({ searchParams }: { searchParams: Promise<Reco
   const user = await requireUser('/you');
   const sp = await searchParams;
   const supabase = await createClient();
-  const [m, { data: sched }, { data: priv }, { data: settings }, { data: credits }] = await Promise.all([
+  const [m, { data: sched, error: scheduleError }, { data: priv, error: sessionError }, { data: settings }, { data: credits }, { data: purchases, error: purchaseError }, { data: liveAccess }, { data: coachingAccess }] = await Promise.all([
     loadMember(user.id),
     supabase.rpc('live_schedule', { p_days: 14 }),
     supabase.from('private_sessions').select('id, starts_at, minutes, status, instructors(display_name)').eq('member_id', user.id).in('status', ['requested', 'confirmed']).order('starts_at').limit(20),
     supabase.from('booking_settings').select('cancel_cutoff_hours').single(),
-    supabase.from('coaching_credits').select('id, expires_at, session_id').gt('expires_at', new Date().toISOString()).order('expires_at'),
+    supabase.from('coaching_credits').select('id, expires_at, session_id').eq('user_id', user.id).gt('expires_at', new Date().toISOString()).order('expires_at'),
+    supabase.rpc('my_live_class_purchases'),
+    supabase.rpc('has_entitlement', { k: 'live_classes' }),
+    supabase.rpc('has_entitlement', { k: 'individual_coaching' }),
   ]);
   const tag = HTML_LANG[locale];
   const now = Date.now();
   const cutoff = settings?.cancel_cutoff_hours ?? 12;
   const classes = ((sched ?? []) as Slot[]).filter((s) => s.mine && s.state !== 'finished');
+  const paidFor = new Set(((purchases ?? []) as LivePurchase[]).filter((p) => p.status === 'paid').map((p) => sessionId(p.class_id, p.class_date)));
+  const canLive = liveAccess === true || m.roles.some((role) => ['admin', 'super_admin', 'virtual_assistant'].includes(role.role));
   const sessions = ((priv ?? []) as unknown as Session[]).filter((s) => new Date(s.starts_at).getTime() + s.minutes * 60000 > now);
   const items = [
     ...classes.map((c) => ({ kind: 'class' as const, at: new Date(c.starts_ts).getTime(), c })),
@@ -62,33 +67,63 @@ export default async function You({ searchParams }: { searchParams: Promise<Reco
   return (
     <main className="page space-y-5">
       <h1 className="text-xl font-semibold">{t('You')}</h1>
+      <nav aria-label={t('You')} className="flex flex-wrap gap-2">
+        <Link href="/you/sessions" className={`${buttonClass('secondary')} !px-3`}>{t('My 1-to-1s')}</Link>
+        {coachingAccess === true && <Link href="/you/coaching" className={`${buttonClass('secondary')} !px-3`}>{t('My coach (BAYSE Black)')}</Link>}
+        <Link href="/you/membership" className={`${buttonClass('secondary')} !px-3`}>{t('Membership')}</Link>
+      </nav>
       {sp.cancelled === 'class' && <Notice tone="success">{t('Class booking cancelled.')}</Notice>}
       {sp.cancelled && sp.cancelled !== 'class' && <Notice tone="success">{sp.cancelled === 'late_cancelled' ? t('1-to-1 cancelled. As it was under {hours} hours before, the session can’t be refunded.', { hours: cutoff }) : t('1-to-1 cancelled. Your credit or payment comes back to you.')}</Notice>}
-      {sp.error && <Notice tone="error">{sp.error}</Notice>}
+      {sp.error && <Notice tone="error">{t(sp.error)}</Notice>}
 
-      <section id="bookings" className="scroll-mt-16">
-        <div className="mb-2 flex items-center justify-between"><h2 className="text-sm font-bold uppercase tracking-[0.1em]">{t('My bookings')}</h2><Link href="/live" className="text-sm underline">{t('Book a class')}</Link></div>
+      <section id="bookings" aria-labelledby="account-bookings" className="scroll-mt-24">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 id="account-bookings" className="text-sm font-bold uppercase tracking-[0.1em]">{t('My bookings')}</h2><Link href="/live#timetable" className="inline-flex min-h-tap items-center text-sm underline">{t('Book a class')}</Link></div>
+        {(scheduleError || sessionError) && <Notice tone="warning">{t('Some bookings couldn’t load. Please try again shortly.')}</Notice>}
         {items.length ? (
           <ul className="divide-y divide-stone border border-stone">
-            {items.map((it) => it.kind === 'class' ? (
-              <li key={`c-${it.c.class_id}-${it.c.class_date}`} className="flex items-center gap-3 p-4">
-                <span className="min-w-0 flex-1"><span className="block font-semibold">{ukDateTime(it.c.starts_ts, tag)}</span><span className="text-sm text-muted">{t('Live class')} · {it.c.name} · {t('{n} min', { n: it.c.minutes })}</span></span>
-                {it.c.state === 'cancelled' ? <span className="text-xs font-bold uppercase text-clay">{t('Class cancelled')}</span>
-                  : it.c.state === 'open'
-                    // A plain link, so the room always starts from a full page load.
-                    // eslint-disable-next-line @next/next/no-html-link-for-pages
-                    ? <a href={roomPath(it.c.class_id, it.c.class_date)} data-join-live className={`${buttonClass('solid')} !min-h-[38px] !px-4 text-sm whitespace-nowrap`}>{t('Join live class')}</a>
-                    : <form action={cancelBooking}><input type="hidden" name="class_id" value={it.c.class_id} /><input type="hidden" name="class_date" value={it.c.class_date} /><input type="hidden" name="back" value="/you" /><FormButton className="px-2 py-2 text-sm text-muted underline">{t('Cancel')}</FormButton></form>}
-              </li>
-            ) : (
-              <li key={`s-${it.s.id}`} className="flex items-center gap-3 p-4">
-                <span className="min-w-0 flex-1"><span className="block font-semibold">{ukDateTime(it.s.starts_at, tag)}</span><span className="text-sm text-muted">{t('1-to-1')} · {it.s.instructors?.display_name ?? t('Instructor')} · {it.s.status === 'confirmed' ? t('confirmed') : t('waiting for your instructor')}</span></span>
-                <form action={cancelMySession}><input type="hidden" name="id" value={it.s.id} /><input type="hidden" name="back" value="/you" /><FormButton className="px-2 py-2 text-sm text-muted underline">{it.s.status === 'confirmed' && it.at - now < cutoff * 3600000 ? t('Cancel (no refund)') : t('Cancel')}</FormButton></form>
-              </li>
-            ))}
+            {items.map((it) => {
+              if (it.kind === 'class') {
+                const paid = paidFor.has(sessionId(it.c.class_id, it.c.class_date));
+                const classHref = liveSessionPath(it.c.class_id, it.c.class_date);
+                return (
+                  <li key={`c-${it.c.class_id}-${it.c.class_date}`} className="flex flex-wrap items-center gap-3 p-4">
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{ukDateTime(it.c.starts_ts, tag)}</span>
+                      <span className="text-sm text-muted">{t('Live class')} · {it.c.name} · {t('{n} min', { n: it.c.minutes })}</span>
+                    </span>
+                    {it.c.state === 'cancelled' ? <span className="text-xs font-bold uppercase text-clay">{t('Class cancelled')}</span>
+                      : it.c.state === 'open' && (canLive || paid)
+                        // The room always starts from a full page load.
+                        // eslint-disable-next-line @next/next/no-html-link-for-pages
+                        ? <a href={roomPath(it.c.class_id, it.c.class_date)} data-join-live className={`${buttonClass('solid')} !px-4 text-sm`}>{t('Join live class')}</a>
+                        : paid || purchaseError || it.c.state === 'open'
+                          ? <Link href={classHref} className="inline-flex min-h-tap items-center text-sm underline">{t('See class')}</Link>
+                          : <form action={cancelBooking}>
+                            <input type="hidden" name="class_id" value={it.c.class_id} />
+                            <input type="hidden" name="class_date" value={it.c.class_date} />
+                            <input type="hidden" name="back" value="/you" />
+                            <FormButton className="min-h-tap px-2 py-2 text-sm text-muted underline">{t('Cancel')}</FormButton>
+                          </form>}
+                  </li>
+                );
+              }
+              return (
+                <li key={`s-${it.s.id}`} className="flex flex-wrap items-center gap-3 p-4">
+                  <Link href={`/you/sessions#session-${it.s.id}`} className="min-w-0 flex-1">
+                    <span className="block font-semibold underline underline-offset-4">{ukDateTime(it.s.starts_at, tag)}</span>
+                    <span className="text-sm text-muted">{t('1-to-1')} · {it.s.instructors?.display_name ?? t('Instructor')} · {it.s.status === 'confirmed' ? t('confirmed') : t('waiting for your instructor')}</span>
+                  </Link>
+                  {it.at > now && <form action={cancelMySession}>
+                    <input type="hidden" name="id" value={it.s.id} />
+                    <input type="hidden" name="back" value="/you" />
+                    <FormButton className="min-h-tap px-2 py-2 text-sm text-muted underline">{it.s.status === 'confirmed' && it.at - now < cutoff * 3600000 ? t('Cancel (no refund)') : t('Cancel')}</FormButton>
+                  </form>}
+                </li>
+              );
+            })}
           </ul>
-        ) : <p className="border border-dashed border-stone p-4 text-sm text-muted">{t('Nothing booked yet.')} <Link href="/live" className="underline">{t('Book a live class')}</Link> · <Link href="/instructors" className="underline">{t('Book a 1-to-1')}</Link></p>}
-        <p className="mt-2 text-xs text-muted">{t('Live classes can be cancelled any time. 1-to-1s are free to cancel up to {hours} hours before.', { hours: cutoff })} <Link href="/you/sessions" className="underline">{t('All my 1-to-1s')}</Link></p>
+        ) : !(scheduleError || sessionError) && <p className="border border-dashed border-stone p-4 text-sm text-muted">{t('Nothing booked yet.')} <Link href="/live" className="underline">{t('Book a live class')}</Link> · <Link href="/instructors" className="underline">{t('Book a 1-to-1')}</Link></p>}
+        <p className="mt-2 text-xs text-muted">{t('Membership live classes can be cancelled any time. 1-to-1s are free to cancel up to {hours} hours before.', { hours: cutoff })} <Link href="/you/sessions" className="underline">{t('All my 1-to-1s')}</Link></p>
       </section>
 
       <Card>
@@ -119,8 +154,7 @@ export default async function You({ searchParams }: { searchParams: Promise<Reco
       </Card>
       <Card className="p-0">
         <ul className="divide-y divide-stone">
-          {/* My coach is only for members who already have BAYSE Black (it is no longer sold). */}
-          {ROWS.filter((r) => r.href !== '/you/coaching' || m.entitlements.has('individual_coaching')).map((r) => (
+          {ROWS.map((r) => (
             <li key={r.href}><Link href={r.href} className="flex min-h-[56px] items-center justify-between px-5 hover:bg-stone/30">{t(r.label)}<span aria-hidden className="text-muted">›</span></Link></li>
           ))}
         </ul>

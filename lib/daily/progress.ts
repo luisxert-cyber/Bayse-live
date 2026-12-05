@@ -1,4 +1,5 @@
 import { makeT, type Translate } from '../i18n/translate';
+import { ukToday } from './day';
 // BAYSE Progress: totals, weekly streaks, sessions per week and milestones, worked out from
 // finished workouts. Pure functions, so the app, the website preview and tests all agree.
 // Deliberately nothing about weight: consistency and milestones are the measure of success.
@@ -6,10 +7,9 @@ import { makeT, type Translate } from '../i18n/translate';
 export type Completion = { key: string; minutes: number; at: string };
 
 const DAY = 86_400_000;
-/** Monday-based week number in UK time (close enough for streaks: BST shifts by an hour at most). */
+/** Monday-based week number in UK time. */
 export function weekIndex(d: Date) {
-  const uk = new Date(d.toLocaleString('en-US', { timeZone: 'Europe/London' }));
-  const days = Math.floor(Date.UTC(uk.getFullYear(), uk.getMonth(), uk.getDate()) / DAY);
+  const days = Date.parse(`${ukToday(d)}T00:00:00Z`) / DAY;
   return Math.floor((days + 3) / 7); // 1 Jan 1970 was a Thursday; +3 makes weeks start on Monday
 }
 

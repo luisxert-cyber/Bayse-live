@@ -67,8 +67,18 @@ export function planIngredients(plan: PlanDay[]) {
 }
 
 export type DiaryEntry = { calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null };
-/** Totals for a day's diary entries. Entries without numbers count as zero. */
+/** Sum only logged values and retain whether the result covers every entry. */
 export function diaryTotals(entries: DiaryEntry[]) {
-  return entries.reduce((t, e) => ({ calories: t.calories + (e.calories ?? 0), protein: t.protein + (e.protein_g ?? 0), carbs: t.carbs + (e.carbs_g ?? 0), fat: t.fat + (e.fat_g ?? 0) }),
-    { calories: 0, protein: 0, carbs: 0, fat: 0 });
+  const sum = (field: keyof DiaryEntry) => {
+    let total = 0;
+    let logged = 0;
+    for (const entry of entries) {
+      const value = entry[field];
+      if (value === null) continue;
+      total += value;
+      logged++;
+    }
+    return { value: logged ? total : null, partial: logged > 0 && logged < entries.length };
+  };
+  return { calories: sum('calories'), protein: sum('protein_g'), carbs: sum('carbs_g'), fat: sum('fat_g') };
 }

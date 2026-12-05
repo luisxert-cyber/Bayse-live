@@ -98,7 +98,8 @@ export async function middleware(request: NextRequest) {
   if (!user && MEMBER_PATHS.some((p) => path === p || path.startsWith(p + '/'))) {
     const to = request.nextUrl.clone();
     to.pathname = '/sign-in';
-    to.searchParams.set('next', path);
+    to.search = '';
+    to.searchParams.set('next', path + request.nextUrl.search);
     return done(NextResponse.redirect(to));
   }
   return done(response);

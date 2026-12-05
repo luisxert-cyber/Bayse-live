@@ -5,17 +5,18 @@ import { createClient } from '@/lib/supabase/server';
 import { RECIPES, ALLERGEN_LABELS, forMember, type Allergen } from '@/lib/nourish/recipes';
 import { buildPlan, planIngredients, isGoal, isTracking } from '@/lib/nourish/plan';
 import { weekIndex } from '@/lib/daily/progress';
+import { isDay, ukToday } from '@/lib/daily/day';
+import { nourishRedirect } from '@/lib/nourish/navigation';
 
-const back = (f: FormData) => { const b = String(f.get('back') ?? '/nourish'); return b.startsWith('/nourish') ? b : '/nourish'; };
 async function db() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/sign-in?next=/nourish');
   return { supabase, me: user.id };
 }
-function done(f: FormData, error?: { message: string } | null): never {
+function done(f: FormData, error?: { message: string } | null, success?: 'ingredients' | 'logged'): never {
   revalidatePath('/nourish', 'layout');
-  redirect(error ? `${back(f).split('?')[0]}?e=1` : back(f));
+  redirect(nourishRedirect(String(f.get('back') ?? '/nourish'), error ? 'error' : success));
 }
 
 export async function toggleSave(f: FormData) {
@@ -32,7 +33,7 @@ export async function addIngredients(f: FormData) {
   const r = RECIPES.find((x) => x.key === String(f.get('key')));
   if (!r) done(f, { message: 'unknown' });
   const { error } = await supabase.from('shopping_items').insert(r.ingredients.map((item) => ({ user_id: me, item, recipe_key: r.key })));
-  done(f, error);
+  done(f, error, 'ingredients');
 }
 export async function addItem(f: FormData) {
   const { supabase, me } = await db();
@@ -65,7 +66,6 @@ const num = (f: FormData, k: string, min: number, max: number) => {
   const n = Math.round(Number(raw));
   return Number.isFinite(n) && n >= min && n <= max ? n : null;
 };
-const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(new Date(`${d}T00:00:00Z`).getTime());
 
 /** Saves the member's food goals and how (or whether) they want to track. */
 export async function saveGoals(f: FormData) {
@@ -86,11 +86,16 @@ export async function saveGoals(f: FormData) {
 /** Adds every ingredient for this week's plan to the shopping list. */
 export async function addPlanToList(f: FormData) {
   const { supabase, me } = await db();
-  const [{ data: prefs }, { data: filters }, { data: settings }] = await Promise.all([
+  const [preferences, filtersResult, settingsResult] = await Promise.all([
     supabase.from('nutrition_preferences').select('dietary_pattern, foods_to_avoid, cooking_time').eq('user_id', me).maybeSingle(),
     supabase.from('nourish_filters').select('hide_allergens').eq('user_id', me).maybeSingle(),
     supabase.from('nourish_settings').select('goals').eq('user_id', me).maybeSingle(),
   ]);
+  const errorReadingPlan = preferences.error ?? filtersResult.error ?? settingsResult.error;
+  if (errorReadingPlan) done(f, errorReadingPlan);
+  const { data: prefs } = preferences;
+  const { data: filters } = filtersResult;
+  const { data: settings } = settingsResult;
   const maxMinutes = prefs?.cooking_time && prefs.cooking_time !== '60+' ? Number(prefs.cooking_time) : null;
   const mine = forMember({ pattern: prefs?.dietary_pattern, avoid: (filters?.hide_allergens ?? []) as Allergen[], avoidWords: (prefs?.foods_to_avoid as string[] | null) ?? [], maxMinutes });
   const plan = buildPlan(mine, ((settings?.goals ?? []) as string[]).filter(isGoal), weekIndex(new Date()));
@@ -99,7 +104,7 @@ export async function addPlanToList(f: FormData) {
   const rows = planIngredients(plan).filter((r) => (seen.has(r.item) ? false : (seen.add(r.item), true))).slice(0, 120).map((r) => ({ user_id: me, item: r.item, recipe_key: r.recipe_key }));
   if (!rows.length) done(f);
   const { error } = await supabase.from('shopping_items').insert(rows);
-  done(f, error);
+  done(f, error, 'ingredients');
 }
 
 /** Adds something to the food diary: a BAYSE recipe (numbers filled in for one serving) or anything typed in. */
@@ -107,7 +112,7 @@ export async function addDiary(f: FormData) {
   const { supabase, me } = await db();
   const day = String(f.get('day') ?? '');
   const meal = String(f.get('meal') ?? '');
-  if (!isDay(day) || !['Breakfast', 'Lunch', 'Dinner', 'Snack'].includes(meal)) done(f, { message: 'invalid' });
+  if (!isDay(day) || day > ukToday() || !['Breakfast', 'Lunch', 'Dinner', 'Snack'].includes(meal)) done(f, { message: 'invalid' });
   const r = RECIPES.find((x) => x.key === String(f.get('recipe_key') ?? ''));
   const label = (String(f.get('label') ?? '').trim() || r?.name || '').slice(0, 120);
   if (!label) done(f, { message: 'empty' });
@@ -118,7 +123,7 @@ export async function addDiary(f: FormData) {
     carbs_g: num(f, 'carbs_g', 0, 1000) ?? r?.per.carbs ?? null,
     fat_g: num(f, 'fat_g', 0, 500) ?? r?.per.fat ?? null,
   });
-  done(f, error);
+  done(f, error, 'logged');
 }
 export async function removeDiary(f: FormData) {
   const { supabase, me } = await db();

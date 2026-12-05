@@ -15,7 +15,7 @@ export async function PlanView({ plan, goals, today }: { plan: PlanDay[]; goals:
           {goals.length ? t('Built around: {goals}.', { goals: goals.map((g) => t(GOALS[g].label)).join(', ') }) : t('A balanced week.')}{' '}
           <Link href="/nourish?tab=plan&edit=1" className="underline">{t('Change my goals')}</Link>
         </p>
-        <form action={addPlanToList}><input type="hidden" name="back" value="/nourish?tab=list" /><FormButton className={buttonClass('primary')}>{t('Add the week to my shopping list')}</FormButton></form>
+        <form action={addPlanToList}><input type="hidden" name="back" value="/nourish?tab=plan" /><FormButton className={buttonClass('primary')}>{t('Add the week to my shopping list')}</FormButton></form>
       </div>
       <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {plan.map((d, i) => (
@@ -24,7 +24,7 @@ export async function PlanView({ plan, goals, today }: { plan: PlanDay[]; goals:
             <ul className="mt-2 divide-y divide-stone">
               {d.meals.map((m) => (
                 <li key={m.meal}>
-                  <Link href={`/nourish/${m.recipe.key}`} className="flex items-center justify-between gap-3 py-2">
+                  <Link href={`/nourish/${m.recipe.key}?from=plan`} className="flex items-center justify-between gap-3 py-2">
                     <span className="min-w-0"><span className="block text-[11px] uppercase tracking-[0.12em] text-muted">{t(m.meal)}</span><span className="block font-semibold leading-tight">{t(m.recipe.name)}</span></span>
                     <span className="shrink-0 text-xs text-muted">{t('{n} min', { n: m.recipe.minutes })}</span>
                   </Link>

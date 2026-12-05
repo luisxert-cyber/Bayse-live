@@ -5,13 +5,14 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { tx } from '@/lib/i18n/translate';
+import { circleQuery, clubKind, communityHref, communityLocation } from '@/lib/community/navigation';
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
-const back = (f: FormData) => { const p = str(f, 'back'); return p.startsWith('/community') ? p : '/community'; };
+const back = (f: FormData) => communityHref(str(f, 'back'));
 function done(f: FormData, error?: { message: string } | null, okPath?: string): never {
   const to = okPath ?? back(f);
   revalidatePath('/community', 'layout');
-  if (error) redirect(`${back(f).split('?')[0]}?e=${encodeURIComponent(friendly(error.message))}`);
+  if (error) redirect(communityHref(back(f), { e: friendly(error.message) }));
   redirect(to);
 }
 function friendly(m: string) {
@@ -68,14 +69,14 @@ export async function report(f: FormData) {
   const reason = str(f, 'reason'), type = str(f, 'target_type');
   if (!REASONS.includes(reason) || !TARGETS.includes(type)) done(f, { message: tx('Choose a reason.') });
   const { error } = await supabase.from('reports').insert({ reporter_id: me, target_type: type, target_id: str(f, 'target_id'), reason, details: str(f, 'details').slice(0, 1000) || null });
-  done(f, error, error ? undefined : `${back(f).split('?')[0]}?ok=reported`);
+  done(f, error, communityHref(back(f), { ok: 'reported' }));
 }
 export async function block(f: FormData) {
   const { supabase, me } = await db();
   const other = str(f, 'user_id');
   if (other === me) done(f, { message: tx('You can’t block yourself.') });
   const { error } = await supabase.from('blocks').upsert({ blocker_id: me, blocked_id: other }, { onConflict: 'blocker_id,blocked_id', ignoreDuplicates: true });
-  done(f, error, error ? undefined : `${back(f).split('?')[0]}?ok=blocked`);
+  done(f, error, communityHref(back(f), { ok: 'blocked' }));
 }
 export async function unblock(f: FormData) {
   const { supabase, me } = await db();
@@ -86,17 +87,20 @@ export async function unblock(f: FormData) {
 export async function createCircle(f: FormData) {
   const { supabase } = await db();
   const { data, error } = await supabase.rpc('create_circle', { p_name: str(f, 'name'), p_description: str(f, 'description') });
-  done(f, error, error ? undefined : `/community/circles/${data}`);
+  const q = circleQuery(communityLocation(back(f)).searchParams.get('q'));
+  done(f, error, communityHref(`/community/circles/${data}`, { q }));
 }
 export async function joinCircle(f: FormData) {
   const { supabase, me } = await db();
   const { error } = await supabase.from('group_members').insert({ group_id: str(f, 'group_id'), user_id: me, role: 'member' });
-  done(f, error ? { message: tx('That Circle is full or not open to you.') } : null);
+  done(f, error ? { message: tx('That Circle is full or not open to you.') } : null,
+    communityHref(back(f), {}, 'circle-feed'));
 }
 export async function leaveCircle(f: FormData) {
   const { supabase, me } = await db();
   const { error } = await supabase.from('group_members').delete().eq('group_id', str(f, 'group_id')).eq('user_id', me);
-  done(f, error, error ? undefined : '/community/circles');
+  const q = circleQuery(communityLocation(back(f)).searchParams.get('q'));
+  done(f, error, communityHref('/community/circles', { q }));
 }
 
 const KINDS = ['padel', 'walk', 'social'];
@@ -121,12 +125,13 @@ export async function createActivity(f: FormData) {
   if (kind === 'padel') row.padel_format = str(f, 'padel_format') || 'doubles';
   if (kind === 'walk') { row.distance_km = Number(str(f, 'distance_km')) || null; row.pace = str(f, 'pace') || null; }
   const { data, error } = await supabase.from('activities').insert(row).select('id').single();
-  done(f, error, error ? undefined : `/community/clubs/${data?.id}`);
+  const originKind = clubKind(communityLocation(back(f)).searchParams.get('kind'));
+  done(f, error, communityHref(`/community/clubs/${data?.id}`, { kind: originKind }));
 }
 export async function joinActivity(f: FormData) {
   const { supabase } = await db();
   const { error } = await supabase.rpc('join_activity', { a: str(f, 'activity_id') });
-  done(f, error);
+  done(f, error, communityHref(back(f), { ok: 'joined' }));
 }
 export async function leaveActivity(f: FormData) {
   const { supabase } = await db();

@@ -7,7 +7,8 @@ import { createClient } from '@/lib/supabase/server';
 import { loadBilling } from '@/lib/billing/trial';
 import { TrialBanner } from '@/components/member/TrialBanner';
 import { LiveCountdown } from '@/components/member/LiveCountdown';
-import { upcomingSlots, type ScheduleRow } from '@/lib/daily/countdown';
+import { upcomingSlots } from '@/lib/daily/countdown';
+import { getLiveSchedule } from '@/lib/live/schedule';
 
 export default async function MemberLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -18,10 +19,10 @@ export default async function MemberLayout({ children }: { children: React.React
   const supabase = await createClient();
   // The next week of live classes for the countdown bar. If it cannot be read, the bar is simply left out.
   // The device check runs alongside these two reads rather than before them, so the page waits once, not twice.
-  const [device, billing, { data: schedule }] = await Promise.all([checkDevice(), loadBilling(supabase, user.id), supabase.rpc('live_schedule', { p_days: 7 })]);
+  const [device, billing, { slots: schedule }] = await Promise.all([checkDevice(), loadBilling(supabase, user.id), getLiveSchedule()]);
   if (device === 'limit') redirect('/devices');
   const serverNow = Date.now();
-  const slots = upcomingSlots((schedule ?? []) as ScheduleRow[], serverNow);
+  const slots = upcomingSlots(schedule, serverNow);
   return (
     // The member app uses the warm linen palette: inviting to open every day.
     <div className="warm min-h-dvh">

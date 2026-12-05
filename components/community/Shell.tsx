@@ -17,18 +17,19 @@ export const TABS = [
 
 const OK: Record<string, string> = { reported: tx('Thanks. Your report has gone to the BAYSE team.'), blocked: tx('Blocked. You won’t see each other’s posts, comments or activities.'), saved: tx('Saved.') };
 
-export async function CommunityShell({ active, title, intro, e, ok, children }: { active: string; title: string; intro?: string; e?: string; ok?: string; children: React.ReactNode }) {
+export async function CommunityShell({ active, title, intro, returnLink, e, ok, children }: { active: string; title: string; intro?: string; returnLink?: { href: string; label: string }; e?: string; ok?: string; children: React.ReactNode }) {
   const { t } = await getI18n();
   return (
     <main className="page space-y-5">
       <div>
-        <h1 className="text-[30px] leading-none">{title}</h1>
+        {returnLink && <Link href={returnLink.href} className="mb-1 inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-ink">{returnLink.label}</Link>}
+        <h1 className="text-[30px] leading-none [overflow-wrap:anywhere]">{title}</h1>
         {intro && <p className="mt-2 text-muted">{intro}</p>}
       </div>
-      <nav aria-label={t('Community')} className="-mx-1 flex gap-1 overflow-x-auto pb-1">
+      <nav aria-label={t('Community')} className="flex flex-wrap gap-1">
         {TABS.map(([href, label]) => (
-          <Link key={href} href={href} aria-current={active === href ? 'page' : undefined}
-            className="whitespace-nowrap rounded-full border border-stone px-4 py-2 text-sm font-medium aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-bg">{t(label)}</Link>
+          <Link key={href} href={href} aria-current={active === href ? (returnLink ? 'location' : 'page') : undefined}
+            className="inline-flex min-h-11 items-center rounded-full border border-stone px-3 text-sm font-medium aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-bg aria-[current=location]:border-ink aria-[current=location]:bg-ink aria-[current=location]:text-bg">{t(label)}</Link>
         ))}
       </nav>
       {TABS.filter(([href]) => href === active).map(([href, label, about]) => (
