@@ -66,3 +66,24 @@ Live classes open inside the Club with Zoom's Web Meeting SDK, for members and f
 ## Studio booking system (Phase 6, not started)
 
 The provider's API has not been checked yet. Until it is, studio managers verify links by hand in `/studio`.
+## Member integration rollout
+
+### Scan to log
+
+The food diary accepts a barcode photo or a typed GTIN. The server requests product names and per-100g nutrition from Open Food Facts, and the member confirms a portion before saving to the existing diary. The request sends only the barcode to Open Food Facts. Test common UK products and both iOS and Android photo capture before launch. Add FatSecret only if the coverage results justify a second provider.
+
+### Live replays
+
+Enable Zoom cloud recording for classes approved for recording. Register `/api/zoom/recording` for `recording.completed` on the BAYSE LIVE Zoom account and set `ZOOM_RECORDING_WEBHOOK_SECRET` in Netlify. The event must match exactly one BAYSE timetable entry by its stored Zoom meeting number. A matching recording creates an on-demand draft. Admins review and upload the approved recording manually, or upload to Mux, create a **signed** playback ID and paste `https://player.mux.com/PLAYBACK_ID` into the draft. Configure the four Mux variables from `.env.example` for this option. Replays follow the existing on-demand access rules.
+
+### Google Health
+
+Enable Google Health API and register a web OAuth client with `https://www.thebayseclub.com/api/wearables/google/callback` as the redirect URI. Configure the Google Health variables in `.env.example` and complete the Google consent screen and any required verification. Start with approved test accounts. Tokens are encrypted in a browser cookie for up to 30 days. BAYSE requests a daily active-energy estimate from Google and Fitbit wearables and displays it separately from BAYSE class totals. A member can disconnect from the Wearables screen.
+
+### Apple Health beta
+
+On a Mac with Xcode and XcodeGen, run `xcodegen generate --spec ios/project.yml` from the repo root. Open `ios/BAYSEClub.xcodeproj`, choose the BAYSE development team, and run it on an iPhone with Pilates workouts in Apple Health. The beta reads the last 30 days with permission and keeps the results on the device. A TestFlight release and syncing data to the web account are pending.
+
+### Member email
+
+For a controlled test, set `BAYSE_MEMBER_EMAILS=true`, the Resend sender and API key, and a unique `BAYSE_MEMBER_EMAIL_JOB_SECRET` in the target runtime. The flag enables welcome emails on first onboarding completion and enables the authenticated email job. Netlify invokes the job every five minutes on the published site when the flag and secret are set. Use a dedicated test environment and recipient accounts before enabling in production. The job checks active bookings shortly before their class, and sends newly published replay links to booked members with access. Resend idempotency keys control duplicates. Member email copy is currently English.

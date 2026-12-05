@@ -13,6 +13,7 @@ import { openBillingPortal } from './actions';
 import { tx } from '@/lib/i18n/translate';
 import { getI18n } from '@/lib/i18n/server';
 import { HTML_LANG } from '@/lib/i18n/config';
+import { googleHealthConfig } from '@/lib/daily/google-health';
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -68,6 +69,7 @@ export default async function You({ searchParams }: { searchParams: Promise<Reco
     <main className="page space-y-5">
       <h1 className="text-xl font-semibold">{t('You')}</h1>
       <nav aria-label={t('You')} className="flex flex-wrap gap-2">
+        {googleHealthConfig() && <Link href="/you/wearables" className={`${buttonClass('secondary')} !px-3`}>{t('Wearables')}</Link>}
         <Link href="/you/sessions" className={`${buttonClass('secondary')} !px-3`}>{t('My 1-to-1s')}</Link>
         {coachingAccess === true && <Link href="/you/coaching" className={`${buttonClass('secondary')} !px-3`}>{t('My coach (BAYSE Black)')}</Link>}
         <Link href="/you/membership" className={`${buttonClass('secondary')} !px-3`}>{t('Membership')}</Link>
