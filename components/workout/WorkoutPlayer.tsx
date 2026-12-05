@@ -220,7 +220,7 @@ export function WorkoutPlayer({ workout, onComplete, exitHref, exitLabel, onExit
         {!started
           ? <button type="button" onClick={begin} className={`${buttonClass("primary")} flex-1 whitespace-nowrap`}>{t('Start workout')}</button>
           : <button type="button" onClick={() => { setPaused((p) => !p); if (!paused) { window.speechSynthesis?.cancel(); stopRecorded(); } }} className={`${buttonClass('primary')} flex-1`}>{paused ? t('Resume') : t('Pause')}</button>}
-        <button type="button" onClick={() => go(i - 1)} disabled={!started || i === 0} className={buttonClass('secondary')} aria-label={t('Previous')}>{t('‹ Back')}</button>
+        <button type="button" onClick={() => go(i - 1)} disabled={!started || i === 0} className={buttonClass('secondary')}>{t('‹ Back')}</button>
         <button type="button" onClick={() => go(i + 1)} disabled={!started} className={buttonClass('secondary')} aria-label={t('Skip')}>{t('Skip ›')}</button>
       </div>
       <div className="mt-3 flex gap-4 text-sm text-muted">

@@ -31,7 +31,6 @@ export function LiveCountdown({ slots, serverNow }: { slots: BarSlot[]; serverNo
   const when = whenLabel(slot, now, t, locale);
   const join = slot.mine && phase !== 'upcoming';
   const label = phase === 'on' ? t('Live now') : phase === 'open' ? t('Room open') : t('Next live');
-  const spoken = phase === 'on' ? t('Live now: {name}. Open live classes', { name: slot.name }) : t('Next live class: {name}, {when}. Open live classes', { name: slot.name, when });
 
   const barClass = "block border-b border-stone hover:bg-stone/30";
   const content = (
@@ -56,8 +55,8 @@ export function LiveCountdown({ slots, serverNow }: { slots: BarSlot[]; serverNo
   );
   // Start the embedded room from a full page load. The room still checks the booking and membership.
   return join
-    ? <a href={roomPath(slot.classId, slot.date)} aria-label={`${t('Join live class')} · ${slot.name}`} data-live-countdown={phase} className={barClass}>{content}</a>
-    : <Link href={liveSessionPath(slot.classId, slot.date)} aria-label={spoken} data-live-countdown={phase} className={barClass}>{content}</Link>;
+    ? <a href={roomPath(slot.classId, slot.date)} data-live-countdown={phase} className={barClass}>{content}</a>
+    : <Link href={liveSessionPath(slot.classId, slot.date)} data-live-countdown={phase} className={barClass}>{content}</Link>;
 }
 
 export function NextBooking({ slots, serverNow }: { slots: BarSlot[]; serverNow: number }) {
