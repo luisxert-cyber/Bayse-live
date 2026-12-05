@@ -74,6 +74,11 @@ export default async function Train({ searchParams }: { searchParams: Promise<{ 
     <main className="page space-y-6">
       <header className="space-y-3">
         <h1 className="text-[32px] leading-none sm:text-[48px]">{t('Train')}</h1>
+        <div className="flex flex-wrap gap-2">
+          <Link href="#programmes" className={`${buttonClass('secondary')} !px-4`}>{t('Programmes')}</Link>
+          <Link href="/train/build" className={`${buttonClass('solid')} !px-4`}>{t('Build my workout')}</Link>
+          <Link href="/train/reformer" className={`${buttonClass('secondary')} !px-4`}>{t('Reformer at home')}</Link>
+        </div>
       </header>
 
       <ClassFinder
@@ -85,14 +90,8 @@ export default async function Train({ searchParams }: { searchParams: Promise<{ 
         canWatch={canWatch === true}
       />
 
-      <div className="flex flex-wrap gap-2">
-          <Link href="/train/build" className={`${buttonClass('solid')} !px-4`}>{t('Build my workout')}</Link>
-          <Link href="#programmes" className={`${buttonClass('secondary')} !px-4`}>{t('Programmes')}</Link>
-          <Link href="/train/reformer" className={`${buttonClass('secondary')} !px-4`}>{t('Reformer at home')}</Link>
-      </div>
-
-      <section id="programmes" className="scroll-mt-16">
-        <h2 className="text-[24px]">{t('Programmes for your stage of life')}</h2>
+      <section id="programmes" aria-labelledby="programmes-title" className="scroll-mt-24">
+        <h2 id="programmes-title" className="text-[24px]">{t('Programmes for your stage of life')}</h2>
         <p className="mb-3 mt-2 text-sm text-muted">{t('Short classes put together for where you are, week by week.')}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {OPEN_STAGE_PROGRAMMES.map((programme) => (

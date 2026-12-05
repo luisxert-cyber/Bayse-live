@@ -69,7 +69,7 @@ function say(text: string, on: boolean, lang = 'en-GB') {
   } catch { /* voice is optional */ }
 }
 
-export function WorkoutPlayer({ workout, onComplete, exitHref, onExit }: { workout: Workout; onComplete?: () => Promise<void> | void; exitHref: string; onExit?: () => void }) {
+export function WorkoutPlayer({ workout, onComplete, exitHref, exitLabel, onExit }: { workout: Workout; onComplete?: () => Promise<boolean | void> | boolean | void; exitHref: string; exitLabel?: string; onExit?: () => void }) {
   const { t, locale } = useI18n();
   // Cues are spoken in the member's language: a recording in that language where there is one (lib/workouts/voice.ts),
   // otherwise the device's own voice reads the translated cue.
@@ -87,6 +87,7 @@ export function WorkoutPlayer({ workout, onComplete, exitHref, onExit }: { worko
   const [i, setI] = useState(0);
   const [left, setLeft] = useState(steps[0].seconds);
   const [done, setDone] = useState(false);
+  const [completion, setCompletion] = useState<'pending' | 'saved' | 'failed' | 'local'>('pending');
   const [voice, setVoice] = useState(true);
   const [recorded, setRecorded] = useState<Map<string, string>>(new Map());
   useEffect(() => { void loadVoice(locale).then(setRecorded); }, [locale]);
@@ -125,7 +126,12 @@ export function WorkoutPlayer({ workout, onComplete, exitHref, onExit }: { worko
   }, [started, paused, done, i, go, sound]);
 
   useEffect(() => {
-    if (done && !saved.current && onComplete) { saved.current = true; void onComplete(); }
+    if (!done || saved.current || !onComplete) return;
+    saved.current = true;
+    void Promise.resolve().then(onComplete).then(
+      (result) => setCompletion(result === true ? 'saved' : result === false ? 'failed' : 'local'),
+      () => setCompletion('failed'),
+    );
   }, [done, onComplete]);
 
   // Keep the screen awake during a workout where the browser allows it.
@@ -161,15 +167,22 @@ export function WorkoutPlayer({ workout, onComplete, exitHref, onExit }: { worko
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
   if (done) {
+    const saving = !!onComplete && completion === 'pending';
+    const doneLabel = exitLabel ?? t('Done');
     return (
       <div className="rounded-3xl border border-stone bg-surface p-6 text-center">
         <p className="eyebrow">{t('Workout complete')}</p>
         <h2 className="mt-2 text-[32px]">{t('Well done!')}</h2>
-        <p className="mt-2 text-muted">{name} · {t('{n} minutes', { n: workoutMinutes(workout) })}{onComplete ? ` · ${t('added to your weekly progress')}` : ''}</p>
+        <p className="mt-2 text-muted">{name} · {t('{n} minutes', { n: workoutMinutes(workout) })}</p>
+        {onComplete && completion !== 'local' && (
+          <p role="status" className="mt-1 text-sm text-muted">
+            {saving ? t('Saving…') : completion === 'failed' ? t('We couldn’t save this workout to your progress.') : t('added to your weekly progress')}
+          </p>
+        )}
         <div className="mx-auto mt-4 max-w-[320px] overflow-hidden rounded-2xl"><MoveMedia move="childs" /></div>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
-          {onExit ? <button type="button" onClick={onExit} className={buttonClass('primary')}>{t('Done')}</button> : <Link href={exitHref} className={buttonClass('primary')}>{t('Done')}</Link>}
-          <button type="button" onClick={() => { saved.current = false; setDone(false); setStarted(false); setI(0); setLeft(steps[0].seconds); }} className={buttonClass('secondary')}>{t('Do it again')}</button>
+          {saving || onExit ? <button type="button" disabled={saving} onClick={onExit} className={buttonClass('primary')}>{doneLabel}</button> : <Link href={exitHref} className={buttonClass('primary')}>{doneLabel}</Link>}
+          <button type="button" disabled={saving} onClick={() => { saved.current = false; setCompletion('pending'); setDone(false); setStarted(false); setI(0); setLeft(steps[0].seconds); }} className={buttonClass('secondary')}>{t('Do it again')}</button>
         </div>
       </div>
     );

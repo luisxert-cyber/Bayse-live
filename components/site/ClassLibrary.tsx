@@ -51,7 +51,7 @@ const LS = { saved: 'bayse_saved', done: 'bayse_done' };
 const read = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) || '') as T; } catch { return d; } };
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* optional */ } };
 
-export function ClassLibrary({ signedIn, onRecord, preview = false }: { signedIn: boolean; onRecord?: (key: string) => Promise<void>; preview?: boolean }) {
+export function ClassLibrary({ signedIn, onRecord, preview = false }: { signedIn: boolean; onRecord?: (key: string) => Promise<boolean>; preview?: boolean }) {
   const [style, setStyle] = useState<(typeof STYLE_OPTS)[number]>('All');
   const [kit, setKit] = useState<(typeof KIT_OPTS)[number]>('All');
   const [len, setLen] = useState<(typeof LENGTH)[number]>('Any');
@@ -110,7 +110,7 @@ export function ClassLibrary({ signedIn, onRecord, preview = false }: { signedIn
   const canPlay = (c: Card) => c.free || signedIn;
   const finished = async (c: Card) => {
     setDone((d) => { const n = { n: d.n + 1, minutes: d.minutes + c.minutes }; write(LS.done, n); return n; });
-    if (signedIn && onRecord) await onRecord(c.w.key);
+    if (signedIn && onRecord) return onRecord(c.w.key);
   };
   const clear = () => { setStyle('All'); setKit('All'); setLevel('All'); setLen('Any'); setQ(''); setSavedOnly(false); };
 
