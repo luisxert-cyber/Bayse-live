@@ -1349,7 +1349,6 @@ export const nl: Dictionary = {
   "Nothing booked yet.": "Nog niets geboekt.",
   "Book a live class": "Boek een live les",
   "Book a 1-to-1": "Boek een 1-op-1",
-  "Live classes can be cancelled any time. 1-to-1s are free to cancel up to {hours} hours before.": "Live lessen kun je altijd annuleren. 1-op-1-sessies zijn gratis te annuleren tot {hours} uur van tevoren.",
   "All my 1-to-1s": "Al mijn 1-op-1-sessies",
   "Free trial until {date}. Your first payment is taken then.": "Gratis proefperiode tot {date}. Dan wordt je eerste betaling afgeschreven.",
   "Next payment {date}": "Volgende betaling op {date}",

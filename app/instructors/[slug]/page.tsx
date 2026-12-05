@@ -34,7 +34,7 @@ export default async function Instructor({ params, searchParams }: { params: Pro
     supabase.from('live_class_instructors').select('lead, live_classes(name, weekday, starts_at, active, one_off_date)').eq('instructor_id', person.id),
     person.offers_private ? supabase.rpc('instructor_open_slots', { p_instructor: person.id, p_days: 21 }) : Promise.resolve({ data: [] }),
     supabase.from('booking_settings').select('price_pence, member_price_pence, session_minutes, cancel_cutoff_hours').single(),
-    signedIn ? supabase.from('coaching_credits').select('id').is('session_id', null).gt('expires_at', new Date().toISOString()) : Promise.resolve({ data: [] }),
+    signedIn && user ? supabase.from('coaching_credits').select('id').eq('user_id', user.id).is('session_id', null).gt('expires_at', new Date().toISOString()) : Promise.resolve({ data: [] }),
   ]);
   const openSlots = ((slots ?? []) as { starts_at: string }[]).map((s) => s.starts_at);
   const byDay = openSlots.reduce<Record<string, string[]>>((acc, iso) => { (acc[ukDayKey(iso)] ??= []).push(iso); return acc; }, {});
@@ -71,7 +71,7 @@ export default async function Instructor({ params, searchParams }: { params: Pro
             <section id="book" className="mt-8 border-2 border-white p-5">
               <p className="text-xl font-bold uppercase">{t('Book a 1-to-1 with {name}', { name: first })}</p>
               <p className="mt-1 text-sm text-muted">{t('{minutes} minutes by live video · {price}.', { minutes: settings?.session_minutes ?? 40, price })}{hasCredit ? ` ${t('You have a free Personal Coaching session to use.')}` : ''} {t('Free to cancel up to {hours} hours before.', { hours: settings?.cancel_cutoff_hours ?? 12 })}</p>
-              {sp.error && <p role="alert" className="mt-3 border border-white p-3 text-sm">{sp.error === 'slot' ? t('Please pick a time.') : decodeURIComponent(sp.error)}</p>}
+              {sp.error && <p role="alert" className="mt-3 border border-white p-3 text-sm">{sp.error === 'slot' ? t('Please pick a time.') : t(sp.error)}</p>}
               {openSlots.length === 0 ? (
                 <p className="mt-4 text-sm text-muted">{t('No times free in the next three weeks. Check back soon.')}</p>
               ) : (

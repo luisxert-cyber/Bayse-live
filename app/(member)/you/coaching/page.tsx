@@ -6,6 +6,7 @@ import { Notice, buttonClass } from '@/components/ui';
 import { photoUrl } from '@/lib/teach/format';
 import { COACH_REPLY_TARGET, REVIEW_EVERY_DAYS, KIND_LABEL, when, type CoachingMessage } from '@/lib/coaching';
 import { askCoach, sendReview } from './actions';
+import { getI18n } from '@/lib/i18n/server';
 
 export const metadata = { title: 'My coach' };
 export const dynamic = 'force-dynamic';
@@ -13,6 +14,7 @@ export const dynamic = 'force-dynamic';
 const input = 'w-full border border-stone bg-bg px-3 py-2 text-[15px]';
 
 export default async function MyCoach({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const { t, l } = await getI18n();
   const user = await requireUser('/you/coaching');
   const sp = await searchParams;
   const supabase = await createClient();
@@ -31,10 +33,11 @@ export default async function MyCoach({ searchParams }: { searchParams: Promise<
     );
   }
   const [{ data: coachRow }, { data: msgs }] = await Promise.all([
-    supabase.from('black_coaches').select('instructors(display_name, slug, photos)').eq('user_id', user.id).maybeSingle(),
+    supabase.from('black_coaches').select('instructors(display_name, slug, photos, status, active, offers_private)').eq('user_id', user.id).maybeSingle(),
     supabase.from('coaching_messages').select('*').eq('member_id', user.id).order('created_at', { ascending: true }).limit(200),
   ]);
-  const coach = (coachRow?.instructors ?? null) as unknown as { display_name: string; slug: string; photos: string[] } | null;
+  const coach = (coachRow?.instructors ?? null) as unknown as { display_name: string; slug: string; photos: string[]; status: string; active: boolean; offers_private: boolean } | null;
+  const bookingHref = coach?.status === 'published' && coach.active && coach.offers_private ? l(`/instructors/${coach.slug}#book`) : l('/instructors');
   const thread = (msgs ?? []) as CoachingMessage[];
   const lastReview = [...thread].reverse().find((m) => m.kind === 'review');
   const reviewDue = !lastReview || Date.now() - new Date(lastReview.created_at).getTime() > REVIEW_EVERY_DAYS * 864e5;
@@ -62,7 +65,14 @@ export default async function MyCoach({ searchParams }: { searchParams: Promise<
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Link href="/you/sessions" className="border border-stone p-4 hover:border-ink"><p className="font-bold uppercase">Private session</p><p className="text-sm text-muted">One 40-minute video session each paid 28 days. Book it with your instructor.</p></Link>
+        <section aria-labelledby="coaching-session" className="border border-stone p-4">
+          <h2 id="coaching-session" className="font-bold uppercase">Private session</h2>
+          <p className="text-sm text-muted">One 40-minute video session each paid 28 days. Book it with your instructor.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link href={bookingHref} className={`${buttonClass('solid')} !px-3`}>{t('Book a 1-to-1')}</Link>
+            <Link href="/you/sessions" className={`${buttonClass('secondary')} !px-3`}>{t('My 1-to-1s')}</Link>
+          </div>
+        </section>
         <a href="#ask" className="border border-stone p-4 hover:border-ink"><p className="font-bold uppercase">Ask your coach</p><p className="text-sm text-muted">Priority answers {COACH_REPLY_TARGET}.</p></a>
       </div>
 

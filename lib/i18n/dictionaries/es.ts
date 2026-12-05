@@ -1349,7 +1349,6 @@ export const es: Dictionary = {
   "Nothing booked yet.": "Aún no hay nada reservado.",
   "Book a live class": "Reservar una clase en directo",
   "Book a 1-to-1": "Reservar una sesión individual",
-  "Live classes can be cancelled any time. 1-to-1s are free to cancel up to {hours} hours before.": "Las clases en directo se pueden cancelar en cualquier momento. Las sesiones individuales se cancelan gratis hasta {hours} horas antes.",
   "All my 1-to-1s": "Todas mis sesiones individuales",
   "Free trial until {date}. Your first payment is taken then.": "Prueba gratis hasta el {date}. Tu primer pago se cobra entonces.",
   "Next payment {date}": "Próximo pago el {date}",
