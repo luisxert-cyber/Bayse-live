@@ -6,7 +6,11 @@ const ukDayFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lond
 export function ukToday(now = new Date()) {
   return ukDayFormatter.format(now);
 }
-export const isDay = (d: string | undefined | null): d is string => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(new Date(`${d}T00:00:00Z`).getTime());
+export function isDay(d: unknown): d is string {
+  if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d) || d.startsWith('0000-')) return false;
+  const date = new Date(`${d}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === d;
+}
 /** The day `n` days after (or before, if negative) the given day. */
 export function shiftDay(day: string, n: number) {
   return new Date(new Date(`${day}T00:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);

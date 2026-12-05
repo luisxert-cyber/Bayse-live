@@ -9,13 +9,14 @@ import { tracking } from './tracking';
 import { community } from './community';
 import { programmes } from './programmes';
 import { accountBookings } from './account-bookings';
+import { diaryAndCheckins } from './diary-and-checkins';
 
 export const DICTIONARIES: Record<Exclude<Locale, 'en'>, Dictionary> = {
-  es: { ...es, ...tracking.es, ...community.es, ...programmes.es, ...accountBookings.es },
-  de: { ...de, ...tracking.de, ...community.de, ...programmes.de, ...accountBookings.de },
-  fr: { ...fr, ...tracking.fr, ...community.fr, ...programmes.fr, ...accountBookings.fr },
-  it: { ...it, ...tracking.it, ...community.it, ...programmes.it, ...accountBookings.it },
-  nl: { ...nl, ...tracking.nl, ...community.nl, ...programmes.nl, ...accountBookings.nl },
+  es: { ...es, ...tracking.es, ...community.es, ...programmes.es, ...accountBookings.es, ...diaryAndCheckins.es },
+  de: { ...de, ...tracking.de, ...community.de, ...programmes.de, ...accountBookings.de, ...diaryAndCheckins.de },
+  fr: { ...fr, ...tracking.fr, ...community.fr, ...programmes.fr, ...accountBookings.fr, ...diaryAndCheckins.fr },
+  it: { ...it, ...tracking.it, ...community.it, ...programmes.it, ...accountBookings.it, ...diaryAndCheckins.it },
+  nl: { ...nl, ...tracking.nl, ...community.nl, ...programmes.nl, ...accountBookings.nl, ...diaryAndCheckins.nl },
 };
 
 /** The wording for a language, or null for English (the app's own wording is the English). */

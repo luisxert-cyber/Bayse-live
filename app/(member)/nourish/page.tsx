@@ -39,7 +39,7 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
   }
   const today = ukToday();
   const day = isDay(sp.d) && sp.d <= today ? sp.d : today;
-  const [{ data: prefs }, { data: filters }, { data: saved }, { data: items }, { data: rawSettings }, { data: diary }, { data: loggedDayRows }] = await Promise.all([
+  const [{ data: prefs, error: prefsError }, { data: filters, error: filtersError }, { data: saved }, { data: items, error: itemsError }, { data: rawSettings, error: settingsError }, { data: diary, error: diaryError }, { data: loggedDayRows, error: streakError }] = await Promise.all([
     supabase.from('nutrition_preferences').select('dietary_pattern, foods_to_avoid, cooking_time').eq('user_id', user.id).maybeSingle(),
     supabase.from('nourish_filters').select('hide_allergens').eq('user_id', user.id).maybeSingle(),
     supabase.from('nourish_saved').select('recipe_key').eq('user_id', user.id),
@@ -55,8 +55,8 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
     protein_target: (rawSettings.protein_target as number | null) ?? null,
     calorie_target: (rawSettings.calorie_target as number | null) ?? null,
   } : null;
-  const diaryRows = (diary ?? []) as DiaryRow[];
-  const loggedDays = new Set((loggedDayRows ?? []).map((r) => String(r.day)));
+  const diaryRows = diaryError ? null : (diary ?? []) as DiaryRow[];
+  const loggedDays = streakError ? null : new Set((loggedDayRows ?? []).map((r) => String(r.day)));
   const hide = (filters?.hide_allergens ?? []) as Allergen[];
   const maxMinutes = prefs?.cooking_time && prefs.cooking_time !== '60+' ? Number(prefs.cooking_time) : null;
   const mine = forMember({ pattern: prefs?.dietary_pattern, avoid: hide, avoidWords: (prefs?.foods_to_avoid as string[] | null) ?? [], maxMinutes });
@@ -66,6 +66,7 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
   const todayIndex = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday = 0
   const shown = tab === 'saved' ? RECIPES.filter((r) => savedKeys.has(r.key)) : mine.filter((r) => !tag || r.tags.includes(tag));
   const back = `/nourish${tab ? `?tab=${tab}` : tag ? `?tag=${tag}` : ''}`;
+  const blocked = (tab === 'plan' && (settingsError || prefsError || filtersError)) || (tab === 'diary' && settingsError) || (tab === 'list' && itemsError);
 
   return (
     <main className="page space-y-5">
@@ -78,8 +79,9 @@ export default async function Nourish({ searchParams }: { searchParams: Promise<
       </nav>
       {sp.e && <Notice tone="error">{t('Sorry, that didn’t save. Please try again.')}</Notice>}
       {tab === 'diary' && sp.ok === 'logged' && <Notice tone="success">{t('Meal added to your diary.')}</Notice>}
+      {tab === 'plan' && sp.ok === 'ingredients' && <Notice tone="success" title={t('Ingredients added to your shopping list.')}><Link href="/nourish?tab=list" className="inline-flex min-h-11 items-center font-semibold text-ink underline">{t('Shopping list')}</Link></Notice>}
 
-      {tab === 'list' ? (
+      {blocked ? <Notice tone="warning">{t('Something went wrong. Please try again.')}</Notice> : tab === 'list' ? (
         <section className="space-y-3">
           <form action={addItem} className="flex gap-2">
             <input type="hidden" name="back" value="/nourish?tab=list" />

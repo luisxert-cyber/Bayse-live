@@ -42,7 +42,7 @@ export default async function Progress({ searchParams }: { searchParams: Promise
   const tag = HTML_LANG[locale];
   const supabase = await createClient();
   const today = ukToday();
-  const [daily, { data }, { data: joined, error: liveError }, { data: checks }, { data: leagueRows }] = await Promise.all([
+  const [daily, { data }, { data: joined, error: liveError }, { data: checks, error: checkinsError }, { data: leagueRows }] = await Promise.all([
     loadDaily(user.id), supabase.rpc('my_rewards'), supabase.rpc('my_live_attendance'),
     supabase.from('daily_checkins').select('day, sleep_hours, sleep_quality, energy, soreness, stress, mood').eq('user_id', user.id).gte('day', shiftDay(today, -29)).order('day'),
     supabase.rpc('weekly_league'),
@@ -84,10 +84,10 @@ export default async function Progress({ searchParams }: { searchParams: Promise
         <h1 className="text-[30px] leading-none">{t('Progress')}</h1>
         <p className="mt-2 text-muted">{t('How recovered you are, how you slept and how much you have moved. Consistency, not the scales.')}</p>
       </div>
-      {sp.e && <Notice tone="error">{sp.e}</Notice>}
+      {sp.e && <Notice tone="error">{t(sp.e)}</Notice>}
       {sp.claimed && <Notice tone="success" title={t('Reward claimed')}>{t('Well earned. Your code and how to use it are below.')}</Notice>}
 
-      {sp.checked && <Notice tone="success" title={t('Check-in saved')}>{t('Your scores for today are below.')}</Notice>}
+      {sp.checked && <Notice tone="success" title={t('Check-in saved')}>{!checkinsError && t('Your scores for today are below.')}</Notice>}
 
       {activityAvailable ? (
         <>
@@ -142,23 +142,25 @@ export default async function Progress({ searchParams }: { searchParams: Promise
       <section className="border border-white p-4">
         <div className="flex items-center justify-between"><p className="eyebrow">{t('Today')}</p><p className="text-xs text-muted">{checkinStreak(checkins.map((c) => c.day), today) ? t('{n}-day check-in streak', { n: checkinStreak(checkins.map((c) => c.day), today) }) : dayLabel(today, tag)}</p></div>
         <div className="mt-4 grid grid-cols-3 gap-2">
-          <Dial value={recovery} label={t('Recovery')} caption={zone ? t(zone.label) : t('Check in to see')} />
-          <Dial value={sleep} label={t('Sleep')} caption={todayCheck ? `${todayCheck.sleep_hours}h` : t('Check in to see')} />
+          <Dial value={recovery} label={t('Recovery')} caption={checkinsError ? undefined : zone ? t(zone.label) : t('Check in to see')} />
+          <Dial value={sleep} label={t('Sleep')} caption={checkinsError ? undefined : todayCheck ? `${todayCheck.sleep_hours}h` : t('Check in to see')} />
           <Dial value={effort} label={t('Effort')} caption={activityAvailable ? t('{n} min this week', { n: minutesThisWeek }) : undefined} />
         </div>
-        {zone ? (
+        {checkinsError ? (
+          <div className="mt-4"><Notice tone="warning">{t('Your check-ins couldn’t load. Please try again shortly.')}</Notice></div>
+        ) : zone ? (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-stone pt-4">
             <p className="min-w-0 flex-1 text-sm"><span className="font-bold">{t(zone.label)}.</span> <span className="text-muted">{t(zone.advice)}</span></p>
             <Link href={zone.href} className="border border-ink px-4 py-2 text-xs font-bold uppercase hover:bg-ink hover:text-bg">{t(zone.cta)}</Link>
           </div>
         ) : <p className="mt-4 border-t border-stone pt-4 text-sm text-muted">{t('No watch needed. Answer six quick questions each morning and BAYSE works out your recovery and sleep scores, then suggests how hard to go today.')}</p>}
-        <details className="mt-4 border-t border-stone pt-4" open={!todayCheck}>
+        {!checkinsError && <details className="mt-4 border-t border-stone pt-4" open={!todayCheck}>
           <summary className="cursor-pointer font-bold">{todayCheck ? t('Change today’s check-in') : t('Do today’s check-in (20 seconds)')}</summary>
           <div className="mt-4"><CheckinForm today={todayCheck} /></div>
-        </details>
+        </details>}
       </section>
 
-      <section className="border border-stone p-4">
+      {!checkinsError && <section className="border border-stone p-4">
         <div className="flex items-center justify-between"><p className="eyebrow">{t('Recovery, last 7 days')}</p><p className="text-xs text-muted">{avgRecovery === null ? t('No check-ins yet') : `${t('Average {n}', { n: avgRecovery })}${avgSleepHours === null ? '' : ` · ${t('{n}h sleep', { n: avgSleepHours })}`}`}</p></div>
         <div className="mt-4 flex h-28 items-end gap-2" role="img" aria-label={t('Recovery scores for the last 7 days: {scores}', { scores: week.map((d) => (byDay.has(d) ? recoveryScore(byDay.get(d)!) : '–')).join(', ') })}>
           {week.map((d) => {
@@ -173,7 +175,7 @@ export default async function Progress({ searchParams }: { searchParams: Promise
           })}
         </div>
         <p className="mt-3 text-xs text-muted">{t('Private to you: nobody at BAYSE and no other member can see your check-ins. A guide to how you feel, not a medical measure.')}</p>
-      </section>
+      </section>}
 
       {activityAvailable && (
         <section className="border border-stone p-4">

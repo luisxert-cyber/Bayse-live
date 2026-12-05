@@ -365,8 +365,14 @@ test('weekly plan fills seven days and does not repeat a meal two days running',
   assert.deepEqual(buildPlan([], ['protein'], 0).map((d) => d.meals.length), [0, 0, 0, 0, 0, 0, 0]);
 });
 
-test('diary totals treat missing numbers as zero', () => {
-  assert.deepEqual(diaryTotals([{ calories: 100, protein_g: 10, carbs_g: null, fat_g: 2 }, { calories: null, protein_g: 5, carbs_g: 3, fat_g: null }]), { calories: 100, protein: 15, carbs: 3, fat: 2 });
+test('diary totals distinguish partial, explicitly zero, and unlogged values', () => {
+  assert.deepEqual(diaryTotals([{ calories: 100, protein_g: 0, carbs_g: null, fat_g: 2 }, { calories: null, protein_g: 0, carbs_g: null, fat_g: null }]), {
+    calories: { value: 100, partial: true },
+    protein: { value: 0, partial: false },
+    carbs: { value: null, partial: false },
+    fat: { value: 2, partial: true },
+  });
+  assert.deepEqual(diaryTotals([]).calories, { value: null, partial: false });
 });
 
 test('recovery, sleep and effort scores run from 0 to 100', () => {
@@ -388,6 +394,8 @@ test('UK days and level names', () => {
   assert.equal(ukToday(new Date('2026-07-01T23:30:00Z')), '2026-07-02'); // British Summer Time
   assert.equal(shiftDay('2026-03-01', -1), '2026-02-28');
   assert.ok(isDay('2026-11-19') && !isDay('2026-13-45'));
+  assert.ok(isDay('2028-02-29') && !isDay('2026-02-29') && !isDay('2026-04-31'));
+  assert.ok(!isDay('0000-02-01') && !isDay(['2026-11-19']));
   assert.deepEqual(levelFor(0), { name: 'Starter', number: 1 });
   assert.equal(levelFor(160).name, 'Flow Finder');
   assert.equal(levelFor(99999).name, 'BAYSE Legend');

@@ -15,7 +15,7 @@ export async function PlanView({ plan, goals, today }: { plan: PlanDay[]; goals:
           {goals.length ? t('Built around: {goals}.', { goals: goals.map((g) => t(GOALS[g].label)).join(', ') }) : t('A balanced week.')}{' '}
           <Link href="/nourish?tab=plan&edit=1" className="underline">{t('Change my goals')}</Link>
         </p>
-        <form action={addPlanToList}><input type="hidden" name="back" value="/nourish?tab=list" /><FormButton className={buttonClass('primary')}>{t('Add the week to my shopping list')}</FormButton></form>
+        <form action={addPlanToList}><input type="hidden" name="back" value="/nourish?tab=plan" /><FormButton className={buttonClass('primary')}>{t('Add the week to my shopping list')}</FormButton></form>
       </div>
       <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {plan.map((d, i) => (
