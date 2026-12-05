@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireStaff } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
+import { canUseSignedMuxPlayback, muxPlaybackId } from '@/lib/mux';
 
 const s = (f: FormData, k: string, max: number) => String(f.get(k) ?? '').trim().slice(0, max);
 const slugify = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'class';
@@ -15,7 +16,12 @@ export async function saveVideoClass(f: FormData): Promise<{ error?: string; ok?
   const videoPath = s(f, 'video_path', 200);
   const videoUrl = s(f, 'video_url', 500);
   if (videoPath && !/^[0-9a-f-]+\.(mp4|mov|webm)$/.test(videoPath)) return { error: 'Invalid video file.' };
-  if (videoUrl && !/^https:\/\//.test(videoUrl)) return { error: 'The video link must start with https://' };
+  const linkedVideo = videoUrl ? URL.parse(videoUrl) : null;
+  if (videoUrl && linkedVideo?.protocol !== 'https:') return { error: 'The video link must start with https://' };
+  if (linkedVideo?.hostname === 'player.mux.com') {
+    const playbackId = muxPlaybackId(videoUrl);
+    if (!playbackId || !(await canUseSignedMuxPlayback(playbackId))) return { error: 'Use a signed Mux asset URL and check the Mux credentials.' };
+  }
   const coverPath = s(f, 'cover_path', 200);
   const row = {
     title: s(f, 'title', 80),
@@ -52,7 +58,13 @@ export async function saveVideoClass(f: FormData): Promise<{ error?: string; ok?
 export async function setVideoStatus(f: FormData) {
   await requireStaff('content');
   const supabase = await createClient();
-  const { error } = await supabase.from('video_classes').update({ status: z.enum(['draft', 'published', 'hidden']).parse(f.get('status')) }).eq('id', z.string().uuid().parse(f.get('id')));
+  const status = z.enum(['draft', 'published', 'hidden']).parse(f.get('status'));
+  const id = z.string().uuid().parse(f.get('id'));
+  if (status === 'published') {
+    const { data: video } = await supabase.from('video_classes').select('slug').eq('id', id).maybeSingle();
+    if (!video || video.slug.startsWith('live-replay-')) redirect(`/admin/on-demand?edit=${id}`);
+  }
+  const { error } = await supabase.from('video_classes').update({ status }).eq('id', id);
   revalidatePath('/admin/on-demand');
   revalidatePath('/train');
   redirect(`/admin/on-demand?${error ? 'error=1' : 'ok=status'}`);

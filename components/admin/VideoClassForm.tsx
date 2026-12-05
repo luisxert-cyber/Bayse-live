@@ -90,7 +90,7 @@ export function VideoClassForm({ v = {}, instructors, isAdmin }: { v?: V; instru
         <legend className="mb-1">Video</legend>
         <div className="flex gap-2">
           <button type="button" onClick={() => setSource('file')} className={`border px-3 py-1.5 text-xs font-bold uppercase ${source === 'file' ? 'border-white bg-white text-black' : 'border-stone'}`}>Upload a file</button>
-          <button type="button" onClick={() => setSource('link')} className={`border px-3 py-1.5 text-xs font-bold uppercase ${source === 'link' ? 'border-white bg-white text-black' : 'border-stone'}`}>Vimeo / YouTube link</button>
+          <button type="button" onClick={() => setSource('link')} className={`border px-3 py-1.5 text-xs font-bold uppercase ${source === 'link' ? 'border-white bg-white text-black' : 'border-stone'}`}>Vimeo / YouTube / signed Mux link</button>
         </div>
         {source === 'file' ? (
           <label className="grid gap-1">{v.video_path ? <span className="text-xs text-muted">A video is uploaded. Choose a file only to replace it.</span> : null}

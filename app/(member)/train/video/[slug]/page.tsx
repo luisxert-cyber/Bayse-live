@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/server';
 import { VIDEO_STYLES, coverUrl, embedFor } from '@/lib/video';
 import { recordVideoCompletion } from '../../actions';
 import { getI18n } from '@/lib/i18n/server';
+import { muxPlaybackId, signedMuxEmbed } from '@/lib/mux';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +23,8 @@ export default async function VideoClass({ params }: { params: Promise<{ slug: s
   if (!v.free && !(await hasOnDemand())) redirect('/you/membership');
   // Uploaded files are private: a short-lived link, only issued if the storage policy agrees this member can watch.
   const signed = v.video_path ? (await supabase.storage.from('class-videos').createSignedUrl(v.video_path, 60 * 60 * 3)).data?.signedUrl : null;
-  const embed = v.video_url ? embedFor(v.video_url) : null;
+  const mux = v.video_url ? muxPlaybackId(v.video_url) : null;
+  const embed = mux ? signedMuxEmbed(mux, v.minutes) : v.video_url ? embedFor(v.video_url) : null;
   const teacher = v.instructors as { display_name: string; slug: string } | null;
   return (
     <main className="page space-y-4">
@@ -30,7 +32,7 @@ export default async function VideoClass({ params }: { params: Promise<{ slug: s
       <div className="aspect-video w-full overflow-hidden border border-stone bg-black">
         {signed ? <video src={signed} poster={coverUrl(v.cover_path) ?? undefined} controls playsInline preload="metadata" className="h-full w-full" />
           : embed ? <iframe src={embed} title={v.title} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen className="h-full w-full" />
-          : v.video_url ? <video src={v.video_url} poster={coverUrl(v.cover_path) ?? undefined} controls playsInline className="h-full w-full" />
+          : v.video_url && !mux ? <video src={v.video_url} poster={coverUrl(v.cover_path) ?? undefined} controls playsInline className="h-full w-full" />
           : <p className="p-6 text-muted">{t('This class is not available right now.')}</p>}
       </div>
       <div>

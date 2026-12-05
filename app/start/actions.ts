@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
+import { after } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { STEPS, nextStepId, validateAnswer, PERSONALISE_PATH } from '@/lib/onboarding/steps';
@@ -10,6 +11,7 @@ import { isUuid } from '@/lib/billing/stripe-map';
 import { hasAccount } from '@/lib/auth/account';
 import { afterAccountPath } from '@/lib/live/drop-in-server';
 import { tx } from '@/lib/i18n/translate';
+import { sendMemberEmail } from '@/lib/email/member';
 
 const CONSENT_VERSION = 'v1-2026-11';
 const TERMS_VERSION = 'terms-v1-2026-11';
@@ -183,7 +185,13 @@ export async function createAccount(_prev: StepState, form: FormData): Promise<S
 export async function finishOnboarding() {
   const { supabase, user } = await requireSession();
   await supabase.from('onboarding_answers').upsert({ user_id: user.id, current_step: 'done', completed_at: new Date().toISOString() }, { onConflict: 'user_id' });
-  const { error } = await supabase.from('profiles').update({ onboarding_completed_at: new Date().toISOString() }).eq('id', user.id);
+  const { error, data } = await supabase.from('profiles').update({ onboarding_completed_at: new Date().toISOString() }).eq('id', user.id).is('onboarding_completed_at', null).select('id');
   if (error) console.error('[onboarding] could not stamp completion:', error.message);
+  const email = user.email;
+  if (data?.length && email && user.email_confirmed_at && !user.is_anonymous && process.env.BAYSE_MEMBER_EMAILS === 'true') {
+    after(async () => {
+      await sendMemberEmail(email, `bayse-welcome/${user.id}`, 'Welcome to The BAYSE Club', 'Your BAYSE Club account is ready. Open Today to find your next class, nutrition and progress.', '/today', 'Open BAYSE').catch(() => console.error('[onboarding] Welcome email could not be sent.'));
+    });
+  }
   redirect('/today?welcome=1');
 }

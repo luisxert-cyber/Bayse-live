@@ -1,4 +1,5 @@
 import { FormButton } from '@/components/ui/FormButton';
+import { BarcodeDiary } from '@/components/nourish/BarcodeDiary';
 import Link from 'next/link';
 import { buttonClass, Notice } from '@/components/ui';
 import { dayLabel, shiftDay } from '@/lib/daily/day';
@@ -84,6 +85,7 @@ export async function DiaryView({ day, today, rows, loggedDays, tracking, protei
         );
       })}
 
+      {rows && <BarcodeDiary day={day} back={back} tracking={tracking} />}
       {rows && <form action={addDiary} className="space-y-3 border border-ink p-4">
         <input type="hidden" name="day" value={day} /><input type="hidden" name="back" value={back} />
         <p className="font-bold">{day === today ? t('Add to today') : t('Add to {day}', { day: dayLabel(day, tag) })}</p>

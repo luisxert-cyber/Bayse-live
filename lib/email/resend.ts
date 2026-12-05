@@ -7,6 +7,7 @@ export type ResendMessage = {
   subject: string;
   text: string;
   html: string;
+  idempotencyKey?: string;
 };
 
 export class ResendEmailError extends Error {
@@ -38,6 +39,7 @@ export async function sendResendEmail(message: ResendMessage): Promise<{ id: str
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
+        ...(message.idempotencyKey ? { 'Idempotency-Key': message.idempotencyKey } : {}),
       },
       body: JSON.stringify({
         from,

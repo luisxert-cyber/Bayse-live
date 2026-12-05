@@ -26,6 +26,7 @@ export default async function OnDemand({ searchParams }: { searchParams: Promise
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold">On-demand classes</h1>
+        {isAdmin && <p className="mt-2 text-sm text-muted">For a Zoom replay draft, review the recording and upload the approved cut. You can use a signed Mux playback link or a private video upload. Publish from the edit form when it is ready.</p>}
         <p className="mt-1 max-w-[70ch] text-sm text-muted">Upload filmed classes for the member library. Members with a membership or free trial can watch published classes; classes marked free are open to everyone signed in. {isAdmin ? 'New classes start as drafts until you publish them.' : 'Your uploads go to BAYSE as drafts to publish.'}</p>
       </div>
       {sp.ok && <Notice tone="success">{sp.ok === 'deleted' ? 'Class deleted.' : 'Saved.'}</Notice>}
