@@ -217,9 +217,11 @@ test('progress: totals, streaks, milestones and comebacks', () => {
 
 test('daily: live class first, recovery after training, gentle restart after a break', () => {
   const wed10 = new Date('2026-11-18T10:00:00Z'); // Wednesday 10:00 UK
-  const live = [{ weekday: 3, starts_at: '12:00:00', name: 'Lunchtime Core', minutes: 45 }];
+  const live = [{ class_id: '0b9c1c1e-1111-4222-8333-444455556666', class_date: '2026-11-18', starts_at: '12:00:00', starts_ts: '2026-11-18T12:00:00Z', name: 'Lunchtime Core', minutes: 45 }];
   const base = { goals: ['core'], sessionLength: '10-15', weeklyGoal: 3, live, now: wed10 };
-  assert.equal(nextBestAction({ ...base, completions: [], canLive: true }).kind, 'live');
+  const suggestion = nextBestAction({ ...base, completions: [], canLive: true });
+  assert.equal(suggestion.kind, 'live');
+  assert.equal(suggestion.href, '/live?session=0b9c1c1e-1111-4222-8333-444455556666_2026-11-18');
   assert.equal(nextBestAction({ ...base, completions: [], canLive: false }).kind, 'class');
   assert.equal(nextBestAction({ ...base, completions: [{ key: 'core-10', minutes: 10, at: '2026-11-18T08:00:00Z' }], canLive: true }).kind, 'recover');
   assert.equal(nextBestAction({ ...base, completions: [{ key: 'core-10', minutes: 10, at: '2026-11-01T08:00:00Z' }], canLive: false }).kind, 'welcome-back');
@@ -236,6 +238,26 @@ test('daily: live class first, recovery after training, gentle restart after a b
     assert.ok(!/advanced/i.test(unknown.title) && unknown.minutes <= 18, `no answers: ${unknown.title} ${unknown.minutes} min`);
     assert.match(unknown.why, /beginner-friendly/);
   }
+});
+
+test('daily: the primary action matches the member’s access', () => {
+  const base = { goals: [], sessionLength: null, weeklyGoal: 3, live: [], completions: [], canLive: false, canClasses: false, now: new Date('2026-12-05T07:00:00Z') };
+  assert.equal(nextBestAction({ ...base, canBuilder: true }).href, '/train/build');
+  const free = nextBestAction({ ...base, canBuilder: false });
+  assert.equal(free.workout?.free, true);
+  assert.equal(free.href, '/train/wake-up-6');
+  const completed = { ...base, completions: [{ key: 'wake-up-6', at: '2026-12-05T06:00:00Z', minutes: 6 }] };
+  assert.equal(nextBestAction({ ...completed, canCommunity: false }).href, '/train');
+  assert.equal(nextBestAction({ ...completed, canCommunity: true }).href, '/community');
+});
+
+test('daily: recommendations omit unverified totals and time away when activity is unavailable', () => {
+  const base = { goals: ['core'], sessionLength: '10-15', weeklyGoal: 3, live: [], completions: [{ key: 'wake-up-6', at: '2026-11-21T07:00:00Z', minutes: 6 }], canLive: false, now: new Date('2026-12-05T07:00:00Z') };
+  assert.equal(nextBestAction(base).kind, 'welcome-back');
+  const partial = { ...base, historyAvailable: false };
+  assert.equal(nextBestAction(partial).kind, 'class');
+  assert.doesNotMatch(nextBestAction(partial).why, /0 of 3|days/);
+  assert.doesNotMatch(nextBestAction({ ...partial, canClasses: false }).why, /0 of 3/);
 });
 
 test('free trial: one per account, days left and first payment date', () => {

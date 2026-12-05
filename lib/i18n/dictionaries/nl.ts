@@ -1210,8 +1210,6 @@ export const nl: Dictionary = {
   "{n} a week": "{n} per week",
   "A few quick questions and we will recommend a programme.": "Een paar korte vragen en we raden je een programma aan.",
   "Your progress": "Je voortgang",
-  "Find your people": "Vind jouw mensen",
-  "Get cooking": "Aan de slag",
   "Make BAYSE yours": "Maak BAYSE van jou",
   "Food, wellness and what you would enjoy with other members. All optional.": "Eten, welzijn en wat je leuk zou vinden met andere leden. Alles optioneel.",
   "Free trial until {date}": "Gratis proefperiode tot {date}",

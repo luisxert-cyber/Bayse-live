@@ -1210,8 +1210,6 @@ export const it: Dictionary = {
   "{n} a week": "{n} a settimana",
   "A few quick questions and we will recommend a programme.": "Poche domande veloci e ti consigliamo un programma.",
   "Your progress": "I tuoi progressi",
-  "Find your people": "Trova le tue persone",
-  "Get cooking": "Ai fornelli",
   "Make BAYSE yours": "Rendi BAYSE tuo",
   "Food, wellness and what you would enjoy with other members. All optional.": "Cibo, benessere e ciò che ti piacerebbe fare con le altre iscritte. Tutto facoltativo.",
   "Free trial until {date}": "Prova gratuita fino al {date}",

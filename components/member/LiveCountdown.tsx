@@ -77,7 +77,9 @@ export function NextBooking({ slots, serverNow }: { slots: BarSlot[]; serverNow:
           <p className="mt-3 text-sm text-muted">{whenLabel(slot, now, t, locale)} · {t('UK time')}{phase === 'open' ? ` · ${t('Room open')}` : phase === 'on' ? ` · ${t('Live now')}` : ''}</p>
           <p className="mt-1 break-words text-lg font-bold leading-tight">{slot.name}</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-            {phase !== 'upcoming' && (
+            {phase === 'upcoming' ? (
+              <Link href={liveSessionPath(slot.classId, slot.date)} className={`${buttonClass('secondary')} !px-4`}>{t('See class')}</Link>
+            ) : (
               // The Zoom room needs a full page load.
               <a href={roomPath(slot.classId, slot.date)} className={`${buttonClass('solid')} !px-4`} data-join-live>{t('Join live class')}</a>
             )}

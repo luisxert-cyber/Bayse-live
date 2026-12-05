@@ -25,14 +25,15 @@ export async function generateMetadata() {
 }
 export const dynamic = 'force-dynamic';
 
-type LiveAttendance = { class_date: string; joined_at: string; minutes: number };
+type LiveAttendance = { joined_at: string; minutes: number };
 type LivePurchase = { class_id: string; class_date: string; status: string };
 
 export default async function Today({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [sp, user, { t, locale }] = await Promise.all([searchParams, requireUser('/today'), getI18n()]);
   const supabase = await createClient();
-  const [m, plan, daily, hasPlan, { slots }, { data: attendance }, { data: purchases }] = await Promise.all([
-    loadMember(user.id), currentProgramme(user.id), loadDaily(user.id), hasEntitlement('programmes'), getLiveSchedule(),
+  const [m, plan, daily, hasPlan, canBuilder, canCommunity, { slots }, { data: attendance, error: attendanceError }, { data: purchases }] = await Promise.all([
+    loadMember(user.id), currentProgramme(user.id), loadDaily(user.id), hasEntitlement('programmes'),
+    hasEntitlement('workout_builder'), hasEntitlement('community'), getLiveSchedule(),
     supabase.rpc('my_live_attendance'), supabase.rpc('my_live_class_purchases'),
   ]);
 
@@ -46,12 +47,11 @@ export default async function Today({ searchParams }: { searchParams: Promise<Re
   const live = (attendance ?? []) as LiveAttendance[];
   const active = slots.filter((slot) => slot.state === 'upcoming' || slot.state === 'open');
   const bookings = upcomingSlots(active.filter((slot) => slot.mine && (canLive || paidFor.has(sessionId(slot.class_id, slot.class_date)))), now.getTime());
-  const week = trainingWeek(now, daily.completions, live.map((entry) => entry.class_date), bookings.map((slot) => slot.date));
-  const weekday = week.days.findIndex((day) => day.today) + 1;
+  const week = trainingWeek(now, daily.completions, live.map((entry) => ukToday(new Date(entry.joined_at))), bookings.map((slot) => slot.date));
+  const historyAvailable = daily.completionsAvailable && !attendanceError;
   const bookedToday = bookings.some((slot) => slot.date === today);
   const next = nextBestAction({
-    ...daily, now, canLive: canLive && !bookedToday,
-    live: active.filter((slot) => slot.class_date === today).map((slot) => ({ ...slot, weekday })),
+    ...daily, now, canLive, canBuilder, canCommunity, historyAvailable, live: active,
     completions: [...daily.completions, ...live.map((entry) => ({ key: 'live', at: entry.joined_at, minutes: entry.minutes }))],
   }, t, locale);
   const move = next.workout?.blocks[2] ?? next.workout?.blocks[0];
@@ -59,7 +59,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<Re
   const date = new Intl.DateTimeFormat(tag, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'Europe/London' }).format(now);
   const bookingCard = <NextBooking slots={bookings} serverNow={now.getTime()} />;
   const goalReached = week.sessions >= daily.weeklyGoal;
-  const cta = next.kind === 'live' ? t('See class') : next.href === '/community' ? t('Open') : next.href === '/train/build' ? t('Build my workout') : t('Start');
+  const cta = next.kind === 'live' ? t('See class') : next.href === '/community' ? t('Community') : next.href === '/train' ? t('Browse classes') : next.href === '/train/build' ? t('Build my workout') : t('Start');
 
   return (
     <main className="page space-y-6">
@@ -73,15 +73,19 @@ export default async function Today({ searchParams }: { searchParams: Promise<Re
           <h1 className="mt-2 text-[36px] leading-none sm:text-[52px]">{t(greeting(now))}{name ? <span className="text-muted">, {name}</span> : ''}</h1>
           {programme?.programmes && <p className="mt-2 text-sm text-muted">{t('Your programme:')} {programme.programmes.name} · {t('{n} weeks', { n: programme.weeks })} · {t('{n} a week', { n: programme.sessions_per_week })}</p>}
         </div>
+        <nav aria-label={t('Today')} className="flex flex-wrap gap-2">
+          <Link href="/nourish" className={`${buttonClass('secondary')} !px-3`}>{t('Nutrition')}</Link>
+          <Link href="/you/progress" className={`${buttonClass('secondary')} !px-3`}>{t('Progress')}</Link>
+          <Link href="/community" className={`${buttonClass('secondary')} !px-3`}>{t('Community')}</Link>
+        </nav>
       </header>
 
       {sp.welcome && <Notice tone="success" title={t('Welcome to BAYSE')}>{t('Your plan is saved. This is your Today screen: your next session, your progress and your people, all in one place.')}</Notice>}
       {sp.denied && <Notice tone="warning">{t('That area is for BAYSE staff only.')}</Notice>}
       {!m.profile?.onboarding_completed_at && <Notice title={t('Finish setting up')}>{t('You have not finished building your plan.')} <Link href="/start/goals" className="underline">{t('Carry on')}</Link></Notice>}
 
-      {bookedToday && bookingCard}
       <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
-        <section aria-labelledby="daily-pick" className="flex min-w-0 flex-col overflow-hidden border border-stone bg-surface">
+        {bookedToday ? <div>{bookingCard}</div> : <section aria-labelledby="daily-pick" className="flex min-w-0 flex-col overflow-hidden border border-stone bg-surface">
           <div className="relative flex min-h-[220px] flex-1 items-end overflow-hidden bg-bg sm:min-h-[300px]">
             <img src={cover} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
             <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/5" />
@@ -95,16 +99,16 @@ export default async function Today({ searchParams }: { searchParams: Promise<Re
             <p className="min-w-[155px] flex-1 text-sm text-muted">{next.why}</p>
             <Link href={next.href} className={`${buttonClass('solid')} shrink-0 !px-4`}>{cta}</Link>
           </div>
-        </section>
+        </section>}
 
         <div className="space-y-4">
           {!bookedToday && bookingCard}
           <section aria-labelledby="training-week" className="border border-stone bg-surface p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="training-week" className="text-sm font-bold tracking-wide">{t('Your weekly progress')}</h2>
-              <span className="text-sm font-semibold">{t('{done} of {goal} sessions', { done: week.sessions, goal: daily.weeklyGoal })}</span>
+              {historyAvailable && <span className="text-sm font-semibold">{t('{done} of {goal} sessions', { done: week.sessions, goal: daily.weeklyGoal })}</span>}
             </div>
-            <ol className="mt-4 grid grid-cols-7 gap-1">
+            {historyAvailable && <ol className="mt-4 grid grid-cols-7 gap-1">
               {week.days.map((day) => {
                 const value = new Date(`${day.day}T12:00:00Z`);
                 const full = new Intl.DateTimeFormat(tag, { weekday: 'long', timeZone: 'UTC' }).format(value);
@@ -117,9 +121,9 @@ export default async function Today({ searchParams }: { searchParams: Promise<Re
                   </li>
                 );
               })}
-            </ol>
+            </ol>}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 border-t border-stone pt-2">
-              <p className="text-xs text-muted">{goalReached ? t('Weekly goal reached') : t('Live and on-demand sessions count.')}</p>
+              <p className="text-xs text-muted">{!historyAvailable ? t('Your training activity couldn’t load. Try again shortly.') : goalReached ? t('Weekly goal reached') : t('Live and on-demand sessions count.')}</p>
               <Link href="/you/progress" className="inline-flex min-h-tap items-center text-sm font-semibold underline underline-offset-4">{t('Your progress')}</Link>
             </div>
           </section>
@@ -143,17 +147,6 @@ export default async function Today({ searchParams }: { searchParams: Promise<Re
           <Link href="/start/goals" className={`${buttonClass('primary')} mt-3`}>{t('Build my plan')}</Link>
         </Card>
       )}
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Link href="/community/together" className="border border-stone bg-surface p-4 hover:border-ink">
-          <p className="eyebrow">BAYSE Together</p>
-          <p className="mt-2 text-sm font-bold">{t('Find your people')} ›</p>
-        </Link>
-        <Link href="/nourish" className="border border-stone bg-surface p-4 hover:border-ink">
-          <p className="eyebrow">BAYSE Nourish</p>
-          <p className="mt-2 text-sm font-bold">{t('Get cooking')} ›</p>
-        </Link>
-      </div>
 
       <Link href="/you/personalise" className="ink-panel flex items-center justify-between gap-4 p-5 hover:border-ink">
         <span><span className="block font-bold uppercase">{t('Make BAYSE yours')}</span><span className="mt-0.5 block text-sm text-muted">{t('Food, wellness and what you would enjoy with other members. All optional.')}</span></span>
