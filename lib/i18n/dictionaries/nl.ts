@@ -1807,8 +1807,6 @@ export const nl: Dictionary = {
   "Host this →": "Organiseer dit →",
   "You’re hosting": "Jij organiseert",
   "On the waiting list": "Op de wachtlijst",
-  "Nothing planned yet in {club}. Pick an idea above and you’ll be the first host.": "Er is nog niets gepland in {club}. Kies hierboven een idee en jij bent de eerste host.",
-  "Nothing planned yet. Pick an idea above and you’ll be the first host.": "Er is nog niets gepland. Kies hierboven een idee en jij bent de eerste host.",
   "Wins, questions, recipes and encouragement from BAYSE members.": "Successen, vragen, recepten en aanmoediging van BAYSE leden.",
   "What’s where": "Wat vind je waar",
   "Weekly league →": "Weekcompetitie →",

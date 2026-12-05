@@ -18,14 +18,14 @@ function nextDay(weekday?: number) {
   return d.toISOString().slice(0, 10);
 }
 
-export function NewActivityForm({ t }: { t?: Template }) {
+export function NewActivityForm({ t, back, initialKind }: { t?: Template; back: string; initialKind: Template['kind'] }) {
   const { t: tr } = useI18n();
-  const [kind, setKind] = useState<'padel' | 'walk' | 'social'>(t?.kind ?? 'walk');
+  const [kind, setKind] = useState<Template['kind']>(t?.kind ?? initialKind);
   const today = nextDay();
   const day = nextDay(t?.weekday);
   return (
     <form action={createActivity} className="space-y-4 rounded-card border border-stone bg-surface p-4">
-      <input type="hidden" name="back" value="/community/clubs/new" />
+      <input type="hidden" name="back" value={back} />
       <fieldset className="flex flex-wrap gap-2">
         <legend className="mb-2 text-sm font-semibold">{tr('What is it?')}</legend>
         {([['padel', `🎾 ${tr('Padel')}`], ['walk', `🚶‍♀️ ${tr('Walk')}`], ['social', `☕ ${tr('Social')}`]] as const).map(([k, l]) => (

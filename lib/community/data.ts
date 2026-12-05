@@ -67,7 +67,8 @@ export async function communityPulse() {
     supabase.rpc('list_circles'),
     supabase.from('activities').select('id', { count: 'exact', head: true }).eq('status', 'open').gt('starts_at', new Date().toISOString()),
   ]);
-  return { circles: ((circles ?? []) as unknown[]).length, upcoming: upcoming ?? 0 };
+  const joinable = ((circles ?? []) as { is_member: boolean; member_count: number; max_members: number }[]).filter((circle) => !circle.is_member && circle.member_count < circle.max_members);
+  return { circles: joinable.length, upcoming: upcoming ?? 0 };
 }
 
 export type FeedPost = {

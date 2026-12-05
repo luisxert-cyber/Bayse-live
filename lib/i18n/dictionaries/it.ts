@@ -1807,8 +1807,6 @@ export const it: Dictionary = {
   "Host this →": "Organizza questa →",
   "You’re hosting": "Organizzi tu",
   "On the waiting list": "In lista d’attesa",
-  "Nothing planned yet in {club}. Pick an idea above and you’ll be the first host.": "Ancora niente in programma in {club}. Scegli un’idea qui sopra e sarai la prima organizzatrice.",
-  "Nothing planned yet. Pick an idea above and you’ll be the first host.": "Ancora niente in programma. Scegli un’idea qui sopra e sarai la prima organizzatrice.",
   "Wins, questions, recipes and encouragement from BAYSE members.": "Traguardi, domande, ricette e incoraggiamento dalle iscritte BAYSE.",
   "What’s where": "Cosa trovi dove",
   "Weekly league →": "Classifica settimanale →",

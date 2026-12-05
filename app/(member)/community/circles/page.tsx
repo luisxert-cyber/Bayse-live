@@ -8,6 +8,7 @@ import { createCircle, joinCircle } from '../actions';
 import { getI18n } from '@/lib/i18n/server';
 import { buttonClass } from '@/components/ui';
 import { findCircles } from '@/lib/community/discovery';
+import { circleQuery, communityHref } from '@/lib/community/navigation';
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -26,23 +27,26 @@ export default async function Circles({ searchParams }: { searchParams: Promise<
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('list_circles');
   const circles = (data ?? []) as Circle[];
-  const query = typeof sp.q === 'string' ? sp.q.trim().slice(0, 80) : '';
+  const query = circleQuery(sp.q);
   const mine = circles.filter((c) => c.is_member);
   const discovered = findCircles(circles.filter((c) => !c.is_member), query);
-  const Row = ({ c }: { c: Circle }) => (
-    <li className="flex items-center justify-between gap-3 rounded-card border border-stone bg-surface p-4">
+  const Row = ({ c }: { c: Circle }) => {
+    const detail = communityHref(`/community/circles/${c.id}`, { q: query });
+    return (
+    <li className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-stone bg-surface p-4">
       <div className="min-w-0">
-        <p className="font-semibold">{c.name}{c.official && <span className="ml-2 rounded-full border border-ink px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide">{t('BAYSE Circle')}</span>}</p>
+        <p className="font-semibold [overflow-wrap:anywhere]"><Link href={detail} className="underline underline-offset-4">{c.name}</Link>{c.official && <span className="ml-2 rounded-full border border-ink px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide">{t('BAYSE Circle')}</span>}</p>
         {c.description && <p className="mt-0.5 line-clamp-2 text-sm text-muted">{c.description}</p>}
         <p className="mt-1 text-xs text-muted">{c.member_count ? t('{n} of {max} members', { n: c.member_count, max: c.max_members }) : t('Open · up to {max} members · be one of the first', { max: c.max_members })}</p>
       </div>
       {c.is_member
-        ? <Link href={`/community/circles/${c.id}#circle-feed`} className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-ink px-4 text-sm font-bold text-bg">{t('The feed')}</Link>
+        ? <Link href={communityHref(detail, {}, 'circle-feed')} className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-ink px-4 text-sm font-bold text-bg">{t('The feed')}</Link>
         : c.member_count >= c.max_members
           ? <span className="shrink-0 text-sm text-muted">{t('Full')}</span>
-          : <form action={joinCircle}><input type="hidden" name="group_id" value={c.id} /><input type="hidden" name="back" value={`/community/circles/${c.id}`} /><FormButton className="min-h-11 shrink-0 rounded-full border border-ink px-4 py-2 text-sm font-bold">{t('Join')}</FormButton></form>}
+          : <form action={joinCircle}><input type="hidden" name="group_id" value={c.id} /><input type="hidden" name="back" value={detail} /><FormButton className="min-h-11 shrink-0 rounded-full border border-ink px-4 py-2 text-sm font-bold">{t('Join')}</FormButton></form>}
     </li>
-  );
+    );
+  };
   return (
     <CommunityShell active="/community/circles" title={t('Circles')} intro={t('Small groups who train at similar times, share wins and keep each other going.')} e={sp.e ?? (error ? t('Something went wrong. Please try again.') : undefined)}>
       {mine.length > 0 && <section className="space-y-2"><h2 className="text-sm font-bold uppercase tracking-[0.1em]">{t('Your Circles')}</h2><ul className="grid gap-2 lg:grid-cols-2">{mine.map((c) => <Row key={c.id} c={c} />)}</ul></section>}
@@ -59,12 +63,12 @@ export default async function Circles({ searchParams }: { searchParams: Promise<
         )}
         {query && <Link href="/community/circles" className="inline-flex min-h-11 items-center text-sm underline">{t('Clear filters')}</Link>}
         {discovered.length ? <ul className="grid gap-2 lg:grid-cols-2">{discovered.map((c) => <Row key={c.id} c={c} />)}</ul>
-          : <p className="rounded-card border border-dashed border-stone px-4 py-6 text-center text-muted">{query ? t('No Circles match your search.') : t('No open Circles yet. Start the first one.')}</p>}
+          : <p className="rounded-card border border-dashed border-stone px-4 py-6 text-center text-muted">{query ? t('No Circles match your search.') : mine.length ? t('You’ve joined every Circle listed here.') : t('No open Circles yet. Start the first one.')}</p>}
       </section>}
-      <details className="rounded-card border border-stone bg-surface p-4" open={!error && !circles.length}>
+      <details className="rounded-card border border-stone bg-surface p-4" open={!!sp.e || (!error && !circles.length)}>
         <summary className="cursor-pointer font-semibold">{t('Start a Circle')}</summary>
         <form action={createCircle} className="mt-3 space-y-3">
-          <input type="hidden" name="back" value="/community/circles" />
+          <input type="hidden" name="back" value={communityHref('/community/circles', { q: query })} />
           <label className="grid gap-1 text-sm"><span className="font-semibold">{t('Name')}</span>
             <input name="name" required minLength={2} maxLength={80} placeholder={t('Morning Movers, Beginners Together…')} className="rounded-[10px] border border-stone bg-bg px-3 py-2 text-base" /></label>
           <label className="grid gap-1 text-sm"><span className="font-semibold">{t('Who is it for?')}</span>

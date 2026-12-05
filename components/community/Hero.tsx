@@ -16,7 +16,7 @@ export async function CommunityHero({ circles, upcoming }: { circles: number; up
       <div className="p-4">
         <p className="font-display text-xl font-extrabold uppercase leading-tight">{t('The best part of BAYSE happens after class')}</p>
         <div className="mt-3 flex flex-wrap gap-2 text-sm">
-          <Link href="/community/circles" className="rounded-full bg-white/10 px-3 py-1.5 hover:bg-white/20">{circles ? t('{n} Circles to join', { n: circles }) : t('Find a Circle')} →</Link>
+          <Link href="/community/circles" className="rounded-full bg-white/10 px-3 py-1.5 hover:bg-white/20">{circles === 1 ? t('1 Circle to join') : circles > 1 ? t('{n} Circles to join', { n: circles }) : t('Find a Circle')} →</Link>
           <Link href="/community/clubs" className="rounded-full bg-white/10 px-3 py-1.5 hover:bg-white/20">{upcoming ? t('{n} upcoming in Clubs', { n: upcoming }) : t('Padel, walks & socials')} →</Link>
         </div>
       </div>
