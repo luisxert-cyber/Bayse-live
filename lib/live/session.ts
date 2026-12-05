@@ -21,6 +21,8 @@ export function parseSessionId(value: unknown): LiveSession | null {
 }
 
 export const roomPath = (classId: string, date: string) => `/live/room/${sessionId(classId, date)}`;
+/** Open Live with one occurrence selected, so it can be booked or joined depending on its current status. */
+export const liveSessionPath = (classId: string, date: string) => `/live?session=${sessionId(classId, date)}`;
 /** Where a member lands after leaving a class: the same room address, showing the finish screen. */
 export const donePath = (session: string) => `/live/room/${session}?done=1`;
 /** The instructor's room for a class (start and teach it, with the class chat), and the chat on its own for staff. */

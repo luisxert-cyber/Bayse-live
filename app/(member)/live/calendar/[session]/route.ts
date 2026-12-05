@@ -3,7 +3,7 @@ import { hasAccount } from '@/lib/auth/account';
 import { getI18n } from '@/lib/i18n/server';
 import { bookingCalendar } from '@/lib/live/calendar';
 import { getLiveSchedule } from '@/lib/live/schedule';
-import { parseSessionId } from '@/lib/live/session';
+import { liveSessionPath, parseSessionId } from '@/lib/live/session';
 import { SITE } from '@/lib/site/seo';
 
 export async function GET(_request: Request, { params }: { params: Promise<{ session: string }> }) {
@@ -20,7 +20,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ses
   if (!slot) return new Response(null, { status: 404, headers });
 
   const { t } = await getI18n();
-  const url = `${SITE}/live#bookings`;
+  const url = `${SITE}${liveSessionPath(parsed.classId, parsed.date)}`;
   return new Response(bookingCalendar({
     id: session,
     title: slot.name,

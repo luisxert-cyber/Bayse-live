@@ -5,7 +5,7 @@ import { requireHealthCheck } from '@/lib/health/gate';
 import { createClient } from '@/lib/supabase/server';
 import { Card, Notice, buttonClass } from '@/components/ui';
 import { bookClass, cancelBooking, toggleInterest } from './actions';
-import { roomPath, sessionId } from '@/lib/live/session';
+import { liveSessionPath, parseSessionId, REFUSAL_TEXT, roomPath, sessionId } from '@/lib/live/session';
 import { bookPath, innerCircleUpsell } from '@/lib/live/drop-in';
 import { DROP_IN_MINOR, currencyForLocale, money } from '@/lib/billing/currency';
 import { HTML_LANG } from '@/lib/i18n/config';
@@ -60,9 +60,11 @@ function Action({ s, canJoin, paid, onSale, t, label, big = false }: { s: Slot; 
 
 export default async function Live({ searchParams }: { searchParams: Promise<{ e?: string; ok?: string; session?: string }> }) {
   const { t, locale } = await getI18n();
-  const user = await requireUser('/live');
-  await requireHealthCheck('/live');
   const sp = await searchParams;
+  const selected = parseSessionId(sp.session);
+  const path = selected ? liveSessionPath(selected.classId, selected.date) : '/live';
+  const user = await requireUser(path);
+  await requireHealthCheck(path);
   const tag = HTML_LANG[locale];
   const at = (time: string) => clockTime(time, locale);
   const today = ukToday();
@@ -102,20 +104,42 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
   const mine = slots.filter((s) => s.mine && s.state !== 'finished' && (canJoin || isPaid(s)));
   const past = purchases.filter((p) => p.finished || p.status !== 'paid').slice(0, 5);
   const upsell = innerCircleUpsell({ subscribed: billing.subscribed, hadMembership: billing.hadMembership, hasLiveAccess: canJoin });
+  const focused = !scheduleError && selected ? slots.find((s) => s.class_id === selected.classId && s.class_date === selected.date) : undefined;
+  const focusedBooked = !!focused && focused.mine && (canJoin || isPaid(focused)) && (focused.state === 'upcoming' || focused.state === 'open');
 
   return (
     <main className="page space-y-6">
       <div>
         <h1 className="text-[38px] leading-none sm:text-[52px]">{t('Live')}</h1>
         <p className="mt-2 text-muted">{t('Live classes, UK time. Book your place, then join here in the Club from 15 minutes before the start.')}</p>
+        <nav aria-label={t('Live')} className="mt-3 flex flex-wrap gap-2">
+          <a href="#bookings" className={buttonClass('secondary')}>{t('My bookings')}</a>
+          <a href="#timetable" className={buttonClass('secondary')}>{t('Live timetable')}</a>
+        </nav>
       </div>
 
       {sp.e && <Notice tone="error">{t(sp.e)}</Notice>}
-      {sp.ok === 'booked' && <Notice tone="success" title={t('You are booked')}>{mine.some((s) => s.state === 'open' && sessionId(s.class_id, s.class_date) === sp.session) ? t('The room is open. Tap Join live class in My bookings.') : t('The Join live class button appears here 15 minutes before the class starts.')}</Notice>}
       {sp.ok === 'left' && <Notice tone="success" title={t('You have left the class')}>{t('Well done for showing up. You can rejoin from My bookings until the class ends.')}</Notice>}
       {sp.ok === 'cancelled' && <Notice tone="success">{t('Booking cancelled.')}</Notice>}
       {sp.ok === 'notify' && <Notice tone="success" title={t('We’ll let you know')}>{t('You’ll get a notice in the app when that class launches. You can change your mind any time.')}</Notice>}
       {sp.ok === 'unnotify' && <Notice tone="success">{t('Removed. We won’t notify you about that class.')}</Notice>}
+
+      {focused ? (
+        <section aria-labelledby="selected-live-class" className="rounded-card border border-ink bg-surface p-4 sm:p-5">
+          {focusedBooked && <p className="eyebrow">{t('You are booked')}</p>}
+          <h2 id="selected-live-class" className="text-xl">{focused.name}</h2>
+          <p className="mt-1 text-sm text-muted">{shortDay(focused.class_date)} · {at(focused.starts_at)} · {t('UK time')} · {t('{n} min', { n: focused.minutes })}</p>
+          {focusedBooked && focused.state === 'upcoming' && <p className="mt-2 text-sm text-muted">{t(REFUSAL_TEXT.not_open.body)}</p>}
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            {(!focusedBooked || focused.state === 'open') && <Action s={focused} canJoin={canJoin} paid={isPaid(focused)} onSale={onSale} t={t} label={buyLabel} big />}
+            {focusedBooked && <CalendarLink classId={focused.class_id} date={focused.class_date} label={t('Add to calendar')} />}
+          </div>
+        </section>
+      ) : selected ? (
+        <Notice tone="warning" title={t(scheduleError ? REFUSAL_TEXT.unavailable.title : REFUSAL_TEXT.bad_request.title)}>
+          <a href="#timetable" className="inline-flex min-h-tap items-center underline">{t('See live timetable')}</a>
+        </Notice>
+      ) : null}
 
       {!canJoin && (
         <Notice title={t('Unlimited live classes come with BAYSE Inner Circle')}>
@@ -123,7 +147,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
         </Notice>
       )}
 
-      {next && (
+      {next && next !== focused && (
         <div className="ink-panel p-5">
           <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">{next.state === 'open' ? (new Date(next.starts_ts) <= new Date() ? t('On now') : t('Room open · starts soon')) : next.class_date === today ? t('Next today') : t('Next live')}</p>
           <p className="mt-1 font-display text-2xl font-extrabold uppercase">{next.class_date !== today ? `${shortDay(next.class_date)} · ` : ''}{at(next.starts_at)} · {next.name}</p>
@@ -132,13 +156,13 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
         </div>
       )}
 
-      <section id="bookings" className="scroll-mt-16">
-        <h2 className="mb-2 text-sm font-bold uppercase tracking-[0.1em]">{t('My bookings')}</h2>
+      <section id="bookings" aria-labelledby="bookings-title" className="scroll-mt-24">
+        <h2 id="bookings-title" className="mb-2 text-sm font-bold uppercase tracking-[0.1em]">{t('My bookings')}</h2>
         {mine.length ? (
           <ul className="divide-y divide-stone border border-stone">
             {mine.map((s) => (
               <li key={sessionId(s.class_id, s.class_date)} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-4">
-                <span className="min-w-[155px] flex-1"><span className="block font-semibold">{s.name}</span><span className="text-sm text-muted">{shortDay(s.class_date)} · {at(s.starts_at)} · {going(s.booked, true)}</span></span>
+                <span className="min-w-[155px] flex-1"><Link href={liveSessionPath(s.class_id, s.class_date)} className="block font-semibold underline underline-offset-4">{s.name}</Link><span className="text-sm text-muted">{shortDay(s.class_date)} · {at(s.starts_at)} · {going(s.booked, true)}</span></span>
                 {s.state === 'cancelled' ? <span className="text-xs font-bold uppercase text-clay">{t('Class cancelled')}</span> : (
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     <CalendarLink classId={s.class_id} date={s.class_date} label={t('Add to calendar')} />
@@ -150,7 +174,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
               </li>
             ))}
           </ul>
-        ) : <p className="border border-dashed border-stone p-4 text-sm text-muted">{canJoin ? t('No classes booked yet. Pick one below and it will show here.') : t('Your booked classes will show here.')}</p>}
+        ) : <p className="border border-dashed border-stone p-4 text-sm text-muted">{scheduleError ? t(REFUSAL_TEXT.unavailable.title) : canJoin ? t('No classes booked yet. Pick one below and it will show here.') : t('Your booked classes will show here.')}</p>}
         {mine.some(isPaid) && <p className="mt-2 text-xs text-muted">{t('A single class is one paid place in that class. To change it, contact us before the class starts.')}</p>}
       </section>
 
@@ -175,7 +199,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
       {/* Booking single classes: what Inner Circle adds and how the prices compare. Never shown to members. */}
       {!canJoin && onSale && <InnerCirclePitch upsell={upsell} when={past.some((p) => p.status === 'paid') ? 'after' : 'before'} />}
 
-      <section id="timetable" aria-labelledby="timetable-title" className="scroll-mt-16 space-y-4">
+      <section id="timetable" aria-labelledby="timetable-title" className="scroll-mt-24 space-y-4">
         <h2 id="timetable-title" className="text-[26px]">{t('Live timetable')}</h2>
         {days.length > 1 && (
           <nav aria-label={t('Jump to a day')} className="grid grid-cols-3 gap-1 min-[370px]:grid-cols-4 md:grid-cols-7">
@@ -184,7 +208,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ e
         )}
         {!days.length && <p className="border border-dashed border-stone p-4 text-sm text-muted">{scheduleError ? t('Live classes are unavailable right now') : t('No upcoming live classes')}</p>}
         {days.map((day) => (
-          <section id={`day-${day}`} key={day} className="scroll-mt-16">
+          <section id={`day-${day}`} key={day} className="scroll-mt-24">
             <h3 className="mb-2 text-sm font-bold uppercase tracking-[0.1em]">{dayLabel(day)}</h3>
             <div className="space-y-2">
               {upcoming.filter((slot) => slot.class_date === day).map((slot) => {

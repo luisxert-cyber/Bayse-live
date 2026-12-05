@@ -4,7 +4,7 @@ import { hasAccount } from '@/lib/auth/account';
 import { checkDevice } from '@/lib/devices';
 import { requireHealthCheck } from '@/lib/health/gate';
 import { createClient } from '@/lib/supabase/server';
-import { parseSessionId, roomPath, REFUSAL_TEXT, type JoinRefusal } from '@/lib/live/session';
+import { liveSessionPath, parseSessionId, roomPath, REFUSAL_TEXT, type JoinRefusal } from '@/lib/live/session';
 import { LiveRoom } from '@/components/live/LiveRoom';
 import { ClassComplete } from '@/components/live/ClassComplete';
 import { photoUrl } from '@/lib/teach/format';
@@ -44,8 +44,8 @@ export default async function Room({ params, searchParams }: { params: Promise<{
 
   const session = parseSessionId(raw);
   const supabase = await createClient();
-  const [{ data: schedule }, { data: entitled }, { data: roles }, { data: single }, { data: onSale }] = await Promise.all([
-    session ? supabase.rpc('live_schedule', { p_days: 14 }) : Promise.resolve({ data: null }),
+  const [{ data: schedule, error: scheduleError }, { data: entitled }, { data: roles }, { data: single }, { data: onSale }] = await Promise.all([
+    session ? supabase.rpc('live_schedule', { p_days: 14 }) : Promise.resolve({ data: null, error: null }),
     supabase.rpc('has_entitlement', { k: 'live_classes' }),
     supabase.from('user_roles').select('role'),
     // A single class paid for on its own: lets the buyer into this class on this date, and nothing else.
@@ -99,7 +99,8 @@ export default async function Room({ params, searchParams }: { params: Promise<{
 
   // Work out up front whether this member can join, so the page can say why not without loading Zoom at all.
   // The server route checks every one of these again before it signs anything.
-  const blocked: JoinRefusal | null = !session || !slot ? 'bad_request'
+  const blocked: JoinRefusal | null = scheduleError ? 'unavailable'
+    : !session || !slot ? 'bad_request'
     : !allowed ? 'not_entitled'
     : slot.state === 'cancelled' ? 'not_running'
     : slot.state === 'finished' ? 'finished'
@@ -110,6 +111,9 @@ export default async function Room({ params, searchParams }: { params: Promise<{
   if (blocked || !session || !slot) {
     const reason = blocked ?? 'bad_request';
     const text = REFUSAL_TEXT[reason];
+    const back = session && (reason === 'not_booked' || reason === 'not_open' || reason === 'unavailable')
+      ? liveSessionPath(session.classId, session.date)
+      : '/live#timetable';
     return (
       <main className="live-room flex min-h-dvh items-center justify-center p-5" data-live-room="blocked" data-reason={reason}>
         <div className="w-full max-w-md border border-stone bg-surface p-6 text-center">
@@ -118,8 +122,8 @@ export default async function Room({ params, searchParams }: { params: Promise<{
           <p className="mt-2 text-muted">{t(text.body)}</p>
           {/* A plain link: a full page load back into the member app. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href={reason === 'not_entitled' ? '/join?plan=club&billing=28_days' : reason === 'not_booked' ? '/live' : '/today'} className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center border-[1.5px] border-ink bg-ink px-6 text-[14px] font-bold uppercase text-bg">
-            {reason === 'not_entitled' ? t('See Inner Circle') : reason === 'not_booked' ? t('Book on the Live tab') : t('Back to home')}
+          <a href={reason === 'not_entitled' ? '/join?plan=club&billing=28_days' : back} className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center border-[1.5px] border-ink bg-ink px-6 text-[14px] font-bold uppercase text-bg">
+            {reason === 'not_entitled' ? t('See Inner Circle') : reason === 'not_booked' ? t('Book on the Live tab') : t('← Live classes')}
           </a>
           {reason === 'not_entitled' && onSale === true && session && slot && slot.state !== 'finished' && slot.state !== 'cancelled' && (
             // eslint-disable-next-line @next/next/no-html-link-for-pages

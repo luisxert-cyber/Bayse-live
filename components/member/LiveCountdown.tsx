@@ -2,7 +2,7 @@
 import { useI18n } from '@/lib/i18n/client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { roomPath } from '@/lib/live/session';
+import { liveSessionPath, roomPath } from '@/lib/live/session';
 import { CalendarLink } from '@/components/live/CalendarLink';
 import { buttonClass } from '@/components/ui/Button';
 import { countdownText, currentSlot, phaseOf, whenLabel, type BarSlot } from '@/lib/daily/countdown';
@@ -57,7 +57,7 @@ export function LiveCountdown({ slots, serverNow }: { slots: BarSlot[]; serverNo
   // Start the embedded room from a full page load. The room still checks the booking and membership.
   return join
     ? <a href={roomPath(slot.classId, slot.date)} aria-label={`${t('Join live class')} · ${slot.name}`} data-live-countdown={phase} className={barClass}>{content}</a>
-    : <Link href={slot.mine ? '/live#bookings' : '/live'} aria-label={spoken} data-live-countdown={phase} className={barClass}>{content}</Link>;
+    : <Link href={liveSessionPath(slot.classId, slot.date)} aria-label={spoken} data-live-countdown={phase} className={barClass}>{content}</Link>;
 }
 
 export function NextBooking({ slots, serverNow }: { slots: BarSlot[]; serverNow: number }) {

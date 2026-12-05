@@ -1619,8 +1619,6 @@ export const nl: Dictionary = {
   "You + {n} booked": "Jij + {n} geboekt",
   "{n} booked": "{n} geboekt",
   "Live classes, UK time. Book your place, then join here in the Club from 15 minutes before the start.": "Live lessen, Britse tijd. Boek je plek en doe hier in de Club mee vanaf 15 minuten voor de start.",
-  "The room is open. Tap Join live class in My bookings.": "De ruimte is open. Tik bij Mijn boekingen op Naar de live les.",
-  "The Join live class button appears here 15 minutes before the class starts.": "De knop Naar de live les verschijnt hier 15 minuten voordat de les begint.",
   "You have left the class": "Je hebt de les verlaten",
   "Well done for showing up. You can rejoin from My bookings until the class ends.": "Goed dat je er was. Je kunt via Mijn boekingen weer meedoen tot de les afloopt.",
   "Booking cancelled.": "Boeking geannuleerd.",

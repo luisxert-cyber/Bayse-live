@@ -1619,8 +1619,6 @@ export const it: Dictionary = {
   "You + {n} booked": "Tu + {n} prenotate",
   "{n} booked": "{n} prenotate",
   "Live classes, UK time. Book your place, then join here in the Club from 15 minutes before the start.": "Lezioni live, ora del Regno Unito. Prenota il tuo posto, poi entra qui nel Club da 15 minuti prima dell’inizio.",
-  "The room is open. Tap Join live class in My bookings.": "La sala è aperta. Tocca Entra nella lezione in Le mie prenotazioni.",
-  "The Join live class button appears here 15 minutes before the class starts.": "Il pulsante Entra nella lezione compare qui 15 minuti prima dell’inizio.",
   "You have left the class": "Sei uscita dalla lezione",
   "Well done for showing up. You can rejoin from My bookings until the class ends.": "Brava per esserci stata. Puoi rientrare da Le mie prenotazioni fino alla fine della lezione.",
   "Booking cancelled.": "Prenotazione annullata.",
