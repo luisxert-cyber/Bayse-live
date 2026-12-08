@@ -2,9 +2,10 @@ import type { Article } from './types';
 import { GUIDES } from './posts/guides';
 import { POSTS_2026_11 } from './posts/2026-11';
 import { POSTS_2026_12 } from './posts/2026-12';
+import { POSTS_2027_01 } from './posts/2027-01';
 
 // Every guide and post, newest first. Add each new month's file here.
-export const ALL_ARTICLES: Article[] = [...GUIDES, ...POSTS_2026_11, ...POSTS_2026_12].sort((a, b) => b.publishAt.localeCompare(a.publishAt));
+export const ALL_ARTICLES: Article[] = [...GUIDES, ...POSTS_2026_11, ...POSTS_2026_12, ...POSTS_2027_01].sort((a, b) => b.publishAt.localeCompare(a.publishAt));
 
 /** Articles that have reached their publish time. */
 export const publishedArticles = (now: Date = new Date()) => ALL_ARTICLES.filter((a) => new Date(a.publishAt).getTime() <= now.getTime());

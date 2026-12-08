@@ -705,4 +705,148 @@ Get urgent medical help if neck pain follows a fall or an accident, or comes wit
       { q: 'How often should I do neck and shoulder exercises?', a: 'Gentle mobility moves like these can be done every day. A few minutes most days tends to help more than one long session a week.' },
     ],
   },
+  {
+    slug: 'pilates-for-tight-hips', kind: 'post', category: 'Strength and posture',
+    title: 'Pilates for tight hips: 7 moves to ease stiffness',
+    description: 'Seven Pilates moves for tight hips, a ten-minute routine to do at home, why sitting makes hips stiff, and the signs that mean you should see your GP.',
+    keyword: 'pilates for tight hips', publishAt: '2026-12-28T07:00:00Z', minutes: 4,
+    image: '/images/studio-side-plank.webp', imageAlt: 'A side plank on the mat, working the muscles around the hips',
+    healthNote: GENERAL_NOTE, cta: { label: 'Build a hip mobility workout', href: '/try' },
+    body: `Tight hips are common, and they are rarely about one muscle. Long hours in a chair, driving, a lot of walking or running without much else, and simply moving less than you used to can all leave the front and sides of your hips feeling stiff.
+
+Stretching helps for a while. For a change that lasts, your hips also need to move through their full range regularly, and the muscles around them need to be strong. Pilates covers all three.
+
+## Why hips feel tight
+
+When you sit, the muscles at the front of your hips stay in a shortened position and the muscles in your bottom do very little. Stay there for most of the day and standing up straight can feel like hard work.
+
+Tight is not always the same as short. A muscle that is weak or tired can feel tight too, which is one reason stretching alone often does not fix it.
+
+## 7 Pilates moves for tight hips
+
+Move slowly, breathe steadily and stay in a range that feels comfortable. You should feel a stretch or gentle effort, never a pinch.
+
+**1. Pelvic tilts.** Lie on your back with your knees bent. Gently rock your pelvis so your lower back presses towards the mat, then release. Ten slow repetitions.
+
+**2. Knee drops.** In the same position, let one knee open out to the side a little way while the other stays still, then bring it back. Keep your pelvis level. Five each side.
+
+**3. Glute bridge.** Press through your heels and lift your hips until you feel the front of them open. Pause, then lower slowly. Eight to ten.
+
+**4. Figure four stretch.** On your back, cross one ankle over the opposite knee. Stay there, or draw both legs towards you for a deeper stretch in the outer hip. Five breaths each side.
+
+**5. Hip circles on all fours.** On hands and knees, lift one knee slightly and draw slow circles with it, as large as you can without your back moving. Five each way, then change legs.
+
+**6. Kneeling hip flexor stretch.** Kneel on one knee with the other foot in front and a cushion under the back knee. Tuck your tailbone under and gently squeeze the buttock of the back leg. You should feel the stretch at the front of that hip. Do not lean forward to chase it. Five breaths each side.
+
+**7. Side-lying leg circles.** Lie on your side with your bottom knee bent. Lift your top leg to hip height and draw small circles, keeping your waist still. Eight each way, then turn over.
+
+## A ten-minute routine
+
+Do the moves in order, about a minute each, and repeat the bridge and the kneeling stretch at the end. It is gentle enough for most days, and it works well after a long spell at a desk or in the evening.
+
+## Strength matters as much as stretching
+
+If your hips tighten up again by the next day, add strength work two or three times a week. Bridges, clams and side-lying leg lifts train the muscles that support the hip. Our article on [Pilates for glutes](/blog/pilates-for-glutes) has seven exercises and a routine to follow.
+
+Hips and backs often complain together. If yours do, read [Pilates for lower back pain](/blog/pilates-for-lower-back-pain) as well.
+
+## Habits that help
+
+- Stand up and walk around every 30 minutes if you can.
+- Change position often: sit, stand, perch, sit on the floor.
+- Take the stairs and walk a little further when you have the chance.
+
+If you would like a session put together for you, the BAYSE [workout builder](/try) lets you choose your time and focus, and hip mobility is a regular part of our [live classes](/live-classes).
+
+## When to stop and get advice
+
+Stop any move that causes sharp pain, a pinching feeling in the groin, or pain that travels down your leg. If you have had a hip replacement or other hip surgery, follow the advice of your surgeon or physiotherapist, as some movements may not be suitable for you.
+
+See your GP or a physiotherapist if:
+
+- the pain or stiffness has not improved after a couple of weeks
+- it is getting worse, or stopping you sleeping or doing everyday things
+- your hip is very stiff for more than half an hour after you wake up
+
+Get urgent medical help if hip pain follows a fall or an injury, if you cannot put weight on your leg, or if you also feel hot, shivery or unwell.`,
+    faq: [
+      { q: 'Is Pilates good for tight hips?', a: 'Yes, for everyday stiffness. Pilates combines mobility, stretching and strength work for the muscles around the hip. Pain that has not eased after a couple of weeks should be checked by a GP or physiotherapist.' },
+      { q: 'How often should I do hip mobility exercises?', a: 'Gentle mobility moves like these can be done on most days. A few minutes regularly tends to help more than one long session a week.' },
+      { q: 'Why are my hips still tight when I stretch every day?', a: 'Tightness is often partly down to long periods of sitting and muscles that need to be stronger, not only shorter muscles. Add strength work such as bridges and clams, and get up and move more often through the day.' },
+    ],
+  },
+  {
+    slug: 'how-to-build-an-exercise-habit', kind: 'post', category: 'Motivation',
+    title: 'How to build an exercise habit that lasts past January',
+    description: 'Practical ways to build an exercise habit that lasts: start small, tie it to your day, make it easy to begin and plan for the sessions you will miss.',
+    keyword: 'how to build an exercise habit', publishAt: '2026-12-30T07:00:00Z', minutes: 4,
+    image: '/images/community-studio-sign.webp', imageAlt: 'BAYSE members together in front of the studio sign',
+    cta: TRIAL,
+    body: `Most people do not struggle to start exercising. They struggle to still be doing it in March. The first week runs on enthusiasm, then work gets busy, someone is ill, and the plan quietly stops.
+
+A habit is different from a burst of motivation. It is something you do without a long debate with yourself first. Here is how to build one.
+
+## Start smaller than you think you should
+
+The most common mistake is a plan that only works in a perfect week. Five sessions a week sounds good on 1 January and feels impossible by the 20th.
+
+Choose something you could do in a bad week. Two or three short sessions is plenty to begin with. Ten or fifteen minutes counts. You can add more once turning up feels normal.
+
+## Tie it to something you already do
+
+A habit sticks more easily when it follows something that already happens every day. Decide in advance:
+
+- **When:** after the school run, before your shower, straight after work.
+- **Where:** the same corner of the same room.
+- **What:** the exact session, chosen the night before.
+
+"I will do Pilates in the living room at 7am, after I put the kettle on" is much easier to follow than "I will exercise more".
+
+## Make it easy to start
+
+Take away the small obstacles. Leave your mat out. Put your kit where you will see it. Have the class or workout ready to play. The fewer decisions between you and the first minute, the better.
+
+## Pick something you like
+
+You will not keep up something you dread. If you hate running, do not make running your habit. Try a few things and notice what you look forward to, or at least do not mind. Enjoyment is not a bonus. It is what keeps you coming back.
+
+## Put it in your diary
+
+Treat sessions like appointments. A class at a fixed time with other people is harder to skip than a vague plan to do something later. That is one reason our [live classes](/live-classes) run to a timetable: 40 minutes, live on Zoom, with a teacher.
+
+## Plan for the missed session
+
+You will miss sessions. Everyone does. What matters is what happens next.
+
+- Have a five-minute version for days when the full session is not going to happen.
+- If you miss one, do the next one. Do not try to catch up by doubling.
+- After illness or a holiday, restart at an easier level for a week.
+
+A missed week is not a failure. It is a normal part of exercising for years and not just weeks. Our article on [getting back into exercise after a break](/blog/how-to-get-back-into-exercise-after-a-break) covers how to restart without overdoing it.
+
+## Track what you did
+
+Tick off each session on a calendar or in an app. A row of ticks is satisfying, and it measures the one thing fully within your control: turning up. Notice other changes too, such as sleeping better, carrying shopping more easily or feeling less stiff in the morning.
+
+## Follow a plan
+
+Deciding what to do every day is tiring. A plan that tells you what today's session is removes that decision. The BAYSE [programmes](/programmes) run week by week and build gradually, so you always know what comes next.
+
+## How much is enough?
+
+NHS guidance for adults is to aim for at least 150 minutes of moderate activity a week, plus activity that strengthens your muscles on at least two days. Treat that as something to work towards, not where you have to start. Some activity is better than none, and walking counts.
+
+If you have a health condition, or you have not exercised for a long time, check with your GP before you begin.
+
+## Give it time
+
+Habits take weeks to settle, and how long varies from person to person. Expect the first month to need some effort and planning. Keep it small, keep it regular, and judge it in spring, not in the second week of January.
+
+For the days when your enthusiasm dips, read [how to stay motivated to exercise at home](/blog/how-to-stay-motivated-to-exercise-at-home).`,
+    faq: [
+      { q: 'How long does it take to build an exercise habit?', a: 'It varies from person to person and there is no fixed number of days. Expect it to take weeks, not days, and to need some planning at first. It gets easier the more regular the time and place are.' },
+      { q: 'How many days a week should I exercise to make it a habit?', a: 'Two or three sessions at fixed times is a good start. Being consistent about when you exercise matters more at first than how long each session is.' },
+      { q: 'What should I do if I miss a week of exercise?', a: 'Go back to your next planned session and make it a little easier than usual. Do not try to make up the sessions you missed. Missing a week is normal and does not undo your progress.' },
+    ],
+  },
 ];
